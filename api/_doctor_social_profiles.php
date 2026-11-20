@@ -6,19 +6,13 @@ function lcnDoctorSocialProfiles($profiles): array {
     }
     $valid = [];
     foreach ($profiles as $profile) {
-        $platform = $profile['platform'] ?? null;
         $url = $profile['url'] ?? null;
-        $owner = $profile['owner'] ?? '';
-        $label = $profile['label'] ?? '';
-        if (!in_array($platform, ['instagram', 'facebook', 'youtube', 'linkedin', 'other'], true)
-            || !in_array($owner, ['', 'provider', 'practice'], true)
-            || !is_string($label) || mb_strlen($label) > 50 || ($platform === 'other' && trim($label) === '')
-            || !is_string($url) || strlen($url) > 500 || !filter_var($url, FILTER_VALIDATE_URL)
+        if (!is_string($url) || strlen($url) > 500 || !filter_var($url, FILTER_VALIDATE_URL)
             || !in_array(strtolower((string)parse_url($url, PHP_URL_SCHEME)), ['http', 'https'], true)
             || parse_url($url, PHP_URL_USER) !== null) {
-            throw new InvalidArgumentException('Bitte prüfe Plattform, Profilname und vollständige http(s)-Adresse.');
+            throw new InvalidArgumentException('Bitte prüfe die Web-Adresse des Social-Media-Profils.');
         }
-        $valid[$url] ??= ['platform' => $platform, 'url' => $url, 'owner' => $owner, 'label' => $platform === 'other' ? trim($label) : ''];
+        $valid[$url] ??= ['url' => $url];
     }
     return array_values($valid);
 }

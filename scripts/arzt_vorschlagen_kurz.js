@@ -1,6 +1,8 @@
 document.addEventListener('DOMContentLoaded', () => {
   for (const [id, url] of [['header-placeholder','components/header.html?v=two-add-links-20261105'],['footer-placeholder','components/footer.html?v=f320b7bc85']]) fetch(url).then(r=>r.text()).then(html=>document.getElementById(id).innerHTML=html);
   const form=document.getElementById('entry-form'), message=document.getElementById('entry-message');
+  const socialEditor = document.querySelector('#doctor-social-profiles [data-social-editor]');
+  const socialProfiles = window.LCNDoctorSocialProfiles.setup(socialEditor);
   const nameField=form.elements.name, practiceField=form.elements.organization;
   function validateIdentity(){
     nameField.setCustomValidity(nameField.value.trim() || practiceField.value.trim() ? '' : 'Bitte gib einen Namen oder eine Praxis / Institution an.');
@@ -54,7 +56,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const button=form.querySelector('.entry-submit');button.disabled=true;message.textContent='Wird gespeichert …';
     let website=form.elements.website.value.trim();if(!/^https?:\/\//i.test(website))website='https://'+website;
     try {
-      const response=await fetch('api/create_submission.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'doctor',simple_doctor:true,treatment_ids:window.LCNCatalogEntry?.treatmentIds()||[],name:form.elements.name.value.trim(),website,organization:form.elements.organization.value.trim(),primary_care:form.elements.primary_care.checked,address:form.elements.address.value.trim(),provider_type:form.querySelector('[name="provider_types"]:checked')?.value||'',provider_types:[...form.querySelectorAll('[name="provider_types"]:checked')].map(input=>input.value),country:form.elements.country.value.trim(),phone:form.elements.phone.value.trim(),email:form.elements.email.value.trim(),company:form.elements.company.value})});
+      const response=await fetch('api/create_submission.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'doctor',simple_doctor:true,treatment_ids:window.LCNCatalogEntry?.treatmentIds()||[],name:form.elements.name.value.trim(),website,organization:form.elements.organization.value.trim(),primary_care:form.elements.primary_care.checked,address:form.elements.address.value.trim(),provider_type:form.querySelector('[name="provider_types"]:checked')?.value||'',provider_types:[...form.querySelectorAll('[name="provider_types"]:checked')].map(input=>input.value),country:form.elements.country.value.trim(),phone:form.elements.phone.value.trim(),email:form.elements.email.value.trim(),social_profiles:socialProfiles(),company:form.elements.company.value})});
       const data=await response.json();if(!response.ok||!data.ok||!data.submission_id)throw Error(data.error||'Eintrag konnte nicht gespeichert werden.');
       if(window.LCNCatalogEntry?.saved(data))return;
       location.href='arzt_detail.html?submission_id='+data.submission_id+'&neu=1';

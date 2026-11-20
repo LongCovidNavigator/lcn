@@ -87,6 +87,7 @@ try {
             lcnSendVoteJson(['ok' => false, 'error' => 'Bitte gib mindestens ein Social-Media-Profil an.'], 422);
         }
         $pdo = lcnDoctorDatabase();
+        $pdo->beginTransaction();
         $save = $pdo->prepare("
             INSERT INTO community_submissions
                 (entity_type,existing_target_id,submission_kind,name,website,payload,submitter_key,triage_status,review_status,reviewed_at,approved_target_id,reviewer_note)
@@ -94,8 +95,13 @@ try {
             FROM tbl_entities_nd WHERE lcn_id=? AND aktiv=1
         ");
         $save->execute([json_encode(['social_profiles' => $socialProfiles], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), lcnVoterKey(), $existingTargetId]);
-        if (!$save->rowCount()) lcnSendVoteJson(['ok' => false, 'error' => 'Behandler:in nicht gefunden.'], 404);
-        lcnSendVoteJson(['ok' => true, 'social_profiles' => lcnApprovedDoctorSocialProfiles($pdo, $existingTargetId)], 201);
+        if (!$save->rowCount()) {
+            $pdo->rollBack();
+            lcnSendVoteJson(['ok' => false, 'error' => 'Behandler:in nicht gefunden.'], 404);
+        }
+        $profiles = lcnApprovedDoctorSocialProfiles($pdo, $existingTargetId);
+        $pdo->commit();
+        lcnSendVoteJson(['ok' => true, 'social_profiles' => $profiles], 201);
     }
 
     if (!in_array($type, ['doctor', 'treatment'], true) || $name === '') {

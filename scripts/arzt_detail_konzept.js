@@ -557,12 +557,14 @@
     if (!social) return '';
     const demo = social.demo && !isSubmission;
     const profiles = demo ? social.examples : (doctor.social_profiles || []);
-    const links = profiles.filter(({url}) => /^https?:\/\//i.test(url)).map(({platform, url, owner, label}) => {
-      const name = platform === 'other' ? label : social.platforms[platform];
-      const ownerLabel = social.owners[owner];
-      return `<a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${escape(name)}${ownerLabel ? ' · ' + escape(ownerLabel) : ''} <span aria-hidden="true">↗</span></a>`;
+    const links = profiles.map(({url}) => {
+      const account = social.describe(url);
+      if (!account) return '';
+      const accessibleName = account.name === account.profile ? account.name : account.name + ' · ' + account.profile;
+      const href = demo ? 'https://example.com/' : url;
+      return `<a href="${escape(href)}" target="_blank" rel="noopener noreferrer" aria-label="${escape(accessibleName)}">${account.icon}<span>${escape(account.profile)}</span></a>`;
     });
-    return links.length ? `<div class="doctor-social-links"><dt>Social Media${demo ? ' · Demo' : ''}</dt><dd>${links.join('')}</dd></div>` : '';
+    return links.some(Boolean) ? `<div class="doctor-social-links"><dt>Social Media${demo ? ' · Demo' : ''}</dt><dd>${links.join('')}</dd></div>` : '';
   }
 
   function editSocialProfiles(trigger) {
@@ -572,12 +574,11 @@
     dialog.setAttribute('aria-labelledby', 'doctor-social-dialog-title');
     dialog.innerHTML = `<form>
       <h2 id="doctor-social-dialog-title">Social-Media-Profile hinzufügen</h2>
-      <p>Verlinke öffentliche berufliche Profile der Person oder Einrichtung.</p>
       <div data-social-editor></div>
       <p role="status"></p>
       <footer><button type="submit" class="doctor-social-action">Profile speichern</button><button type="button" class="doctor-social-action" data-close>Schließen</button></footer>
     </form>`;
-    const profiles = social.setup(dialog.querySelector('[data-social-editor]'), [{}]);
+    const profiles = social.setup(dialog.querySelector('[data-social-editor]'));
     const form = dialog.querySelector('form');
     const status = dialog.querySelector('[role="status"]');
     const save = form.querySelector('[type="submit"]');
@@ -588,6 +589,11 @@
     });
     form.addEventListener('submit', async event => {
       event.preventDefault();
+      const socialProfiles = profiles();
+      if (!socialProfiles.length) {
+        status.textContent = 'Bitte gib mindestens einen Profil-Link ein.';
+        return;
+      }
       if (social.demo) {
         status.textContent = 'In der Demo werden keine Profile gespeichert.';
         return;
@@ -598,7 +604,7 @@
         const response = await fetch('api/create_submission.php', {
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({type: 'doctor', action: 'add_doctor_social_profiles', existing_target_id: doctorId, social_profiles: profiles()})
+          body: JSON.stringify({type: 'doctor', action: 'add_doctor_social_profiles', existing_target_id: doctorId, social_profiles: socialProfiles})
         });
         const data = await response.json();
         if (!response.ok || !data.ok) throw new Error(data.error || 'Die Profile konnten nicht gespeichert werden.');
@@ -1240,7 +1246,9 @@
     }
     const button = event.target.closest('button');
     if (!button) return;
-    if (button.dataset.editAppointment) {
+    if (button.hasAttribute('data-add-doctor-social')) {
+      editSocialProfiles(button);
+    } else if (button.dataset.editAppointment) {
       if(state.saving)return;
       appointmentEditor=appointmentEditor===button.dataset.editAppointment?null:button.dataset.editAppointment;
       render();
