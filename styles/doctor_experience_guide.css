@@ -594,9 +594,9 @@ dialog.therapy-orientation { width: min(32rem, calc(100% - 2rem)); }
   .doctor-detail-live dialog.therapy-orientation .experience-guide-art,
   dialog.therapy-orientation:has(.therapy-wheel-availability) .experience-guide-art { display: none; }
   [data-therapy-welcome] .therapy-wheel-viewport,
-  [data-doctor-welcome] .therapy-wheel-viewport,
   .doctor-detail-live dialog.therapy-orientation .therapy-wheel-viewport,
   dialog.therapy-orientation .therapy-wheel-viewport:has(.therapy-wheel-availability) { --therapy-wheel-row-height: 76px; }
+  [data-doctor-welcome] .therapy-wheel-viewport { --therapy-wheel-row-height: 64px; }
   .therapy-guide-personal .experience-guide-copy { padding: 1rem .85rem; }
   .experience-guide-banner.therapy-guide-personal h2 { font-size: 1.3rem; }
   .experience-guide-banner.therapy-guide-personal .therapy-guide-intro { font-size: .9rem; }
@@ -625,9 +625,9 @@ dialog.therapy-orientation { width: min(32rem, calc(100% - 2rem)); }
 .therapy-intent-wheel .therapy-wheel-availability[hidden] { display: none; }
 @media (max-width: 360px) {
   [data-therapy-welcome] .therapy-wheel-viewport,
-  [data-doctor-welcome] .therapy-wheel-viewport,
   .doctor-detail-live dialog.therapy-orientation .therapy-wheel-viewport,
   dialog.therapy-orientation .therapy-wheel-viewport:has(.therapy-wheel-availability) { --therapy-wheel-row-height: 96px; }
+  [data-doctor-welcome] .therapy-wheel-viewport { --therapy-wheel-row-height: 76px; }
   :is([data-therapy-welcome], [data-doctor-welcome]) .therapy-guide-personal .experience-guide-copy { padding-inline: .5rem; }
   :is([data-therapy-welcome], [data-doctor-welcome]) .therapy-intent-wheel .therapy-wheel-visual-option {
     gap: .4rem; padding-inline: .4rem!important;

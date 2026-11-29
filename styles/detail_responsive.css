@@ -1,7 +1,7 @@
 /* Shared touch layout for the current provider and therapy detail pages. */
 @media (max-width:1100px) {
   body.compact-doctor-header > :is(.page-shell,.nd-shell) {padding:16px 20px 32px}
-  body.compact-doctor-header .detail-layout {display:block;min-height:0}
+  body.compact-doctor-header .detail-layout {display:block;min-height:0;overflow:visible}
   body.compact-doctor-header .detail-layout > .side-nav {display:block;padding:6px;border-right:0;border-bottom:1px solid #e1eafa;border-radius:10px 10px 0 0;min-width:0}
   body.compact-doctor-header .side-nav .nav-items {position:static;display:flex;gap:4px;max-height:none;overflow-x:auto;overflow-y:hidden;scroll-padding:6px;scrollbar-width:thin;overscroll-behavior-x:contain}
   body.compact-doctor-header .side-nav a {flex:1 0 auto;min-width:0;height:auto;min-height:56px;padding:10px 12px;gap:8px;border-left:0;border-bottom:3px solid transparent;border-radius:7px;white-space:nowrap}
@@ -40,6 +40,12 @@
   body.compact-doctor-header #view-content :is(.overview-structured,.ux-overview-frame,.dashboard-column > .card) {padding:14px}
   body.compact-doctor-header :is(.overview-structured > .overview-heading,.ux-overview-heading > h2) {font-size:24px}
   body.compact-doctor-header .overview-profile-grid {gap:12px}
+  body.compact-doctor-header #ueberblick :is(.overview-identity,.ux-treatment-identity) {padding:16px 14px}
+  body.compact-doctor-header #ueberblick :is(.overview-identity > .overview-icon,.ux-treatment-symbol) {width:56px;height:56px;flex-basis:56px;margin-bottom:8px}
+  body.compact-doctor-header #ueberblick :is(.overview-identity > .overview-icon,.ux-treatment-symbol) svg {width:30px;height:30px}
+  body.compact-doctor-header #ueberblick .ux-treatment-identity {gap:8px}
+  body.compact-doctor-header #ueberblick .ux-treatment-identity .ux-identity-fields {gap:12px;padding:0}
+  body.compact-doctor-header #ueberblick .ux-treatment-identity .ux-identity-field {min-height:0;padding:12px}
   body.compact-doctor-header .overview-group {gap:10px;padding:16px 10px}
   body.compact-doctor-header .overview-group h3 {font-size:18px;line-height:1.35}
   body.compact-doctor-header .overview-group dd {overflow-wrap:anywhere}
@@ -50,6 +56,37 @@
   body.compact-doctor-header .cost-preference {max-width:100%;flex-wrap:wrap}
   body.compact-doctor-header #view-content :is(input[type=search],input[type=text],input[type=email],textarea,select) {font-size:16px}
   body.compact-doctor-header .ux-taxonomy-community {padding:16px}
+}
+
+@media (601px <= width <= 1100px) {
+  body.compact-doctor-header .side-nav a {padding-inline:8px;gap:6px}
+  body.compact-doctor-header .side-nav .nav-number {width:24px;height:24px;flex-basis:24px}
+}
+
+@media (761px <= width <= 1100px) {
+  body.compact-doctor-header .side-nav a {flex:1 1 0;flex-direction:column;justify-content:center;padding:6px 3px;gap:3px;white-space:normal;text-align:center}
+  body.compact-doctor-header .side-nav strong {font-size:12px;overflow-wrap:anywhere}
+}
+
+@media (1100px < width <= 1200px) {
+  body.compact-doctor-header .detail-layout {grid-template-columns:210px minmax(0,1fr)}
+  body.compact-doctor-header .side-nav .nav-items {grid-auto-rows:minmax(64px,auto)}
+  body.compact-doctor-header .side-nav a {height:auto;min-height:64px;padding:9px 10px;gap:10px}
+  body.compact-doctor-header .side-nav strong {font-size:14px}
+  body.compact-doctor-header .side-nav .nav-number {width:30px;height:30px;flex-basis:30px}
+}
+
+@media (max-width:1100px) and (min-height:600px) {
+  body.compact-doctor-header {--detail-nav-offset:var(--detail-nav-height,0px)}
+  body:is(.nd-detail.ux-page,.doctor-detail-live).compact-doctor-header .detail-layout > .side-nav {
+    position:sticky;
+    top:var(--detail-header-height,76px);
+    z-index:30;
+  }
+}
+
+@media (max-width:1100px) and (max-height:599px) {
+  body:is(.nd-detail.ux-page,.doctor-detail-live).compact-doctor-header .detail-layout > .side-nav {position:static}
 }
 
 /* Heading tooltips must not widen the document, even while hidden. */
@@ -138,16 +175,92 @@ body.compact-doctor-header #header-placeholder .profile:has(> .lcn-local-view-co
   body:is(.ux-page,.doctor-detail-live).compact-doctor-header #header-placeholder .profile > .detail-menu-toggle,
   body:is(.ux-page,.doctor-detail-live).compact-doctor-header #header-placeholder .profile:has(> .lcn-local-view-controls) > .detail-menu-toggle { grid-column: 5; grid-row: 2; position: static; transform: none; }
 }
-@media(max-width:600px) {
-  body.doctor-detail-live.compact-doctor-header #header-placeholder .profile .profile-copy h1 { font-size: clamp(16px, 4vw, 19px); }
+@media (max-width:1200px) {
+  #header-placeholder .lcn-local-view-controls > .lcn-role-toggle {width:max-content;justify-self:start}
+}
+
+@media (max-width:600px) {
+  body:is(.ux-page,.doctor-detail-live).compact-doctor-header #header-placeholder .profile,
+  body:is(.ux-page,.doctor-detail-live).compact-doctor-header #header-placeholder .profile:has(> .lcn-local-view-controls) {
+    grid-template-columns:auto minmax(0,1fr) auto auto;
+    gap:4px 8px;
+    padding:8px 12px;
+  }
+  body:is(.ux-page,.doctor-detail-live).compact-doctor-header #header-placeholder .profile > .detail-brand-group {
+    grid-row:1;
+    gap:4px;
+  }
+  body:is(.ux-page,.doctor-detail-live).compact-doctor-header #header-placeholder .profile > .profile-copy,
+  body:is(.ux-page,.doctor-detail-live).compact-doctor-header #header-placeholder .profile:has(> .lcn-local-view-controls) > .profile-copy {
+    grid-column:2/4;
+    margin:0;
+  }
+  body:is(.ux-page,.doctor-detail-live).compact-doctor-header #header-placeholder .profile .profile-copy h1 {
+    font-size:clamp(16px,4.5vw,19px);
+  }
+  body:is(.ux-page,.doctor-detail-live).compact-doctor-header #header-placeholder .profile > .detail-menu-toggle,
+  body:is(.ux-page,.doctor-detail-live).compact-doctor-header #header-placeholder .profile:has(> .lcn-local-view-controls) > .detail-menu-toggle {
+    grid-column:4;
+    grid-row:1;
+    width:44px;
+    min-width:44px;
+  }
+  body:is(.ux-page,.doctor-detail-live).compact-doctor-header #header-placeholder .profile:has(> .lcn-local-view-controls) > .lcn-local-view-controls > .lcn-role-toggle {
+    grid-column:1/3;
+  }
+  body:is(.ux-page,.doctor-detail-live).compact-doctor-header #header-placeholder .profile .lcn-role-toggle button {
+    min-height:38px;
+    padding-inline:5px;
+    font-size:11px;
+    overflow-wrap:normal;
+  }
+  body.doctor-detail-live.compact-doctor-header #header-placeholder .profile > .contact,
   body.doctor-detail-live.compact-doctor-header #header-placeholder .profile:has(> .lcn-local-view-controls) > .contact {
-    width:auto; flex-direction:row;
+    grid-column:3/-1;
+    width:auto;
+    flex-direction:row;
   }
-  :root[data-lcn-site-role="admin"] body.doctor-detail-live.compact-doctor-header #header-placeholder .profile > .lcn-local-view-controls > .lcn-role-toggle {
-    grid-column:1/3; grid-row:3;
+  body.doctor-detail-live.compact-doctor-header #header-placeholder .profile > .contact > :is(a,button),
+  body.doctor-detail-live.compact-doctor-header #header-placeholder .profile:has(> .lcn-local-view-controls) > .contact > :is(a,button) {
+    width:44px;
+    min-width:44px;
+    min-height:44px;
+    justify-content:center;
+    padding:0;
   }
-  :root[data-lcn-site-role="admin"] body.doctor-detail-live.compact-doctor-header #header-placeholder .profile > .lcn-local-view-controls > #doctor-demo-toggle {
-    grid-column:3/-1; grid-row:3; justify-self:end;
+  body.ux-page.compact-doctor-header #header-placeholder .profile > .nd-local-controls,
+  body.ux-page.compact-doctor-header #header-placeholder .profile > .lcn-local-view-controls > #nd-demo-header-toggle {
+    grid-column:3/-1;
+    justify-self:end;
+  }
+  body.doctor-detail-live.compact-doctor-header #header-placeholder .profile > .lcn-local-view-controls > #doctor-demo-toggle {
+    grid-column:1/-1;
+    grid-row:3;
+    justify-self:start;
+  }
+}
+
+@media (max-width:370px) {
+  body.ux-page.compact-doctor-header #header-placeholder .profile .lcn-role-toggle {
+    grid-template-columns:auto auto;
+  }
+  body.ux-page.compact-doctor-header #header-placeholder .profile .lcn-role-toggle button {
+    padding-inline:3px;
+  }
+  body.doctor-detail-live.compact-doctor-header #header-placeholder .profile:has(> .lcn-local-view-controls) > .lcn-local-view-controls > .lcn-role-toggle {
+    grid-column:1/-1;
+  }
+  body.doctor-detail-live.compact-doctor-header #header-placeholder .profile:has(> .lcn-local-view-controls) > .contact {
+    grid-row:3;
+  }
+  body.doctor-detail-live.compact-doctor-header #header-placeholder .profile > .lcn-local-view-controls > #doctor-demo-toggle {
+    grid-column:1/3;
+  }
+}
+
+@media (max-width:1100px) {
+  body:is(.ux-page,.doctor-detail-live).compact-doctor-header :is(#view-content,#view-content > .nd-panel,#anbieter,#community-bewertung,#treatment-section,#treatment-results) {
+    scroll-margin-top:calc(var(--detail-header-height,76px) + var(--detail-nav-offset,0px) + 12px);
   }
 }
 @media(min-width:1201px) {

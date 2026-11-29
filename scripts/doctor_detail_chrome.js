@@ -70,8 +70,9 @@
     if (!linkedChapter || linkedChapter.signal.aborted || initialChapter !== location.hash || scrollY <= 0) return;
     const panel = document.getElementById(initialChapter.slice(1));
     if (!panel?.matches('.nd-panel[data-profile-loaded]')) return;
-    const obscured = host.getBoundingClientRect().bottom - panel.getBoundingClientRect().top;
-    if (obscured > 0) window.scrollBy({top: -(obscured + 12), behavior:'instant'});
+    const offset = parseFloat(getComputedStyle(panel).scrollMarginTop);
+    const obscured = offset - panel.getBoundingClientRect().top;
+    if (obscured > 0) window.scrollBy({top: -obscured, behavior:'instant'});
   }
   if (linkedChapter) {
     const {signal} = linkedChapter;
