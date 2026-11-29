@@ -14,7 +14,16 @@ try {
     foreach ($pdo->query('SELECT DISTINCT treat_id, dr_id FROM v_lcn_provider_treatments')->fetchAll() as $provider) {
         $providersByTreatment[(int)$provider['treat_id']][(int)$provider['dr_id']] = true;
     }
-    $votes = $pdo->query("SELECT LOWER(TRIM(t.behandlung)) AS name,SUM(v.vote='pro') AS pro,SUM(v.vote='neutral') AS neutral,SUM(v.vote='contra') AS contra FROM v_lcn_treatment_votes v JOIN v_lcn_treatments t ON t.treat_id=v.treat_id GROUP BY t.treat_id,t.behandlung")->fetchAll();
+    // The vote view can inherit a different collation from the PDO connection.
+    $votes = $pdo->query("
+        SELECT LOWER(TRIM(t.behandlung)) AS name,
+               SUM(v.vote COLLATE utf8mb4_unicode_ci = 'pro') AS pro,
+               SUM(v.vote COLLATE utf8mb4_unicode_ci = 'neutral') AS neutral,
+               SUM(v.vote COLLATE utf8mb4_unicode_ci = 'contra') AS contra
+        FROM v_lcn_treatment_votes v
+        JOIN v_lcn_treatments t ON t.treat_id = v.treat_id
+        GROUP BY t.treat_id, t.behandlung
+    ")->fetchAll();
     foreach ($votes as $vote) $ratings[$vote['name']] = $vote;
     foreach ($rows as $row) $items[(int)$row['treat_id']] = $row;
 } catch (Throwable $e) {

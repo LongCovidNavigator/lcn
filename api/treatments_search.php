@@ -220,7 +220,7 @@ function enrichItemsWithNearestProviders(
         WHERE c.treat_id IN (" . implode(', ', $placeholders) . ")
           AND c.treat_id IS NOT NULL
           AND c.dr_id IS NOT NULL
-          AND (:map_accepts_gkv = 0 OR d.dr_accepts_gkv = 'yes')
+          AND (:map_accepts_gkv = 0 OR d.dr_accepts_gkv COLLATE utf8mb4_unicode_ci = 'yes')
           AND l.loc_lat IS NOT NULL
           AND l.loc_lng IS NOT NULL
           AND l.loc_lat <> ''
@@ -792,7 +792,7 @@ try {
                     FROM {$providerSourceSql} c
                     LEFT JOIN v_lcn_doctors d
                         ON c.dr_id = d.dr_id
-                        AND (:accepts_gkv_for_count = 0 OR d.dr_accepts_gkv = 'yes')
+                        AND (:accepts_gkv_for_count = 0 OR d.dr_accepts_gkv COLLATE utf8mb4_unicode_ci = 'yes')
                     LEFT JOIN tbl_drs_locations_03 l
                         ON d.dr_id = l.dr_id
                     WHERE c.treat_id IS NOT NULL
