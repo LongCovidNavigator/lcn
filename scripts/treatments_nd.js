@@ -26,6 +26,35 @@
   }
   const links = [...document.querySelectorAll('.nd-detail .side-nav [data-view]')];
   if (!links.length) return;
+  const chapters = links[0].closest('.side-nav');
+  const mobile = matchMedia('(max-width: 600px)');
+  const backToTop = document.getElementById('therapy-back-to-top');
+  if (backToTop) {
+    let previousY = Math.max(0, window.scrollY);
+    let hideTimer;
+    let returningToTop = false;
+    window.addEventListener('scroll', () => {
+      const y = Math.max(0, window.scrollY);
+      if (y === previousY) return;
+      const movingUp = y < previousY;
+      previousY = y;
+      clearTimeout(hideTimer);
+      returningToTop = returningToTop && movingUp && y > 0;
+      if (returningToTop) {
+        hideTimer = setTimeout(() => { returningToTop = false; }, 150);
+        return;
+      }
+      const show = movingUp && mobile.matches && chapters.getBoundingClientRect().bottom <= 0;
+      backToTop.hidden = !show;
+      if (show) hideTimer = setTimeout(() => { backToTop.hidden = true; }, 1400);
+    }, {passive: true});
+    backToTop.addEventListener('click', () => {
+      (chapters.querySelector('[aria-current]') || links[0]).focus({preventScroll: true});
+      backToTop.hidden = true;
+      returningToTop = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({top: 0, behavior: returningToTop ? 'smooth' : 'instant'});
+    });
+  }
   const panels = links.map(link => document.getElementById(link.dataset.view));
   const aliases = { '#ablauf': 'termin', '#fuer-wen': 'ueberblick' };
   function show(hash, scroll = false) {
@@ -52,7 +81,9 @@
     if (!target?.closest('.nd-panel')) return;
     event.preventDefault();
     history.pushState(null, '', hash);
-    show(hash, true);
+    const fromMobileTab = backToTop && mobile.matches && chapters.contains(link);
+    show(hash, !fromMobileTab);
+    if (fromMobileTab) window.scrollTo({top: 0, behavior: 'instant'});
   });
   links.forEach((link, index) => link.addEventListener('keydown', event => {
     let next;

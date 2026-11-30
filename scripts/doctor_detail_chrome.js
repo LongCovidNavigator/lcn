@@ -60,6 +60,37 @@
   menu.addEventListener('click',event=>{if(event.target.closest('a'))close();});
   host.addEventListener('focusout',event=>{if(event.relatedTarget&&!host.contains(event.relatedTarget))close();});
 
+  const chapters = document.querySelector('.detail-layout > .side-nav');
+  const backToTop = document.getElementById('doctor-back-to-top');
+  if (chapters && backToTop) {
+    const mobile = matchMedia('(max-width: 600px)');
+    let previousY = Math.max(0, window.scrollY);
+    let hideTimer;
+    let returningToTop = false;
+    window.addEventListener('scroll', () => {
+      const y = Math.max(0, window.scrollY);
+      if (y === previousY) return;
+      const movingUp = y < previousY;
+      previousY = y;
+      clearTimeout(hideTimer);
+      returningToTop = returningToTop && movingUp && y > 0;
+      if (returningToTop) {
+        hideTimer = setTimeout(() => { returningToTop = false; }, 150);
+        return;
+      }
+      const show = movingUp && mobile.matches && document.documentElement.dataset.lcnSiteRole !== 'admin'
+        && !chapters.hidden && chapters.getBoundingClientRect().bottom <= 0;
+      backToTop.hidden = !show;
+      if (show) hideTimer = setTimeout(() => { backToTop.hidden = true; }, 1400);
+    }, {passive: true});
+    backToTop.addEventListener('click', () => {
+      (chapters.querySelector('[aria-current]') || toggle).focus({preventScroll: true});
+      backToTop.hidden = true;
+      returningToTop = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({top: 0, behavior: returningToTop ? 'smooth' : 'instant'});
+    });
+  }
+
   // A direct chapter link can scroll before the profile header has its final height.
   const initialChapter = location.hash;
   const linkedChapter = initialChapter && initialChapter !== '#ueberblick'

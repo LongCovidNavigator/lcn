@@ -350,6 +350,7 @@ dialog.therapy-orientation { width: min(32rem, calc(100% - 2rem)); }
 /* Rounded focus band and bounded options. */
 .therapy-wheel-viewport {
   --therapy-wheel-row-height: 52px;
+  --therapy-wheel-focus-height: var(--therapy-wheel-row-height);
   position: relative;
   grid-template-columns: minmax(0, 1fr) 30px;
   width: min(100%, max(calc(363px + 30px + .4rem), calc(77% + 30px + .4rem)));
@@ -368,7 +369,8 @@ dialog.therapy-orientation { width: min(32rem, calc(100% - 2rem)); }
 }
 /* Variant 2: the focused choice opens into a floating card in the same place. */
 .therapy-wheel-viewport::before {
-  top: calc(50% - var(--therapy-wheel-row-height) / 2); background: #fff; border-radius: 16px;
+  top: calc(50% - var(--therapy-wheel-focus-height) / 2);
+  height: var(--therapy-wheel-focus-height); background: #fff; border-radius: 16px;
   box-shadow: 0 3px 12px #49305f0d;
 }
 .therapy-intent-wheel .therapy-intent-title.is-current { color: #362649; }
@@ -483,12 +485,13 @@ dialog.therapy-orientation { width: min(32rem, calc(100% - 2rem)); }
   position: absolute; left: 0; width: calc(100% - 30px - .4rem);
   top: calc(50% - 78px - var(--therapy-reveal-height, 0px) / 2);
 }
-.therapy-intent-focus-card { top: calc(50% - (var(--therapy-wheel-row-height) + var(--therapy-reveal-height, 0px)) / 2); }
+.therapy-intent-focus-card { top: calc(50% - (var(--therapy-wheel-focus-height) + var(--therapy-reveal-height, 0px)) / 2); }
 .therapy-wheel-controls { top: 50%; }
 .therapy-card-neighbour-before { top: calc(50% - 78px - var(--therapy-reveal-height, 0px) / 2); }
 .therapy-card-neighbour-after { top: calc(50% + 26px + var(--therapy-reveal-height, 0px) / 2); }
 /* Continuous wheel: every label travels with the scroll position. */
 .therapy-wheel-viewport { touch-action: pan-x; }
+[data-doctor-welcome] .therapy-wheel-viewport { touch-action: auto; }
 .therapy-wheel-viewport .therapy-intent-track {
   height: calc(var(--therapy-wheel-row-height) * 5);
   padding-block: calc(var(--therapy-wheel-row-height) * 2);
@@ -523,6 +526,12 @@ dialog.therapy-orientation { width: min(32rem, calc(100% - 2rem)); }
 .therapy-intent-wheel .therapy-wheel-visual-option {
   pointer-events: auto; padding-right: 2rem!important;
 }
+[data-doctor-welcome] .therapy-intent-wheel .therapy-wheel-visual-option {
+  height: auto; min-height: 44px!important;
+}
+[data-doctor-welcome] .therapy-intent-wheel .therapy-intent-card-toggle {
+  height: var(--therapy-wheel-focus-height); min-height: var(--therapy-wheel-focus-height)!important;
+}
 .therapy-intent-wheel .therapy-wheel-visual-option.is-current { color: #362649; }
 .therapy-wheel-visual-option.is-current strong { font-weight: 700!important; }
 .therapy-intent-scroll-spacer { height: var(--therapy-wheel-row-height); }
@@ -546,10 +555,10 @@ dialog.therapy-orientation { width: min(32rem, calc(100% - 2rem)); }
 .therapy-wheel-visual {
   mask-image: linear-gradient(to bottom,
     transparent, #000 16%,
-    #000 calc(50% + (var(--therapy-wheel-row-height) - var(--therapy-reveal-height, 0px)) / 2),
-    transparent calc(50% + (var(--therapy-wheel-row-height) - var(--therapy-reveal-height, 0px)) / 2),
-    transparent calc(50% + (var(--therapy-wheel-row-height) + var(--therapy-reveal-height, 0px)) / 2),
-    #000 calc(50% + (var(--therapy-wheel-row-height) + var(--therapy-reveal-height, 0px)) / 2),
+    #000 calc(50% + (var(--therapy-wheel-focus-height) - var(--therapy-reveal-height, 0px)) / 2),
+    transparent calc(50% + (var(--therapy-wheel-focus-height) - var(--therapy-reveal-height, 0px)) / 2),
+    transparent calc(50% + (var(--therapy-wheel-focus-height) + var(--therapy-reveal-height, 0px)) / 2),
+    #000 calc(50% + (var(--therapy-wheel-focus-height) + var(--therapy-reveal-height, 0px)) / 2),
     #000 84%, transparent);
 }
 /* Personal and inviting typography, matching design proposal 2. */
@@ -685,8 +694,97 @@ dialog.therapy-orientation { width: min(32rem, calc(100% - 2rem)); }
   width: 16px; height: 16px; border-radius: 50%; background: #34805a; color: #fff;
   font: 700 11px/16px Arial, sans-serif;
 }
+@media (max-width: 1100px) {
+  html:not([data-lcn-site-role="admin"]) body.doctor-detail-live.compact-doctor-header .side-nav .nav-items {
+    gap: 6px;
+  }
+  html:not([data-lcn-site-role="admin"]) body.doctor-detail-live.compact-doctor-header .side-nav a {
+    position: relative;
+    box-sizing: border-box;
+    flex: 1 0 auto;
+    flex-direction: row;
+    justify-content: center;
+    gap: 5px;
+    min-height: 48px;
+    padding: 6px 5px 15px;
+    border: 1px solid #b6cce2;
+    border-bottom-width: 2px;
+    background: #fff;
+    text-align: center;
+    white-space: nowrap;
+  }
+  html:not([data-lcn-site-role="admin"]) body.doctor-detail-live.compact-doctor-header .side-nav a > span:last-child {
+    flex: 0 0 auto;
+  }
+  html:not([data-lcn-site-role="admin"]) body.doctor-detail-live.compact-doctor-header .side-nav strong {
+    font-size: 13px;
+  }
+  html:not([data-lcn-site-role="admin"]) body.doctor-detail-live.compact-doctor-header .side-nav a:hover {
+    background: #eff7ff;
+  }
+  html:not([data-lcn-site-role="admin"]) body.doctor-detail-live.compact-doctor-header .side-nav a[aria-current] {
+    border-bottom-color: #0878e3;
+    background: #e7f3ff;
+  }
+  html:not([data-lcn-site-role="admin"]) body.doctor-detail-live.compact-doctor-header .side-nav a:focus-visible {
+    outline: 2px solid #0878e3;
+    outline-offset: -2px;
+  }
+  html:not([data-lcn-site-role="admin"]) body.doctor-detail-live.compact-doctor-header .side-nav a.therapy-section-complete .nav-number::after {
+    content: none;
+  }
+  html:not([data-lcn-site-role="admin"]) body.doctor-detail-live.compact-doctor-header .side-nav a.therapy-section-complete::after {
+    content: '';
+    position: absolute;
+    bottom: 6px;
+    left: 50%;
+    width: 9px;
+    height: 5px;
+    border: solid #34805a;
+    border-width: 0 0 2px 2px;
+    transform: translateX(-50%) rotate(-45deg);
+  }
+}
 .ux-page .ux-detail .side-nav a[data-view][aria-current="page"] .nav-number {
   border-color: #0878e3; box-shadow: inset 0 0 0 2px #0878e3;
+}
+#doctor-back-to-top { display: none; }
+@media (max-width: 600px) {
+  html:not([data-lcn-site-role="admin"]) body.doctor-detail-live.compact-doctor-header #header-placeholder {
+    position: relative;
+  }
+  html:not([data-lcn-site-role="admin"]) body.doctor-detail-live.compact-doctor-header :is(.detail-layout > .side-nav, .therapy-guide-collapsed) {
+    position: static;
+  }
+  html:not([data-lcn-site-role="admin"]) body.doctor-detail-live.compact-doctor-header :is(#view-content, #view-content > .nd-panel, #treatment-section, #treatment-results) {
+    scroll-margin-top: 12px;
+  }
+  html:not([data-lcn-site-role="admin"]) body.doctor-detail-live.compact-doctor-header #doctor-back-to-top:not([hidden]) {
+    position: fixed;
+    z-index: 35;
+    top: calc(10px + env(safe-area-inset-top, 0px));
+    left: 50%;
+    transform: translateX(-50%);
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid #b6cce2;
+    border-radius: 50%;
+    background: #fff;
+    color: #124d85;
+    box-shadow: 0 2px 8px #17365d26;
+    opacity: .75;
+    cursor: pointer;
+  }
+  #doctor-back-to-top::before {
+    content: '';
+    width: 17px;
+    height: 10px;
+    background: currentColor;
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  }
 }
 /* Reading and contribution guides share the same topic cards and markers. */
 .therapy-guide-reading .therapy-guide-data-status {

@@ -45,7 +45,7 @@ if ($error) { echo '<section class="card" role="alert"><h1>Therapie nicht verfü
 $views = ['ueberblick'=>'Überblick','wirkung'=>'Erfahrungen aus der Community','termin'=>'Belastungseinschätzung','zugang'=>'Kosten und Verfügbarkeit','symptome'=>'Symptome','anreise'=>'Behandler:innen finden (Karte)','alternativen'=>'Alternativen und Ausgestaltung'];
 if ($isAdmin) $views['dashboard'] = 'Dashboard';
 ?>
-<div class="detail-layout ux-detail" data-home-delivery="<?= lcnNdCanTreatAtHome($item) ? '1' : '0' ?>" data-independent-at-home="<?= lcnNdIndependentAtHome($item) ? '1' : '0' ?>" data-treatment-id="<?= (int)$id ?>" data-previous-treatment-id="<?= (int)array_search((int)$id, LCN_PREVIOUS_ND_IDS, true) ?>">
+<div class="detail-layout ux-detail"<?= $isAdmin ? '' : ' data-therapy-standard' ?> data-home-delivery="<?= lcnNdCanTreatAtHome($item) ? '1' : '0' ?>" data-independent-at-home="<?= lcnNdIndependentAtHome($item) ? '1' : '0' ?>" data-treatment-id="<?= (int)$id ?>" data-previous-treatment-id="<?= (int)array_search((int)$id, LCN_PREVIOUS_ND_IDS, true) ?>">
 <nav class="side-nav" aria-label="Ansichten der Therapie"><div class="nav-items">
 <?php $n=0; foreach ($views as $view=>$label): ?><a href="#<?= $view ?>" data-view="<?= $view ?>"><span class="nav-number"><?= ++$n ?></span><span><strong><?= ndEscape($label) ?></strong></span></a><?php endforeach; ?>
 </div></nav>
@@ -55,7 +55,7 @@ if ($isAdmin) $views['dashboard'] = 'Dashboard';
 <noscript>Bitte JavaScript aktivieren, um zwischen den Ansichten zu wechseln und eigene Angaben auszuwählen.</noscript>
 <section id="ueberblick" class="nd-panel" aria-label="Überblick">
 <?php if (($item['review_status'] ?? '') === 'altbestand_ungeprueft'): ?><p class="ux-test-notice">Übernommener Bestand · Angaben noch nicht geprüft.</p><?php endif; ?>
-<section class="card ux-overview-frame"><div class="ux-overview-heading"><h2>Überblick</h2><span class="ux-heading-info"><button type="button" aria-label="Information zum Überblick" aria-describedby="therapy-overview-help">ⓘ</button><p id="therapy-overview-help" role="tooltip">Hier siehst du den Namen und die Kategorie des Eintrags. Über die Kategorie kannst du eine Korrektur vorschlagen. Die Begleitung führt dich je nach Auswahl durch die Informationen oder deine eigenen Erfahrungen.</p></span></div>
+<section class="card ux-overview-frame"<?= $isAdmin ? '' : ' data-mobile-therapy-overview' ?>><div class="ux-overview-heading"><h2>Überblick</h2><span class="ux-heading-info"><button type="button" aria-label="Information zum Überblick" aria-describedby="therapy-overview-help">ⓘ</button><p id="therapy-overview-help" role="tooltip">Hier siehst du den Namen und die Kategorie des Eintrags. Über die Kategorie kannst du eine Korrektur vorschlagen. Die Begleitung führt dich je nach Auswahl durch die Informationen oder deine eigenen Erfahrungen.</p></span></div>
 <div class="ux-overview-summary">
 <aside class="card ux-treatment-identity"><div class="overview-icon ux-treatment-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/><path d="M3 12h4l2-4 4 8 2-4h6"/></svg></div>
 <h3><?= ndEscape($item['treatmentname']) ?></h3>
@@ -128,5 +128,7 @@ echo ndRenderTreatmentCombinations($graph,(int)$id);
 <?php if ($isAdmin): ?>
 <section id="dashboard" class="nd-panel" aria-label="Dashboard" hidden><div data-treatment-score="full"></div><div class="ux-dashboard-grid" data-treatment-dashboard></div></section>
 <?php endif; ?>
-</div></div><link rel="stylesheet" href="styles/feedback.css"><?php ndEnd(); ?>
+</div></div>
+<?php if (!$isAdmin): ?><button type="button" id="therapy-back-to-top" aria-label="Nach oben" hidden></button><?php endif; ?>
+<link rel="stylesheet" href="styles/feedback.css"><?php ndEnd(); ?>
 

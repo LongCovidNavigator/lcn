@@ -4,7 +4,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 
  const make=(tag,text)=>{const el=document.createElement(tag);if(text)el.textContent=text;return el;};
 
- const fields={treatmentname:['Name',host.querySelector('h3')?.textContent||''],typ:['Kategorie',host.querySelector('.ux-identity-category-field strong')?.dataset.categoryValue??host.querySelector('.ux-identity-category-field strong')?.textContent??''],unterkategorie:['Unterkategorie',host.querySelector('.ux-identity-subcategory-field strong')?.textContent||'']};
+ const fields={treatmentname:['Name',host.querySelector('h3')?.textContent||''],typ:['Kategorie',host.querySelector('.ux-identity-category-field strong')?.dataset.categoryValue??host.querySelector('.ux-identity-category-field strong')?.textContent??''],unterkategorie:['Unterkategorie',host.closest('#ueberblick')?.querySelector('.ux-identity-subcategory-field strong')?.textContent||'']};
 
  const controls=make('div'),notice=make('small');controls.className='catalog-feedback catalog-feedback-standard ux-taxonomy-feedback';controls.setAttribute('aria-label','Angaben zur Therapie prüfen');notice.className='ux-taxonomy-notice';notice.setAttribute('role','status');host.prepend(controls);
 
@@ -83,7 +83,31 @@ document.addEventListener('DOMContentLoaded',()=>{
 
      const proposals=state.suggestions.filter(s=>s.field===field&&(field!=='unterkategorie'||s.category===state.category||s.own));list.append(make('h5','Aktuelle Angabe und Vorschläge'));
 
-     const fieldVote=state.field_votes[field];const currentRow=make('article'),currentName=make('strong',current||'Noch keine Angabe'),currentInfo=make('small','Aktueller Eintrag · Bestätigungen dieser Angabe'),currentActions=make('span'),currentVote=make('button','✓ '+(fieldVote.confirm||0));currentRow.className='ux-taxonomy-current-option';currentActions.className='catalog-feedback catalog-feedback-standard ux-taxonomy-proposal-actions';currentVote.type='button';currentVote.setAttribute('aria-pressed',String(fieldVote.own===1));currentVote.setAttribute('aria-label',(fieldVote.own===1?'Bestätigung zurücknehmen: ':'Aktuelle Angabe bestätigen: ')+(current||label));currentVote.dataset.feedbackAction=fieldVote.own===1?'Bestätigung zurücknehmen':'Bestätigen';currentVote.dataset.feedbackSubject=label+': '+current;currentVote.dataset.feedbackTone=fieldVote.own===1?'neutral':'confirm';currentVote.dataset.lcnTooltip=currentVote.dataset.feedbackAction+': '+currentVote.dataset.feedbackSubject;currentVote.addEventListener('click',async()=>{if(saving)return;saving=true;try{if(fieldVote.own===1){data=await request(field,{stance:0});paint();notify('Zurückgenommen: '+label,false,'neutral');await render();return;}if(fieldVote.own===-1&&!await confirmWithdrawal(field))return;data=await request(field,{stance:1});paint();notify('Bestätige: '+label,false,'confirm');await render();}finally{saving=false;}});currentActions.append(currentVote);if(fieldVote.own===1){const undoCurrent=make('button','×');undoCurrent.type='button';undoCurrent.setAttribute('aria-label','Bestätigung zurücknehmen: '+label);undoCurrent.dataset.feedbackAction='Zurücknehmen';undoCurrent.dataset.feedbackSubject=label;undoCurrent.dataset.feedbackTone='neutral';undoCurrent.dataset.lcnTooltip='Bestätigung zurücknehmen: '+label;undoCurrent.addEventListener('click',async()=>{if(saving)return;saving=true;undoCurrent.disabled=true;try{data=await request(field,{stance:0});paint();notify('Zurückgenommen: '+label,false,'neutral');await render();}catch(error){status.textContent=error.message;}finally{saving=false;undoCurrent.disabled=false;}});currentActions.append(undoCurrent);}currentRow.append(currentName,currentInfo,currentActions);list.append(currentRow);
+     const fieldVote=state.field_votes[field],confirmed=fieldVote.own===1;
+     const currentRow=make('article'),currentName=make('strong',current||'Noch keine Angabe'),currentInfo=make('small','Aktueller Eintrag · Bestätigungen dieser Angabe'),currentActions=make('span'),currentVote=make('button','✓ '+(fieldVote.confirm||0));
+     currentRow.className='ux-taxonomy-current-option';
+     currentActions.className='catalog-feedback catalog-feedback-standard ux-taxonomy-proposal-actions';
+     currentVote.type='button';
+     currentVote.setAttribute('aria-pressed',String(confirmed));
+     currentVote.setAttribute('aria-label',(confirmed?'Bestätigung zurücknehmen: ':'Aktuelle Angabe bestätigen: ')+(current||label));
+     currentVote.dataset.feedbackAction=confirmed?'Bestätigung zurücknehmen':'Bestätigen';
+     currentVote.dataset.feedbackSubject=label+': '+current;
+     currentVote.dataset.feedbackTone=confirmed?'neutral':'confirm';
+     currentVote.dataset.lcnTooltip=currentVote.dataset.feedbackAction+': '+currentVote.dataset.feedbackSubject;
+     currentVote.addEventListener('click',async()=>{
+      if(saving)return;
+      saving=true;
+      try{
+       if(fieldVote.own===-1&&!await confirmWithdrawal(field))return;
+       data=await request(field,{stance:confirmed?0:1});
+       paint();
+       notify((confirmed?'Zurückgenommen: ':'Bestätige: ')+label,false,confirmed?'neutral':'confirm');
+       await render();
+      }catch(error){status.textContent=error.message;}finally{saving=false;}
+     });
+     currentActions.append(currentVote);
+     currentRow.append(currentName,currentInfo,currentActions);
+     list.append(currentRow);
 
      if(!proposals.length){const empty=make('p','Noch keine anderen Vorschläge aus der Community.');empty.className='ux-taxonomy-no-alternatives';list.append(empty);}
 

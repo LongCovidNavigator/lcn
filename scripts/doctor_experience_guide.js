@@ -526,8 +526,10 @@
         const done = useOwnAnswers ? link.dataset.ownAnswers === 'true'
           : finished || (view === 'anreise' && providerContributed) || (view === 'alternativen' && Object.values(relationshipContributions).some(Boolean)) || (cards.length > 0 && cards.every(answered));
         link.classList.toggle('therapy-section-complete', done);
-        const number = link.querySelector('.nav-number');
-        number?.setAttribute('aria-label', finished ? 'Für dich abgeschlossen' : done ? 'Beitrag gespeichert' : '');
+        const status = finished ? 'Für dich abgeschlossen' : done ? 'Beitrag gespeichert' : '';
+        link.querySelector('.nav-number')?.setAttribute('aria-label', status);
+        if (doctor && status) link.setAttribute('aria-description', status);
+        else if (doctor) link.removeAttribute('aria-description');
       });
       if (completion) {
         const count = doneEntries.filter(Boolean).length;
@@ -1250,6 +1252,7 @@
     let wheelSerial = 0;
     function addChoices(host, dialog) {
       host.classList.add('therapy-intent-carousel', 'therapy-intent-wheel');
+      const isDoctorOverview = doctor && !dialog;
       const instance = 'therapy-wheel-' + (++wheelSerial);
       let rowHeight = 52;
       const wrapIndex = index => ((index % choices.length) + choices.length) % choices.length;
@@ -1312,16 +1315,29 @@
       let settleTimer;
       let openAfterScroll = null;
       let suppressClick = false;
+      let visualLayout;
+
+      function visualCenter(row) {
+        const {centers, cycleHeight} = visualLayout;
+        return centers[wrapIndex(row)] + Math.floor(row / choices.length) * cycleHeight;
+      }
 
       function paintWheel() {
         const fraction = track.scrollTop / rowHeight - choices.length;
+        const leadingRow = Math.floor(fraction);
+        const focusCenter = visualLayout
+          ? visualCenter(leadingRow) + (fraction - leadingRow) * (visualCenter(leadingRow + 1) - visualCenter(leadingRow))
+          : fraction * rowHeight;
+        if (visualLayout) viewport.style.setProperty('--therapy-wheel-focus-height', visualLayout.heights[current] + 'px');
         const extra = reveal.getBoundingClientRect().height;
         viewport.style.setProperty('--therapy-reveal-height', extra + 'px');
         viewport.classList.toggle('is-scrolling', scrolling);
         visualRows.forEach((control, index) => {
           const distance = wrapIndex(index - fraction + choices.length / 2) - choices.length / 2;
           const shift = -extra / 2 + extra * Math.max(0, Math.min(1, distance));
-          const offset = viewport.clientHeight / 2 - rowHeight / 2 + distance * rowHeight + shift;
+          const height = visualLayout ? visualLayout.heights[index] : rowHeight;
+          const center = visualLayout ? visualCenter(Math.round(fraction + distance)) : (fraction + distance) * rowHeight;
+          const offset = (viewport.clientHeight - height) / 2 + center - focusCenter + shift;
           const scale = Math.max(.84, 1 - Math.abs(distance) * .045);
           control.style.transform = 'translate3d(0,' + offset + 'px,0) scale(' + scale + ')';
           control.style.opacity = String(Math.max(.14, 1 - Math.abs(distance) * .34));
@@ -1478,6 +1494,22 @@
           track.scrollTop = (choices.length + current) * rowHeight;
           update();
         }
+        let halfHeight = 2.5 * rowHeight;
+        if (isDoctorOverview) {
+          const heights = visualRows.map(row => row.offsetHeight);
+          const centers = [];
+          let cycleHeight = 0;
+          for (const height of heights) {
+            centers.push(cycleHeight + height / 2);
+            cycleHeight += height + 6;
+          }
+          visualLayout = {heights, centers, cycleHeight};
+          // Keep the overview steady while rotating through differently sized rows.
+          halfHeight = Math.max(...heights.map((_, row) => Math.max(
+            visualCenter(row) - visualCenter(row - 2) + heights[wrapIndex(row - 2)] / 2,
+            visualCenter(row + 2) - visualCenter(row) + heights[wrapIndex(row + 2)] / 2
+          )));
+        }
         const measure = copy.cloneNode(true);
         measure.setAttribute('aria-hidden', 'true');
         measure.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;box-sizing:border-box;width:' + copy.clientWidth + 'px;height:auto';
@@ -1489,7 +1521,7 @@
           maximum = Math.max(maximum, measure.getBoundingClientRect().height);
         });
         measure.remove();
-        viewport.style.height = Math.max(5 * rowHeight, 2.5 * rowHeight + Math.ceil(maximum)) + 'px';
+        viewport.style.height = Math.ceil(Math.max(2 * halfHeight, halfHeight + maximum)) + 'px';
         paintWheel();
       }
       new ResizeObserver(() => {
@@ -1498,11 +1530,33 @@
           reserveSpace();
         }
       }).observe(header);
+      if (isDoctorOverview) {
+        const rowsObserver = new ResizeObserver(reserveSpace);
+        visualRows.forEach(row => rowsObserver.observe(row));
+      }
       new ResizeObserver(() => {
         paintWheel();
       }).observe(reveal);
+      function isInFocusRow(event) {
+        const {left, right, top, bottom} = header.getBoundingClientRect();
+        return event.clientX >= left && event.clientX < right && event.clientY >= top && event.clientY < bottom;
+      }
+      function isInDragArea({clientX, clientY}) {
+        const {left, right} = header.getBoundingClientRect();
+        if (clientX < left || clientX >= right) return false;
+        if (expanded) {
+          const {top, bottom} = reveal.getBoundingClientRect();
+          if (clientY >= top && clientY < bottom) return false;
+        }
+        const centers = visualRows.map(row => {
+          const {top, bottom} = row.getBoundingClientRect();
+          return (top + bottom) / 2;
+        });
+        return clientY >= Math.min(...centers) && clientY < Math.max(...centers);
+      }
       viewport.addEventListener('wheel', event => {
         if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+        if (isDoctorOverview && !isInFocusRow(event)) return;
         openAfterScroll = null;
         const factor = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? viewport.clientHeight : 1;
         const delta = event.deltaY * factor;
@@ -1513,32 +1567,66 @@
         settle();
       }, {passive: false});
       let drag;
-      viewport.addEventListener('pointerdown', event => {
-        if (event.button !== 0 || (event.target.closest('button') && !header.contains(event.target))) return;
-        drag = {id: event.pointerId, y: event.clientY, top: track.scrollTop, moved: false};
-      });
-      viewport.addEventListener('pointermove', event => {
-        if (!drag || drag.id !== event.pointerId) return;
-        const distance = drag.y - event.clientY;
-        if (!drag.moved && Math.abs(distance) < 6) return;
+      function startDrag(id, y, touch = false) {
+        drag = {id, y, touch, top: track.scrollTop, moved: false};
+      }
+      function moveDrag(y) {
+        const distance = drag.y - y;
+        if (!drag.moved && Math.abs(distance) < 6) return false;
         drag.moved = true;
         openAfterScroll = null;
-        viewport.setPointerCapture(event.pointerId);
         if (expanded) setExpanded(false);
-        event.preventDefault();
         track.scrollTop = Math.max(0, Math.min((choices.length * 3 - 1) * rowHeight, drag.top + distance));
+        return true;
+      }
+      viewport.addEventListener('pointerdown', event => {
+        if (isDoctorOverview && event.pointerType === 'touch') return;
+        if (event.button !== 0 || (event.target.closest('button') && !header.contains(event.target))) return;
+        if (isDoctorOverview && !isInDragArea(event)) return;
+        startDrag(event.pointerId, event.clientY);
       });
-      const finishDrag = event => {
-        if (!drag || event.pointerId !== drag.id) return;
+      viewport.addEventListener('pointermove', event => {
+        if (!drag || drag.touch || drag.id !== event.pointerId) return;
+        if (!moveDrag(event.clientY)) return;
+        viewport.setPointerCapture(event.pointerId);
+        event.preventDefault();
+      });
+      function finishDrag() {
         if (drag.moved) {
           suppressClick = true;
           setTimeout(() => { suppressClick = false; }, 0);
           settle();
         }
         drag = null;
+      }
+      const finishPointerDrag = event => {
+        if (drag && !drag.touch && drag.id === event.pointerId) finishDrag();
       };
-      viewport.addEventListener('pointerup', finishDrag);
-      viewport.addEventListener('pointercancel', finishDrag);
+      viewport.addEventListener('pointerup', finishPointerDrag);
+      viewport.addEventListener('pointercancel', finishPointerDrag);
+      if (isDoctorOverview) {
+        viewport.addEventListener('touchstart', event => {
+          if (event.touches.length !== 1) return;
+          const touch = event.touches[0];
+          // Touch targets can extend past the selectable rows.
+          if (isInDragArea(touch)) startDrag(touch.identifier, touch.clientY, true);
+        }, {passive: true});
+        viewport.addEventListener('touchmove', event => {
+          if (!drag?.touch) return;
+          if (event.touches.length !== 1 || !event.cancelable) {
+            finishDrag();
+            return;
+          }
+          const touch = event.touches[0];
+          if (touch.identifier !== drag.id) return;
+          if (moveDrag(touch.clientY)) event.preventDefault();
+        }, {passive: false});
+        const finishTouchDrag = event => {
+          if (drag?.touch && Array.from(event.changedTouches).some(touch => touch.identifier === drag.id)) finishDrag();
+        };
+        viewport.addEventListener('touchend', finishTouchDrag, {passive: true});
+        viewport.addEventListener('touchcancel', finishTouchDrag, {passive: true});
+      }
       setExpanded(false);
       requestAnimationFrame(() => {
         track.scrollTop = (choices.length + initial) * rowHeight;

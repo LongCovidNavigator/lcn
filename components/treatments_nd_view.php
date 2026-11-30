@@ -37,7 +37,7 @@ function ndStart(string $title, bool $detail = false, bool $reduced = false): vo
 <link rel="stylesheet" href="styles/general.css?v=table-cell-wrap-20261115"><link rel="stylesheet" href="styles/navigation.css?v=local-controls-row-20261108"><link rel="stylesheet" href="styles/footer-style.css?v=b4b1163611">
 <link rel="stylesheet" href="styles/arzt_detail_konzept.css?v=local-role-preview-20261108"><link rel="stylesheet" href="styles/top_recommendation_map.css"><link rel="stylesheet" href="styles/treatments_nd.css?v=tablet-tables-20261107">
 <link rel="stylesheet" href="styles/treatments_nd_provider_beta.css?v=1">
-<script src="scripts/access-nav.js?v=copy-fragment-20261116" defer></script><script src="scripts/image-registry.js?v=5" defer></script><script src="scripts/treatments_nd.js?v=therapy-paths-20261108" defer></script>
+<script src="scripts/access-nav.js?v=copy-fragment-20261116" defer></script><script src="scripts/image-registry.js?v=5" defer></script><script src="scripts/treatments_nd.js?v=<?= filemtime(__DIR__ . '/../scripts/treatments_nd.js') ?>" defer></script>
 <?php if ($reduced): ?>
 <link rel="stylesheet" href="styles/experience_guide.css?v=<?= filemtime(__DIR__ . '/../styles/experience_guide.css') ?>">
 <script src="scripts/therapy_alternatives_reading.js?v=<?= filemtime(__DIR__ . '/../scripts/therapy_alternatives_reading.js') ?>" defer></script>

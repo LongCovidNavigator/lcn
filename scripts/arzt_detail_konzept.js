@@ -261,13 +261,18 @@
   function dataStatus() {
     return state.error ? '<p>Die Originaldaten konnten nicht geladen werden.</p><button type="button" id="retry-data">Erneut versuchen</button>' : '<p>Originaldaten werden geladen …</p>';
   }
-  function contactLink(type, value) {
+  function contactLink(type, value, compactWebsite = false) {
     if (!value) return 'Noch keine Angabe';
     let href = '';
     if (type === 'Website' && /^https?:\/\//i.test(value)) href = value;
     if (type === 'Telefon') href = 'tel:' + value.replace(/[^+\d]/g, '');
     if (type === 'E-Mail') href = 'mailto:' + value;
-    return href ? `<a href="${escape(href)}"${type === 'Website' ? ' target="_blank" rel="noopener noreferrer"' : ''}>${escape(value)}</a>` : escape(value);
+    let label = escape(value);
+    if (type === 'Website' && compactWebsite && href && URL.canParse?.(href)) {
+      const host = new URL(href).host.replace(/^www\./i, '');
+      label = `<span class="overview-website-full">${label}</span><span class="overview-website-compact">${escape(host)}</span>`;
+    }
+    return href ? `<a href="${escape(href)}"${type === 'Website' ? ' target="_blank" rel="noopener noreferrer"' : ''}>${label}</a>` : label;
   }
   async function loadOriginalData() {
     state.loading = true;
@@ -555,7 +560,7 @@
   function socialProfileLinks(doctor) {
     const social = window.LCNDoctorSocialProfiles;
     if (!social) return '';
-    const demo = social.demo && !isSubmission;
+    const demo = social.demo && isAdmin && !isSubmission;
     const profiles = demo ? social.examples : (doctor.social_profiles || []);
     const links = profiles.map(({url}) => {
       const account = social.describe(url);
@@ -632,23 +637,26 @@
     const organizationHtml = organization && normalizeName(organization) === normalizeName(displayName)
       ? ''
       : `<div class="overview-organization"><span>Einrichtung</span><strong>${escape(organization) || '—'}</strong></div>`;
-    const icons={person:'<circle cx="12" cy="8" r="4"/><path d="M4 22v-2a8 8 0 0 1 16 0v2"/>',medical:'<path d="M5 3v6a5 5 0 0 0 10 0V3M3 3h4M13 3h4M10 14v3a5 5 0 0 0 10 0v-3"/><circle cx="20" cy="11" r="3"/>',location:'<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',phone:'<path d="m7 3 3 5-3 3a16 16 0 0 0 6 6l3-3 5 3-1 4C10 22 2 14 3 4Z"/>'};
+    const icons={person:'<circle cx="12" cy="8" r="4"/><path d="M4 22v-2a8 8 0 0 1 16 0v2"/>',medical:'<path d="M5 3v6a5 5 0 0 0 10 0V3M3 3h4M13 3h4M10 14v3a5 5 0 0 0 10 0v-3"/><circle cx="20" cy="11" r="3"/>',location:'<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',contact:'<path d="m7 3 3 5-3 3a16 16 0 0 0 6 6l3-3 5 3-1 4C10 22 2 14 3 4Z"/>'};
     const icon=name=>`<span class="overview-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${icons[name]}</svg></span>`;
     const fields=(rows,extra='')=>`<dl>${rows.map(([label,value])=>`<div><dt>${label}</dt><dd${!value ? ' class="overview-missing"' : ''}>${value||'Noch keine Angabe'}</dd></div>`).join('')}${extra}</dl>`;
-    const section=(title,symbol,rows,extra='',action='')=>`<section class="overview-group">${icon(symbol)}<div class="overview-group-content"><h3>${title}</h3>${fields(rows,extra)}${action}</div></section>`;
+    const section=(title,key,rows,extra='',action='')=>`<section class="overview-group" data-overview-group="${key}">${icon(key)}<div class="overview-group-content"><h3>${title}</h3>${fields(rows,extra)}${action}</div></section>`;
     const type=window.LCNDoctorEntryTypes?.format(doctor.dr_type)||({doctor:'Ärzt:innen',practice:'Praxis',clinic:'Klinik',other:'Anlaufstelle'})[doctor.dr_type]||doctor.dr_type||'';
     const country=window.LCNDoctorCountryLabel?.(doctor.loc_country)||({AT:'Österreich',DE:'Deutschland',CH:'Schweiz'})[doctor.loc_country]||doctor.loc_country;
     const locations=[['Adresse',escape(address())],['Land',escape(country)]];
     const additionalLocations=(research.locations||[]).filter(location=>Number(location.loc_id)!==Number(doctor.loc_id));
     if(additionalLocations.length)locations.push(['Weitere Standorte',additionalLocations.map(location=>escape([location.loc_label,address(location)].filter(Boolean).join(' · '))).join('<br>')]);
-    return `<section class="card overview-facts overview-structured"><h3 class="overview-heading">Überblick</h3><div class="overview-profile-grid"><aside class="overview-identity">${icon('person')}<h3>${escape(doctor.dr_display_name)}</h3>${organizationHtml}${doctor.activities?`<p class="overview-activities">${escape(doctor.activities)}</p>`:''}<button type="button" class="detail-classification-box" data-profile-edit-type aria-label="Einordnung der behandelnden Person ${type ? 'bearbeiten' : 'ergänzen'}"><span>Einordnung</span><strong>${escape(type)||'—'}</strong></button></aside><div class="overview-groups">${section('Medizinisches Profil','medical',[
+    const medicalSection = section('Medizinisches Profil', 'medical', [
       ['Fachrichtungen',escape(labels(research.specialty||state.data.terms?.specialty))],
       ['Spezialisierungen',escape(labels(research.specializations))],
       ['Zusatzqualifikation',escape(labels(research.qualifications))]
-    ])}${section('Standort','location',locations)}${section('Kontakt','phone',[
+    ]);
+    const locationSection = section('Standort', 'location', locations);
+    const profileSections = livePage && !isAdmin ? locationSection + medicalSection : medicalSection + locationSection;
+    return `<section class="card overview-facts overview-structured"><h3 class="overview-heading">Überblick</h3><div class="overview-profile-grid"><aside class="overview-identity">${icon('person')}<h3>${escape(doctor.dr_display_name)}</h3>${organizationHtml}${doctor.activities?`<p class="overview-activities">${escape(doctor.activities)}</p>`:''}<button type="button" class="detail-classification-box" data-profile-edit-type aria-label="Einordnung der behandelnden Person ${type ? 'bearbeiten' : 'ergänzen'}"><span>Einordnung</span><strong>${escape(type)||'—'}</strong></button></aside><div class="overview-groups">${profileSections}${section('Kontakt','contact',[
       ['Telefon',contactLink('Telefon',doctor.loc_phone||doctor.dr_phone)],
       ['E-Mail',contactLink('E-Mail',doctor.loc_email||doctor.dr_email)],
-      ['Website',contactLink('Website',doctor.loc_website||doctor.dr_website)]
+      ['Website',contactLink('Website',doctor.loc_website||doctor.dr_website,true)]
     ], socialProfileLinks(doctor), isAdmin && !isSubmission && window.LCNDoctorSocialProfiles
       ? '<div class="doctor-social-admin"><button type="button" class="doctor-social-action" data-add-doctor-social>+ Social-Media-Link hinzufügen</button></div>' : '')}</div></div></section>`;
   }
@@ -658,6 +666,41 @@
     const facts = profileFacts();
     return isAdmin ? welcome + facts + dashboardScore(true) : facts + welcome;
   }
+
+  const mobileOverview = window.matchMedia('(max-width: 600px)');
+  const tabletOverview = window.matchMedia('(601px <= width <= 1200px), (1200px < width <= 1400px) and (pointer: coarse)');
+  const portraitOverview = window.matchMedia('(orientation: portrait)');
+  function syncOverviewLayout() {
+    const panel = content.querySelector('#ueberblick[data-profile-loaded]');
+    const grid = panel?.querySelector('.overview-profile-grid');
+    const welcome = grid?.parentElement.nextElementSibling;
+    if (!welcome?.matches('[data-doctor-welcome]')) return;
+
+    const groups = panel.querySelector('.overview-groups');
+    const contact = panel.querySelector('[data-overview-group="contact"]');
+    const tabletPortrait = tabletOverview.matches && portraitOverview.matches;
+    if (tabletPortrait && contact.parentElement !== grid) grid.append(contact);
+    if (!tabletPortrait && contact.parentElement !== groups) groups.append(contact);
+
+    if (tabletOverview.matches) {
+      grid.dataset.tabletLayout = tabletPortrait ? 'portrait' : 'landscape';
+    } else {
+      delete grid.dataset.tabletLayout;
+    }
+
+    const separate = mobileOverview.matches && !!welcome.querySelector('.therapy-guide-personal');
+    if (separate === (groups.parentElement === panel)) return;
+
+    for (const className of ['card', 'overview-facts', 'overview-structured']) {
+      groups.classList.toggle(className, separate);
+    }
+    if (separate) welcome.after(groups);
+    else grid.insertBefore(groups, tabletPortrait ? contact : null);
+  }
+  const overviewLayoutObserver = new MutationObserver(syncOverviewLayout);
+  mobileOverview.addEventListener('change', syncOverviewLayout);
+  tabletOverview.addEventListener('change', syncOverviewLayout);
+  portraitOverview.addEventListener('change', syncOverviewLayout);
 
   function adaptationHelp() {
     const selected=state.selections.adaptation;
@@ -1054,6 +1097,7 @@
     });
   }
   function render(focus = false) {
+    overviewLayoutObserver.disconnect();
     detailMap?.remove();
     detailMap = null;
     document.querySelector('.profile').hidden = state.error;
@@ -1084,6 +1128,11 @@
       welcome.after(...children.slice(slot + 1));
     } else {
       content.replaceChildren(panel);
+    }
+    if (!isAdmin && state.view === 'ueberblick') {
+      const slot = content.querySelector('[data-doctor-welcome]');
+      if (slot) overviewLayoutObserver.observe(slot, {childList: true});
+      syncOverviewLayout();
     }
     content.querySelectorAll('.cost-contexts,.dashboard-insurance').forEach(node=>{
       const control=document.createElement('div');control.className='cost-preferences';control.innerHTML=(window.LCNCost?.countryControl()||'')+(window.LCNCost?.currencyControl()||'')+'<small>'+(window.LCNCost?.rateNote(costSystem().code==='CH'?'CHF':'EUR')||'')+'</small>';node.closest('.card').append(control);

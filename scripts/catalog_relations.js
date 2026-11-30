@@ -106,8 +106,9 @@
    return (stance===1?'Bestätige: ':'Widerspreche: ')+feedbackSubject(box);
   }
   let feedbackNotice=null,feedbackNoticeTimer;
-  function showFeedbackNotice(text,error=false,tone='neutral'){
-   if(!feedbackNotice){feedbackNotice=make('div',null,'catalog-feedback-notice');feedbackNotice.setAttribute('role','status');feedbackNotice.setAttribute('aria-live','polite');feedbackNotice.setAttribute('aria-atomic','true');const message=make('span'),close=make('button','×');close.type='button';close.setAttribute('aria-label','Hinweis schließen');close.addEventListener('click',()=>{clearTimeout(feedbackNoticeTimer);feedbackNotice.hidden=true;});feedbackNotice.append(message,close);document.body.append(feedbackNotice);}
+  function showFeedbackNotice(text,error=false,tone='neutral',host=document.body){
+   if(!feedbackNotice){feedbackNotice=make('div',null,'catalog-feedback-notice');feedbackNotice.setAttribute('role','status');feedbackNotice.setAttribute('aria-live','polite');feedbackNotice.setAttribute('aria-atomic','true');const message=make('span'),close=make('button','×');close.type='button';close.setAttribute('aria-label','Hinweis schließen');close.addEventListener('click',()=>{clearTimeout(feedbackNoticeTimer);feedbackNotice.hidden=true;});feedbackNotice.append(message,close);}
+   if(feedbackNotice.parentElement!==host)host.append(feedbackNotice);
    feedbackNotice.hidden=false;feedbackNotice.classList.toggle('is-error',error);feedbackNotice.dataset.tone=error?'oppose':tone;
    const message=feedbackNotice.firstElementChild,separator=text.indexOf(':');message.replaceChildren();
    if(separator>=0){message.append(make('strong',text.slice(0,separator+1),'catalog-feedback-action'),make('span',text.slice(separator+1).trim(),'catalog-feedback-subject'));}
