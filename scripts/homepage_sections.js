@@ -66,10 +66,6 @@
         document.querySelector('.home-discover').scrollIntoView({behavior:reduced() ? 'instant' : 'smooth', block:'start'});
     });
     track.addEventListener('scroll', () => { update(); savePosition(); }, {passive:true});
-    track.addEventListener('focusin', event => {
-        const card = event.target.closest('.home-discover-card');
-        if (card) go(cards.indexOf(card));
-    });
     addEventListener('hashchange', openHash);
     addEventListener('resize', update);
     restorePosition();

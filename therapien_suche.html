@@ -33,11 +33,6 @@
     <div id="header-placeholder"></div>
 
     <div class="container">
-<aside class="destination-photo-banner destination-photo-banner--blue treatment-suggest-entry" aria-label="Therapie ergänzen">
-            <div><small class="search-contribution-eyebrow">Von Betroffenen für Betroffene</small><h2>Entdecke, was dich unterstützen kann.</h2><p class="destination-discovery-copy"><strong>Welche Möglichkeiten passen zu dir?</strong> Entdecke erfasste Therapien und nutze die Filter, um Angebote und Erfahrungen&nbsp;anderer Betroffener zu vergleichen.</p><a class="destination-discovery-link" href="#treatment-results-list">Entdecke unten die Therapien im Überblick.</a><p class="destination-contribution-copy"><strong>Eine Therapie fehlt?</strong> Teile deinen Hinweis und mache unser gemeinsames Wissen vollständiger.<br class="therapy-contribution-break"> Der Name reicht für den Anfang und wir übernehmen die weitere Recherche.</p></div>
-            <a href="behandlung_vorschlagen.html">Therapie ergänzen →</a>
-        <img class="destination-photo-art" src="assets/images/homepage/banner-therapy-search-v5.webp" alt="" width="1050" height="1050"></aside>
-
         <section id="therapy-search-start" class="treatment-navigation-panel" aria-label="Filter für Therapiesuche">
             <button
                 id="treatment-navigation-toggle-button"
@@ -434,7 +429,7 @@
 
         <section id="treatment-card-results-section" class="treatment-card-results-section">
             <div id="treatment-card-results" class="treatment-card-grid">
-                <p class="treatment-empty-state">Noch keine Ergebnisse geladen.</p>
+                <p class="treatment-empty-state">Therapien werden geladen …</p>
             </div>
             <div class="treatment-cards-load-more-wrap lcn-more-bar">
                 <button id="treatment-cards-load-more-button" class="treatment-cards-load-more-button is-hidden" type="button">
@@ -462,7 +457,7 @@
 
                 <tbody id="treatment-results-body">
                     <tr>
-                        <td colspan="6">Noch keine Ergebnisse geladen.</td>
+                        <td colspan="6">Therapien werden geladen …</td>
                     </tr>
                 </tbody>
             </table>
@@ -472,13 +467,18 @@
         
             </div>
         </section>
+
+        <aside class="destination-photo-banner destination-photo-banner--blue treatment-suggest-entry" aria-label="Therapie ergänzen">
+            <div><small class="search-contribution-eyebrow">Von Betroffenen für Betroffene</small><h2>Entdecke, was dich unterstützen kann.</h2><p class="destination-discovery-copy"><strong>Welche Möglichkeiten passen zu dir?</strong> Entdecke erfasste Therapien und nutze die Filter, um Angebote und Erfahrungen&nbsp;anderer Betroffener zu vergleichen.</p><a class="destination-discovery-link" href="#treatment-results-list">Zurück zu den Suchergebnissen</a><p class="destination-contribution-copy"><strong>Eine Therapie fehlt?</strong> Teile deinen Hinweis und mache unser gemeinsames Wissen vollständiger.<br class="therapy-contribution-break"> Der Name reicht für den Anfang und wir übernehmen die weitere Recherche.</p></div>
+            <a href="behandlung_vorschlagen.html">Therapie ergänzen →</a>
+        <img class="destination-photo-art" src="assets/images/homepage/banner-therapy-search-v5.webp" alt="" width="1050" height="1050" loading="lazy" decoding="async"></aside>
     </div>
 
     <script src="assets/vendor/leaflet/leaflet.js"></script>
     <script>window.LCNImages.configureLeaflet(window.L);</script>
     <script src="scripts/dummy_preferences.js?v=local-only-20261107"></script>
     <script src="scripts/search_online_groups.js?v=20261107"></script>
-    <script src="scripts/therapien_karte.js?v=selected-location-20261118"></script>
+    <script src="scripts/therapien_karte.js?v=progressive-results-20261201"></script>
 
     <div id="footer-placeholder"></div>
 

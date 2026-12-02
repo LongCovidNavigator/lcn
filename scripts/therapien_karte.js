@@ -38,8 +38,7 @@ let currentTreatmentTableSortDirection = "asc";
 let treatmentAutoApplyTimer = null;
 let treatmentSearchRequestId = 0;
 let treatmentSearchController = null;
-let treatmentMapDataController = null;
-let treatmentMapRequestId = 0;
+let treatmentResultsMessage = "Therapien werden geladen …";
 let currentTreatmentMapData = null;
 let treatmentLocationSuggestionTimer = null;
 let treatmentLocationSuggestionController = null;
@@ -119,167 +118,90 @@ async function loadTreatmentResults() {
     if (treatmentSearchController) {
         treatmentSearchController.abort();
     }
-    if (treatmentMapDataController) {
-        treatmentMapDataController.abort();
-    }
-
     treatmentSearchController = new AbortController();
+    const { signal } = treatmentSearchController;
     const requestId = ++treatmentSearchRequestId;
-    const tableBody = document.getElementById("treatment-results-body");
-    const cardResults = document.getElementById("treatment-card-results");
+    const statusFilter = document.getElementById("treatment-community-status-select")?.value || "all";
+    const activeFilters = getTreatmentFilters();
+    const hasSmartSearchOverride = Boolean(treatmentSmartSearchOverride);
+    const catalogRequest = fetch(buildTreatmentSearchUrl(true), { signal });
+    const communityRequest = statusFilter === "approved" ? null : loadTreatmentCommunityResults(signal);
 
     try {
-        // Fetch results and map together to avoid repeating the full search and render.
-        const loadsMapImmediately = true;
-        const url = buildTreatmentSearchUrl(loadsMapImmediately);
-        const statusFilter=document.getElementById("treatment-community-status-select")?.value||"all";
-        const communitySearch=document.getElementById("treatment-alias-smart-input")?.value?.trim()||"";
-        const communityUrl=`api/community_public.php?entity_type=treatment&search=${encodeURIComponent(communitySearch)}`;
-        const [response,communityResponse] = await Promise.all([fetch(url,{signal:treatmentSearchController.signal}),statusFilter==="approved"?Promise.resolve(null):fetch(communityUrl,{signal:treatmentSearchController.signal})]);
-
+        const response = await catalogRequest;
         if (!response.ok) {
             throw new Error("Fehler beim Laden der Therapiedaten.");
         }
 
         const data = await response.json();
-
-        if (requestId !== treatmentSearchRequestId) {
-            return;
-        }
-
+        if (requestId !== treatmentSearchRequestId) return;
         if (!data.ok || !Array.isArray(data.items)) {
             throw new Error("Unerwartetes API-Format.");
         }
 
-        
-		const communityData=communityResponse&&communityResponse.ok?await communityResponse.json():{items:[]};
-		const regularItems=statusFilter==="unreviewed"?[]:data.items;
-		let communityItems=Array.isArray(communityData.items)?communityData.items:[];
-		const activeFilters=getTreatmentFilters();
-		communityItems=communityItems.filter(function(item){
-            if (treatmentSmartSearchOverride) return false;
-			if(activeFilters.category&&String(item.typ||"")!==activeFilters.category)return false;
-            if(activeFilters.subcategory&&String(item.unterkategorie||"")!==activeFilters.subcategory)return false;
-			if(Number(item.positive_ratio||0)<activeFilters.minPositiveRatio||Number(item.healing_ratio||0)<activeFilters.minHealingRatio||Number(item.negative_ratio||0)>activeFilters.maxNegativeRatio)return false;
-			if(activeFilters.minProviderCount>0||activeFilters.onlyWithProvider)return false;
-			return true;
-		});
-		const combined=statusFilter==="approved"?regularItems:regularItems.concat(communityItems);
-		currentTreatments = combined.map(normalizeTreatment);
+        const catalogItems = statusFilter === "unreviewed" ? [] : data.items;
         visibleTreatmentCardCount = treatmentCardBatchSize;
         visibleTreatmentTableCount = treatmentTableBatchSize;
-        syncSelectedTreatmentsWithCurrentResults();
-		currentCategories = Array.isArray(data.categories) ? data.categories : [];
+        currentCategories = Array.isArray(data.categories) ? data.categories : [];
         currentSubcategoriesByCategory = data.subcategories_by_category || {};
-		currentTreatmentMapData = data.map && typeof data.map === "object" ? data.map : null;
-
-        applyClientSideTreatmentSort();
-
-		populateTreatmentCategorySelect(currentCategories);
+        currentTreatmentMapData = data.map && typeof data.map === "object" ? data.map : null;
+        populateTreatmentCategorySelect(currentCategories);
         populateTreatmentSubcategorySelect();
 
-        updateTreatmentResultsCount(
-            currentTreatments.length,
-            currentTreatments.length
-        );
-
-        refreshTreatmentDisplay();
-
-        if (!loadsMapImmediately) {
-            setTimeout(function () {
-                loadTreatmentMapData(requestId, currentTreatments);
-            }, 50);
+        if (!communityRequest || catalogItems.length) {
+            showTreatmentResults(catalogItems);
         }
+        if (!communityRequest) return;
 
+        const communityItems = await communityRequest;
+        if (requestId !== treatmentSearchRequestId) return;
+        const matchingCommunityItems = communityItems.filter(function (item) {
+            if (hasSmartSearchOverride) return false;
+            if (activeFilters.category && String(item.typ || "") !== activeFilters.category) return false;
+            if (activeFilters.subcategory && String(item.unterkategorie || "") !== activeFilters.subcategory) return false;
+            if (Number(item.positive_ratio || 0) < activeFilters.minPositiveRatio || Number(item.healing_ratio || 0) < activeFilters.minHealingRatio || Number(item.negative_ratio || 0) > activeFilters.maxNegativeRatio) return false;
+            return activeFilters.minProviderCount === 0 && !activeFilters.onlyWithProvider;
+        });
+        if (!catalogItems.length || matchingCommunityItems.length) {
+            showTreatmentResults(catalogItems.concat(matchingCommunityItems));
+        }
     } catch (error) {
-        if (error.name === "AbortError") {
-            return;
-        }
+        if (error.name === "AbortError" || requestId !== treatmentSearchRequestId) return;
 
         console.error("Fehler beim Laden der Therapien:", error);
-
-        if (tableBody) {
-            LCNSearchOnlineGroups.resetTable(tableBody);
-            tableBody.innerHTML = `
-                <tr>
-                    <td colspan="6">Fehler beim Laden der Therapiedaten.</td>
-                </tr>
-            `;
-        }
-
-        if (cardResults) {
-            cardResults.innerHTML = `
-                <p class="treatment-empty-state">Fehler beim Laden der Therapiedaten.</p>
-            `;
-        }
-
+        currentTreatments = [];
         currentTreatmentMapData = null;
-		updateTreatmentResultsCount(0, 0);
-		renderTreatmentMap([], currentTreatmentMapData);
+        treatmentResultsMessage = "Fehler beim Laden der Therapiedaten.";
+        renderCurrentTreatmentView();
+        updateTreatmentResultsCount(0, 0);
+        renderTreatmentMap([], currentTreatmentMapData);
         updateTreatmentMapStatus("Die Kartendaten konnten nicht geladen werden.");
     }
 }
 
-async function loadTreatmentMapData(resultRequestId, treatments) {
-    if (resultRequestId !== treatmentSearchRequestId) {
-        return;
-    }
-
-    if (treatmentMapDataController) {
-        treatmentMapDataController.abort();
-    }
-
-    treatmentMapDataController = new AbortController();
-    const mapRequestId = ++treatmentMapRequestId;
-
+async function loadTreatmentCommunityResults(signal) {
+    const search = document.getElementById("treatment-alias-smart-input")?.value.trim() || "";
     try {
-        const response = await fetch(buildTreatmentSearchUrl(true), {
-            signal: treatmentMapDataController.signal
-        });
-
-        if (!response.ok) {
-            throw new Error("Fehler beim Laden der Kartendaten.");
-        }
-
+        const response = await fetch(`api/community_public.php?entity_type=treatment&search=${encodeURIComponent(search)}`, { signal });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data = await response.json();
-
-        if (
-            resultRequestId !== treatmentSearchRequestId
-            || mapRequestId !== treatmentMapRequestId
-            || !data.ok
-            || !Array.isArray(data.items)
-        ) {
-            return;
-        }
-
-        const mapItemsById = new Map(data.items.map(function (item) {
-            return [Number(item.treat_id), item];
-        }));
-
-        treatments.forEach(function (treatment) {
-            const mapItem = mapItemsById.get(Number(treatment.treat_id));
-
-            if (!mapItem) {
-                return;
-            }
-
-            treatment.nearest_provider = mapItem.nearest_provider || null;
-            treatment.nearest_provider_distance_km = mapItem.nearest_provider_distance_km === null
-                || mapItem.nearest_provider_distance_km === undefined
-                ? null
-                : Number(mapItem.nearest_provider_distance_km);
-        });
-
-        currentTreatmentMapData = data.map && typeof data.map === "object" ? data.map : null;
-        refreshTreatmentDisplay();
+        return Array.isArray(data.items) ? data.items : [];
     } catch (error) {
         if (error.name !== "AbortError") {
-            console.warn("Kartendaten konnten nicht nachgeladen werden:", error);
-            updateTreatmentMapStatus("Die Kartendaten konnten nicht geladen werden.");
+            console.warn("Community-Vorschläge konnten nicht geladen werden:", error);
         }
+        return [];
     }
 }
 
+function showTreatmentResults(items) {
+    currentTreatments = items.map(normalizeTreatment);
+    treatmentResultsMessage = "Keine Therapien gefunden.";
+    syncSelectedTreatmentsWithCurrentResults();
+    applyClientSideTreatmentSort();
+    updateTreatmentResultsCount(currentTreatments.length, currentTreatments.length);
+    refreshTreatmentDisplay();
+}
 
 function buildTreatmentSearchUrl(includeMap = false) {
     const filters = getTreatmentFilters();
@@ -622,13 +544,9 @@ function updateTreatmentSortAvailability() {
 function scheduleTreatmentAutoApply(delay = 300) {
     clearTimeout(treatmentAutoApplyTimer);
     treatmentSearchRequestId += 1;
-    treatmentMapRequestId += 1;
 
     if (treatmentSearchController) {
         treatmentSearchController.abort();
-    }
-    if (treatmentMapDataController) {
-        treatmentMapDataController.abort();
     }
 
     treatmentAutoApplyTimer = setTimeout(runTreatmentFilterLoad, delay);
@@ -1628,7 +1546,7 @@ function renderTreatmentResultsTable(treatments, append = false) {
     if (!treatments || treatments.length === 0) {
         tableBody.innerHTML = `
             <tr>
-                <td colspan="6">Keine Therapien gefunden.</td>
+                <td colspan="6">${treatmentResultsMessage}</td>
             </tr>
         `;
         return;
@@ -1718,7 +1636,7 @@ function renderTreatmentCards(treatments) {
 
     if (!treatments || treatments.length === 0) {
         cardResults.innerHTML = `
-            <p class="treatment-empty-state">Keine Therapien gefunden.</p>
+            <p class="treatment-empty-state">${treatmentResultsMessage}</p>
         `;
         if (loadMoreButton) loadMoreButton.classList.add("is-hidden");
         return;

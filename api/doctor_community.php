@@ -28,7 +28,8 @@ try {
         'dr_id' => $id,
         'own_answers' => lcnDoctorOwnAnswers($pdo, $id, $respondent),
         'has_own_symptom_answers' => $hasOwnSymptomAnswers,
-        'community' => lcnDoctorCommunity($pdo, $id, isset($_GET['include_dummy']) ? $_GET['include_dummy'] === '1' : null)
+        'community' => lcnDoctorCommunity($pdo, $id, isset($_GET['include_dummy']) ? $_GET['include_dummy'] === '1' : null,
+            ($_GET['include_comparisons'] ?? '1') !== '0')
     ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 } catch (Throwable $error) {
     lcnLogApiError('doctor_community', $error);

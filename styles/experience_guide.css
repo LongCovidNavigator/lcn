@@ -731,6 +731,12 @@ dialog.therapy-orientation { width: min(32rem, calc(100% - 2rem)); }
   min-height: 40px; width: 100%; margin-bottom: 1rem; padding: .1rem 1rem;
   background: #eee7f5; border: 1px solid #e0d4eb; border-radius: 9px;
 }
+[data-therapy-welcome] > .therapy-guide-collapsed { position: static; margin-bottom: 0; }
+@media (max-width: 600px) {
+  #ueberblick:has([data-therapy-welcome] > .therapy-guide-collapsed) {
+    min-height: var(--guide-minimum-height, 0px);
+  }
+}
 @media (max-width: 760px) {
   .therapy-guide-collapsed { top: calc(var(--detail-header-height, 68px) + 64px); }
 }
@@ -795,10 +801,14 @@ dialog.therapy-orientation { width: min(32rem, calc(100% - 2rem)); }
     outline: 2px solid #0878e3;
     outline-offset: -2px;
   }
-  body.ux-page.compact-doctor-header .ux-detail[data-therapy-standard] .side-nav a.therapy-section-complete .nav-number::after {
+  body.ux-page.compact-doctor-header .ux-detail:not([data-therapy-standard]) .side-nav a.therapy-section-complete {
+    position: relative;
+    padding-bottom: 15px;
+  }
+  body.ux-page.compact-doctor-header .ux-detail .side-nav a.therapy-section-complete .nav-number::after {
     content: none;
   }
-  body.ux-page.compact-doctor-header .ux-detail[data-therapy-standard] .side-nav a.therapy-section-complete::after {
+  body.ux-page.compact-doctor-header .ux-detail .side-nav a.therapy-section-complete::after {
     content: '';
     position: absolute;
     bottom: 6px;
@@ -1050,4 +1060,16 @@ dialog.therapy-orientation { width: min(32rem, calc(100% - 2rem)); }
 @media(max-width:650px) {
  .therapy-guide-note details.therapy-guide-classification > p { margin-inline: .75rem; }
  .therapy-guide-note details.therapy-guide-classification .therapy-guide-options { margin-inline: .75rem; }
+}
+
+@media (min-width: 751px) {
+  #symptome.nd-panel:not(:has(.therapy-guide-reading)) .ux-symptom-grid { display: block; }
+  #symptome.nd-panel:not(:has(.therapy-guide-reading)) .ux-symptom-grid::before { display: none; }
+  #symptome.nd-panel:not(:has(.therapy-guide-reading)) .ux-symptom-grid > .ux-symptom-ranking {
+    display: grid;
+    margin: 0 0 18px;
+  }
+  #symptome.nd-panel:not(:has(.therapy-guide-reading)) .ux-symptom-grid > .ux-symptom-ranking:empty { display: none; }
+  #symptome.nd-panel:not(:has(.therapy-guide-reading)) .ux-symptom-grid > .ux-symptom-picker { max-width: 420px; }
+  #symptome.nd-panel:not(:has(.therapy-guide-reading)) .ux-symptom-ranking button > span:first-child { overflow-wrap: anywhere; }
 }

@@ -8,10 +8,10 @@
  const save=()=>{try{localStorage.setItem(storageKey,JSON.stringify(prefs));}catch{}};
  const nativeCurrency=country=>(country||prefs.country)==='CH'?'CHF':'EUR';
  const amount=(label,currency=nativeCurrency())=>label.replaceAll('€',currencies[currency][0]);
- const converted=(label,base=nativeCurrency())=>{
+ const converted=(label,base=nativeCurrency(),maximumFractionDigits=2)=>{
    if(base===prefs.currency||!label.includes('€'))return '';
    if(!reference)return rateError?'Umrechnung nicht verfügbar':'Umrechnung lädt …';
-   return '≈ '+label.replace(/[\d.]+/,match=>new Intl.NumberFormat('de-DE',{maximumFractionDigits:2}).format(Number(match.replaceAll('.',''))*reference.rates[prefs.currency]/reference.rates[base])).replaceAll('€',currencies[prefs.currency][0]);
+   return '≈ '+label.replace(/[\d.]+/,match=>new Intl.NumberFormat('de-DE',{maximumFractionDigits}).format(Number(match.replaceAll('.',''))*reference.rates[prefs.currency]/reference.rates[base])).replaceAll('€',currencies[prefs.currency][0]);
  };
  const flag=country=>{
   const shapes={DE:'<path fill="#161616" d="M0 0h24v5H0z"/><path fill="#db2636" d="M0 5h24v5H0z"/><path fill="#ffcf40" d="M0 10h24v5H0z"/>',AT:'<path fill="#d92335" d="M0 0h24v15H0z"/><path fill="#fff" d="M0 5h24v5H0z"/>',CH:'<path fill="#d92335" d="M0 0h24v15H0z"/><path fill="#fff" d="M10 3h4v9h-4zM7 6h10v3H7z"/>'};
@@ -24,5 +24,10 @@
  rateNote:base=>{if((base||nativeCurrency())===prefs.currency)return '';return reference?'EZB-Referenzkurs · '+reference.date.split('-').reverse().join('.')+(reference.cached?' · zuletzt verfügbar':''):(rateError?'Wechselkurs derzeit nicht verfügbar':'Wechselkurs wird geladen …');},
  countryControl:()=>'<label class="cost-preference cost-country-picker"><span class="cost-setting-label">Krankenversicherungssystem (Land)</span>'+flag(prefs.country)+'<select data-cost-country aria-label="Krankenversicherungssystem (Land)">'+Object.entries({DE:'Deutschland',AT:'Österreich',CH:'Schweiz'}).map(([v,label])=>'<option value="'+v+'"'+(v===prefs.country?' selected':'')+'>'+label.replaceAll('&','&amp;').replaceAll('<','&lt;')+'</option>').join('')+'</select></label>',
  currencyControl:()=>'<label class="cost-preference cost-currency-picker" title="Zusätzliche Anzeigewährung"><span class="cost-setting-label">Währung</span><span class="cost-currency-symbol" aria-hidden="true">'+currencies[prefs.currency][0]+'</span><select data-cost-currency aria-label="Währung">'+Object.entries(currencies).map(([v,[symbol,name]])=>'<option value="'+v+'"'+(prefs.currency===v?' selected':'')+'>'+symbol+' '+name+'</option>').join('')+'</select></label>'};
- fetch('api/exchange_rates.php').then(r=>{if(!r.ok)throw Error();return r.json();}).then(data=>{if(!data.ok||!data.rates||!['EUR','CHF','USD','GBP'].every(k=>Number.isFinite(data.rates[k])&&data.rates[k]>0))throw Error();reference=data;}).catch(()=>{rateError=true;}).finally(()=>window.dispatchEvent(new Event('lcn-exchange-rates')));
+ let ratesRequest;
+ window.LCNCost.loadRates = () => {
+   ratesRequest ??= fetch('api/exchange_rates.php').then(r=>{if(!r.ok)throw Error();return r.json();}).then(data=>{if(!data.ok||!data.rates||!['EUR','CHF','USD','GBP'].every(k=>Number.isFinite(data.rates[k])&&data.rates[k]>0))throw Error();reference=data;}).catch(()=>{rateError=true;}).finally(()=>window.dispatchEvent(new Event('lcn-exchange-rates')));
+   return ratesRequest;
+ };
+ if (!document.currentScript?.hasAttribute('data-lazy-rates')) window.LCNCost.loadRates();
 })();

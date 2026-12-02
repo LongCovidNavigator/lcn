@@ -52,6 +52,33 @@
   body.compact-doctor-header .ux-overview-summary {grid-template-columns:minmax(0,1fr);gap:14px}
   body.compact-doctor-header .assessment-header {gap:10px;margin-bottom:16px}
   body.compact-doctor-header #view-content .travel-scale {grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  body.nd-detail.ux-page #view-content #anreise [data-travel-estimate] .travel-scale {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: none;
+    gap: 4px;
+    margin: 14px 0;
+
+    > li {
+      display: grid;
+      grid-row: auto;
+      grid-template: auto / 6px minmax(0, 1fr) minmax(0, 1fr);
+      gap: 3px 8px;
+      align-items: start;
+      padding: 6px;
+      text-align: left;
+      line-height: 1.35;
+    }
+    .travel-scale-bar {
+      grid-area: 1 / 1;
+      align-self: stretch;
+      height: auto;
+      margin: 0;
+    }
+    b {
+      grid-column: 2 / -1;
+      margin: 0;
+    }
+  }
   body.compact-doctor-header .cost-preferences {justify-content:flex-start}
   body.compact-doctor-header .cost-preference {max-width:100%;flex-wrap:wrap}
   body.compact-doctor-header #view-content :is(input[type=search],input[type=text],input[type=email],textarea,select) {font-size:16px}

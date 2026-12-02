@@ -590,3 +590,123 @@ body.compact-doctor-header .ux-stage-block h5 .ux-heading-info>button{font-size:
 body.compact-doctor-header .ux-stage-block h5 .ux-heading-info{line-height:1;vertical-align:baseline}
 body.compact-doctor-header .ux-stage-block h5 .ux-heading-info>p{background:#fff;border-left:4px solid #4b9678}
 .ux-stage-block h5:has(.ux-heading-info:hover),.ux-stage-block h5:has(.ux-heading-info:focus-within){z-index:20}
+
+/* Mobile correction dialogs on provider and therapy detail pages. */
+.ux-correction-mobile{
+  width:min(380px,calc(100vw - 24px));
+  max-height:calc(100dvh - 24px);
+  padding:16px;
+}
+.ux-correction-mobile .ux-taxonomy-community-fields{gap:8px;margin:14px 0 12px}
+.ux-correction-mobile .ux-taxonomy-dialog-footer{bottom:-16px;gap:8px;padding:10px 0}
+.ux-correction-mobile .ux-taxonomy-dialog-footer button{min-height:44px}
+.ux-correction-mobile [data-close]{margin-inline-start:auto}
+.ux-correction-picker .ux-taxonomy-dialog-footer{position:static;border-top:0;margin-top:0;padding:0}
+.ux-correction-picker .ux-taxonomy-community-fields>button{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  justify-content:space-between;
+  min-height:44px;
+  background:#f7faff;
+  color:#17365d;
+  font-size:14px;
+  text-align:start;
+}
+.ux-correction-picker .ux-taxonomy-community-fields>button::after{
+  content:"";
+  width:6px;
+  height:6px;
+  flex:none;
+  margin-inline-end:2px;
+  border:solid #086dba;
+  border-width:1.5px 1.5px 0 0;
+  transform:rotate(45deg);
+}
+.ux-correction-mobile .ux-taxonomy-community-fields>section{
+  grid-template-columns:minmax(0,1fr);
+  gap:8px;
+  padding:0;
+  border:0;
+  background:none;
+}
+.ux-correction-mobile .ux-taxonomy-proposals h5{margin:10px 0 3px}
+.ux-correction-mobile .ux-taxonomy-proposals h5:first-child{margin-top:0}
+.ux-correction-mobile .ux-taxonomy-proposals :is(article,article.ux-taxonomy-current-option){
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:8px;
+  margin:0;
+  padding:2px 0;
+  border:0;
+  border-bottom:1px solid #e3ebf3;
+  border-radius:0;
+  background:none;
+}
+.ux-correction-mobile .ux-taxonomy-proposals article>.ux-taxonomy-proposal-actions{
+  grid-column:2;
+  grid-row:auto;
+  margin:0;
+}
+.ux-correction-mobile .ux-taxonomy-proposal-actions button{
+  min-width:44px;
+  min-height:40px;
+  margin:0;
+}
+.ux-correction-submission{padding-top:4px}
+.ux-correction-submission h5{margin:0 0 6px}
+.ux-correction-mobile .ux-taxonomy-name-form{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+}
+.ux-correction-mobile .ux-taxonomy-name-form:not(.doctor-profile-address-form,.doctor-profile-type-form){
+  grid-template-columns:minmax(0,1fr) auto;
+}
+.ux-correction-mobile .ux-taxonomy-name-form input[type="text"]{
+  height:40px;
+  padding:8px 8px 8px 1px;
+  text-indent:0;
+  border-radius:6px;
+}
+.ux-correction-mobile .ux-taxonomy-name-form:not(.doctor-profile-address-form) :is(input[type="text"],textarea){
+  box-sizing:border-box;
+  width:calc(100% + 5px);
+  max-width:none;
+  margin-inline-start:-5px;
+  padding-inline-start:6px;
+  border-radius:6px;
+}
+.ux-correction-mobile .ux-taxonomy-editor>.ux-correction-editor-row{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:start;
+  gap:8px;
+  margin:0;
+  padding:0;
+  border:0;
+}
+.ux-correction-editor-row>.ux-symptom-picker{min-width:0;margin:0}
+.ux-correction-editor-row .ux-symptom-picker>label{margin:0 0 3px;font-size:12px;line-height:16px}
+.ux-correction-editor-row .ux-symptom-picker .catalog-inline-list{position:static;max-height:150px;box-shadow:none}
+.ux-correction-editor-row>.ux-symptom-picker:not(.doctor-profile-inline-add)+[data-draft-confirm]{margin-top:19px}
+.ux-correction-mobile .ux-taxonomy-proposals .ux-taxonomy-no-alternatives{margin:0}
+.ux-correction-mobile .ux-taxonomy-proposal-actions button,
+.ux-correction-mobile .ux-taxonomy-editor [data-draft-confirm]{
+  width:44px;
+  min-width:44px;
+  max-width:44px;
+  height:40px;
+  min-height:40px;
+  padding:0 3px;
+  font-size:13px;
+}
+.ux-correction-mobile .ux-taxonomy-editor [data-draft-confirm]{
+  justify-self:end;
+  border-color:#bfd7ef;
+  background:#fff;
+  color:#086dba;
+}
+.ux-correction-mobile:not(.ux-correction-picker) [data-close]{
+  background:#f0f3f6;
+  color:#42566d;
+}
+.ux-correction-mobile [data-draft-confirm]:disabled{cursor:default}

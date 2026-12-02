@@ -19,9 +19,7 @@
     container.append(grid,total);return container;
   };
 
-  function numericValue(value,unit){const node=document.createElement('span'),number=document.createElement('span'),suffix=document.createElement('span');node.className='provider-numeric-value';number.className='provider-value-number';number.textContent=Math.round(value).toLocaleString('de-DE');suffix.className='provider-value-unit';suffix.textContent=unit;node.setAttribute('aria-label',number.textContent+' '+unit);node.append(number,suffix);return node;}
-  function ratingCell(point,key){const r=ratings[point.dr_id],value=r?.[key+'_percent'];const node=value!=null?numericValue(value,'%'):document.createElement('span');node.classList.add('catalog-rating-number');if(key==='worsening')node.classList.add('catalog-rating-negative');if(value==null)node.textContent='—';return node;}
-  const mobileResults=matchMedia('(max-width: 760px)');
+  const touchViewport = matchMedia('(pointer: coarse)');
   let view='cards';try{view=localStorage.getItem('lcn_result_view_preference')==='table'?'table':'cards';}catch{}
   const entries = hosts.map(host => {const providers=JSON.parse(host.querySelector('.nd-map-data').textContent);return {host,providers,points:providers.filter(valid),map:null};});
   const isVisible = ({host}) => !host.closest('[hidden]');
@@ -130,11 +128,33 @@
     const matchesRatings=p=>limits.every(input=>{const threshold=Number(input.value),maximum=input.dataset.ratingFilter==='worsening';if(threshold===(maximum?100:0))return true;const value=ratings[p.dr_id]?.[input.dataset.ratingFilter+'_percent'];return value!=null&&(maximum?value<=threshold:value>=threshold);});
     return providers.filter(p=>(!specialty||(p.specialties||[]).includes(specialty)) && matchesRatings(p) && (p.name+' '+p.place).toLocaleLowerCase('de').includes(query) && (!city || p.city?.toLocaleLowerCase('de')===city.toLocaleLowerCase('de')) && (!enabled || !usable || isOnlineAtHome(entry,p) || (valid(p)?distance(p)<=Number(radius.value):Boolean(includeUnknown?.checked))));
   }
-  mobileResults.addEventListener('change',()=>entries.forEach(renderProviders));
+  function syncResultsLayout() {
+    const filterWidth = touchViewport.matches ? Math.min(screen.width, screen.height) : innerWidth;
+    const tablet = document.body.classList.contains('therapy-tablet-layout');
+    const layout = tablet ? 'tablet' : filterWidth <= 760 ? 'mobile' : '';
+    entries.forEach(({host}) => {
+      const results = host.querySelector('.doctor-results-panel');
+      results.dataset.providerLayout = layout;
+      results.toggleAttribute('data-provider-filters-stacked', filterWidth <= 600);
+    });
+  }
+  touchViewport.addEventListener('change', syncResultsLayout);
+  window.addEventListener('resize', syncResultsLayout);
+  window.addEventListener('lcn-therapy-layout-changed', syncResultsLayout);
+  syncResultsLayout();
 
   function renderProviders(entry){
-    const activeView=mobileResults.matches?'table':view;
-    const {host,providers,map}=entry,list=host.querySelector('.nd-map-results');list.replaceChildren();
+    entry.providerResultsPending = !isVisible(entry);
+    if(entry.providerResultsPending)return;
+    const activeView=view;
+    const {host,providers,map}=entry,list=host.querySelector('.nd-map-results');
+    const navigation=host.querySelector('.doctor-results-panel');
+    if(activeView==='table'){
+      if(list.parentElement===navigation)navigation.after(list);
+    }else if(list.parentElement!==navigation){
+      navigation.insertBefore(list,navigation.querySelector('.catalog-relation-add'));
+    }
+    list.replaceChildren();
     const [sort,direction]=host.querySelector('[data-provider-sort]').value.split(':');
     const onlineGroup=p=>{const access=window.LCNOnline?.get(p.dr_id);return access?.first&&access.follow?0:2;};
     const defaultOrder=[...providers].sort((a,b)=>onlineGroup(a)-onlineGroup(b)||(origin?(valid(a)&&valid(b)?distance(a)-distance(b):valid(a)?-1:valid(b)?1:0):0)||a.name.localeCompare(b.name,'de'));
@@ -142,11 +162,18 @@
     const feedbackScore=p=>{const v=relationFeedback[p.dr_id?'d:'+p.dr_id+':t:'+document.querySelector('.ux-detail[data-treatment-id]').dataset.treatmentId:'s:'+p.submission_id];return (v?.confirm||0)-(v?.oppose||0);};
     const value=(p,key)=>key==='number'?numbers.get(p):key==='city'?(p.city||''):key==='distance'?(origin&&valid(p)?distance(p):null):['worsening','improvement','healing'].includes(key)?(ratings[p.dr_id]?.[key+'_percent']??null):key==='feedback'?feedbackScore(p):p.name;
     const rows=filteredProviders(entry).sort((a,b)=>{const group=onlineGroup(a)-onlineGroup(b);if(group)return group;const x=value(a,sort),y=value(b,sort);if(x===null)return y===null?0:1;if(y===null)return -1;const cmp=typeof x==='string'?x.localeCompare(y,'de',{numeric:true}):x-y;return cmp*(direction==='desc'?-1:1)||a.name.localeCompare(b.name,'de');});
-    function changeSort(key){const next=sort===key?(direction==='asc'?'desc':'asc'):(['improvement','healing','feedback'].includes(key)?'desc':'asc');host.querySelector('[data-provider-sort]').value=key+':'+next;renderProviders(entry);}    host.querySelector('[data-provider-count]').textContent=rows.length+' von '+providers.length+' Behandler:innen'+(sort==='distance'&&!origin?' · Für die Entfernungssortierung bitte oben einen Standort eingeben.':'');
+    function changeSort(key){const next=sort===key?(direction==='asc'?'desc':'asc'):(['improvement','healing','feedback'].includes(key)?'desc':'asc');host.querySelector('[data-provider-sort]').value=key+':'+next;renderProviders(entry);}
+    const sortNote = sort === 'distance' && !origin ? 'Für die Entfernungssortierung bitte oben einen Standort eingeben.' : '';
+    host.querySelector('[data-provider-total]').textContent = providers.length;
+    const count = host.querySelector('[data-provider-count]');
+    count.toggleAttribute('data-full-count', rows.length === providers.length);
+    count.querySelector('[data-provider-count-label]').textContent = rows.length + ' von ' + providers.length + ' Behandler:innen';
+    count.querySelector('[data-provider-sort-note]').textContent = sortNote ? ' · ' + sortNote : '';
+    host.querySelector('[data-provider-sort-help]').textContent = sortNote;
     const sidebarCount=host.querySelector('[data-location-provider-count]');if(sidebarCount)sidebarCount.textContent=rows.length+' von '+providers.length;
     host.querySelectorAll('[data-provider-view]').forEach(b=>{const active=b.dataset.providerView===activeView;b.classList.toggle('is-active',active);b.setAttribute('aria-pressed',String(active));});
     if(!rows.length){
-      list.className='nd-map-results nd-provider-empty';
+      list.className='nd-map-results nd-provider-empty'+(activeView==='table'?' nd-provider-list-results':'');
       const message=document.createElement('p');message.textContent='Keine passende behandelnde Person gefunden.';
       const link=document.createElement('a');link.textContent='Behandler:innen hinzufügen →';
       const targetId='add-provider-'+document.querySelector('.ux-detail[data-treatment-id]').dataset.treatmentId;
@@ -160,33 +187,41 @@
     }
     function nameNode(point){const node=document.createElement(point.href?'a':'strong');node.textContent=point.name;if(point.href)node.href=point.href;if(point.pending&&!point.dr_id&&point.submission_id)node.dataset.catalogFeedbackKey='s:'+point.submission_id;return node;}
     function pendingNote(point){const note=document.createElement('small');note.className='catalog-pending-note';note.textContent='Prüfung ausstehend';if(point.own)note.title='Dein Vorschlag · Prüfung ausstehend';return note;}
-    function showButton(point,compact=false){const button=document.createElement('button');button.type='button';button.className='nd-show-provider';button.textContent=valid(point)?(compact?'Karte':'Auf Karte zeigen'):(compact?'—':'Standort nicht verfügbar');if(!compact)button.title=valid(point)?'Auf Karte zeigen':'Standort nicht verfügbar';button.disabled=!valid(point);button.addEventListener('click',()=>{if(!map)return;host.querySelector('.top-map-content').classList.remove('is-collapsed');map.invalidateSize();if(origin)map.fitBounds([[origin.lat,origin.lng],[point.lat,point.lng]],{padding:[64,64],maxZoom:12});else map.setView([point.lat,point.lng],12);entry.markers.get(point)?.openPopup();host.querySelector('.nd-map-canvas').scrollIntoView({block:'center'});});return button;}
+    function showButton(point){const button=document.createElement('button');button.type='button';button.className='nd-show-provider';button.textContent=valid(point)?'Auf Karte zeigen':'Standort nicht verfügbar';button.title=button.textContent;button.disabled=!valid(point);button.addEventListener('click',()=>{if(!map)return;host.querySelector('.top-map-content').classList.remove('is-collapsed');map.invalidateSize();if(origin)map.fitBounds([[origin.lat,origin.lng],[point.lat,point.lng]],{padding:[64,64],maxZoom:12});else map.setView([point.lat,point.lng],12);entry.markers.get(point)?.openPopup();host.querySelector('.nd-map-canvas').scrollIntoView({block:'center'});});return button;}
     const km=p=>origin&&valid(p)?Math.round(distance(p)).toLocaleString('de-DE')+' km':'';
     if(activeView==='table'){
-      list.className='nd-map-results nd-provider-table-wrap';const table=document.createElement('table');table.className='nd-provider-table';const head=table.createTHead().insertRow();[['Nr.','number'],['Behandler:innen','name'],['Ort','city'],['Entfernung','distance'],['Verschlechterung','worsening'],['Verbesserung','improvement'],['Heilung','healing'],['Karte',null],['Rückmeldungen','feedback']].forEach(([label,key])=>{const th=document.createElement('th');th.scope='col';if(key==='feedback'){th.dataset.catalogReportHeading='';th.className='catalog-report-column';}if(!key){th.textContent=label;th.className='nd-provider-map-column';}else{const button=document.createElement('button');button.type='button';button.textContent=label;button.disabled=key==='distance'&&!origin;button.setAttribute('aria-label','Nach '+label+' sortieren');button.addEventListener('click',()=>changeSort(key));th.setAttribute('aria-sort',sort===key?(direction==='asc'?'ascending':'descending'):'none');th.append(button);}head.append(th);});const body=table.createTBody();
-      let distanceWidth=2;
+      list.className='nd-map-results nd-provider-list-results';
+      const table=document.createElement('table');
+      table.className='nd-provider-list';
+      table.setAttribute('aria-label','Behandler:innen');
+      const head=table.createTHead().insertRow();
+      for(const [label,key] of [['Nr.','number'],['Behandler:innen','name'],['Rückmeldung','feedback']]){
+        const th=document.createElement('th');
+        th.scope='col';
+        th.setAttribute('aria-sort',sort===key?(direction==='asc'?'ascending':'descending'):'none');
+        if(key==='feedback')th.dataset.catalogReportHeading='';
+        const button=document.createElement('button');
+        button.type='button';
+        button.textContent=label;
+        button.setAttribute('aria-label','Nach '+label+' sortieren');
+        button.addEventListener('click',()=>{
+          changeSort(key);
+          list.querySelectorAll('thead button')[th.cellIndex]?.focus({preventScroll:true});
+        });
+        th.append(button);
+        head.append(th);
+      }
+      const body=table.createTBody();
       rows.forEach(point=>{
         const row=body.insertRow();
-        const number=row.insertCell();
-        number.className='nd-provider-row-number';
-        number.textContent=String(numbers.get(point));
+        row.insertCell().textContent=String(numbers.get(point));
         const nameCell=row.insertCell();
         nameCell.append(nameNode(point));
         if(point.pending)nameCell.append(pendingNote(point));
-        row.insertCell().textContent=point.city||'Keine Ortsangabe';
-        const distanceCell=row.insertCell();
-        distanceCell.className='provider-distance-cell';
-        if(origin&&valid(point)){
-          const distanceValue=numericValue(distance(point),'km');
-          distanceWidth=Math.max(distanceWidth,distanceValue.firstElementChild.textContent.length);
-          distanceCell.append(distanceValue);
-        }
-        row.insertCell().append(ratingCell(point,'worsening'));
-        row.insertCell().append(ratingCell(point,'improvement'));
-        row.insertCell().append(ratingCell(point,'healing'));
-        row.insertCell().append(showButton(point,true));
+        const feedbackCell=row.insertCell();
+        feedbackCell.className='catalog-report-column';
+        feedbackCell.dataset.catalogReportCell='';
       });
-      table.style.setProperty('--distance-number-width',distanceWidth+'ch');
       list.append(table);
     }else{
       list.className='nd-map-results doctor-card-grid';
@@ -247,6 +282,10 @@
       row.append(slider,number,unit);label.append(row);ratingBlock.append(label);
     }
     const searchPanel=entry.host.querySelector('.doctor-results-search-panel');
+    const filterToggle = entry.host.querySelector('.nd-provider-filter-toggle');
+    filterToggle.addEventListener('click', () => {
+      filterToggle.setAttribute('aria-expanded', String(filterToggle.getAttribute('aria-expanded') === 'false'));
+    });
     const searchRow=searchPanel.querySelector('.doctor-results-search-row');
     const leftColumn=document.createElement('fieldset');leftColumn.className='nd-provider-search-fields';
     const parameterLegend=document.createElement('legend');parameterLegend.textContent='Parameter';leftColumn.append(parameterLegend);
@@ -262,9 +301,26 @@
     host.querySelector('[data-radius-enabled]').addEventListener('change',()=>render(entry));
     host.querySelector('[data-radius]').addEventListener('input',event=>{if(event.target.validity.valid){host.querySelector('[data-radius-enabled]').checked=true;render(entry);}});
     render(entry);
-    const all=document.createElement('button');all.type='button';all.textContent='Alle Behandler:innen anzeigen';
-    host.querySelector('.doctor-results-search-panel').append(all);
-    all.addEventListener('click',()=>{host.dataset.locationMode='radius';const includeUnknown=host.querySelector('[data-include-no-coords]');if(includeUnknown)includeUnknown.checked=true;host.querySelector('[data-provider-specialty]').value='';host.querySelectorAll('[data-rating-filter]').forEach(slider=>{slider.value=slider.dataset.ratingFilter==='worsening'?100:0;slider.nextElementSibling.value=slider.value;});host.querySelector('[data-provider-search]').value='';host.querySelector('[data-provider-city]').value='';host.querySelector('[data-radius-enabled]').checked=false;render(entry);});
+    const resetFilters = document.createElement('button');
+    resetFilters.type = 'button';
+    resetFilters.className = 'nd-provider-reset-filters';
+    resetFilters.textContent = 'Zurücksetzen';
+    ratingBlock.append(resetFilters);
+    resetFilters.addEventListener('click', () => {
+      host.dataset.locationMode = 'radius';
+      const includeUnknown = host.querySelector('[data-include-no-coords]');
+      if (includeUnknown) includeUnknown.checked = true;
+      specialtySelect.value = '';
+      sorting.value = 'distance:asc';
+      host.querySelectorAll('[data-rating-filter]').forEach(slider => {
+        slider.value = slider.dataset.ratingFilter === 'worsening' ? 100 : 0;
+        slider.nextElementSibling.value = slider.value;
+      });
+      host.querySelector('[data-provider-search]').value = '';
+      host.querySelector('[data-provider-city]').value = '';
+      host.querySelector('[data-radius-enabled]').checked = false;
+      render(entry);
+    });
     host.querySelector('[data-provider-search]').addEventListener('input',()=>render(entry));
     host.querySelector('[data-provider-sort]').addEventListener('change',()=>renderProviders(entry));
     host.querySelectorAll('[data-provider-view]').forEach(button=>button.addEventListener('click',()=>{view=button.dataset.providerView;try{localStorage.setItem('lcn_result_view_preference',view);}catch{}entries.forEach(renderProviders);}));
@@ -330,6 +386,7 @@
   function activateMap(){
     const visibleEntries=entries.filter(isVisible);
     if(!visibleEntries.length)return;
+    visibleEntries.filter(entry=>entry.providerResultsPending).forEach(renderProviders);
     loadRatings();
     visibleEntries.forEach(approximateCities);
     if(mapLoading||entries.every(entry=>entry.map))return;

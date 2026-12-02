@@ -11,37 +11,52 @@ try {
  if(!in_array($field,['typ','unterkategorie','treatmentname','overview'],true))throw new InvalidArgumentException('Ungültiges Feld.');
  $q=$p->prepare('SELECT treatmentname,typ,unterkategorie FROM tbl_treatments_nd WHERE treat_nd_id=?');$q->execute([$id]);$item=$q->fetch(PDO::FETCH_ASSOC);
  if(!$item)throw new InvalidArgumentException('Therapie nicht gefunden.');
- $current=$field==='overview'?implode(' | ',array_values($item)):(string)$item[$field];$key='taxonomy:'.$id.':overview:'.substr(hash('sha256',implode(' | ',array_values($item))),0,24);
  if($write){
   $stance=filter_var($in['stance']??null,FILTER_VALIDATE_INT);
   if(!in_array($stance,[-1,0,1],true))throw new InvalidArgumentException('Ungültige Rückmeldung.');
-  $choice=trim((string)($in['choice']??''));
-  if($stance===-1&&$field==='overview')throw new InvalidArgumentException('Bitte das zu korrigierende Feld wählen.');
-  if($stance===-1&&(mb_strlen($choice)<2||mb_strlen($choice)>150||($field!=='unterkategorie'&&mb_strtolower($choice)===mb_strtolower($current))))throw new InvalidArgumentException('Bitte eine andere Zuordnung mit 2 bis 150 Zeichen wählen.');
+  $editable=['treatmentname','typ','unterkategorie'];$changes=[];
+  if(array_key_exists('corrections',$in)||array_key_exists('clear_fields',$in)){
+   $corrections=$in['corrections']??[];$clear=$in['clear_fields']??[];
+   if($field!=='overview'||$stance!==-1||!is_array($corrections)||!is_array($clear)||(!$corrections&&!$clear))throw new InvalidArgumentException('Ungültige Korrekturen.');
+   foreach($corrections as $target=>$choice)if(!in_array($target,$editable,true)||!is_string($choice)||in_array($target,$clear,true))throw new InvalidArgumentException('Ungültige Korrekturen.');
+   foreach($clear as $target)if(!in_array($target,$editable,true))throw new InvalidArgumentException('Ungültige Korrekturen.');
+   foreach($editable as $target){
+    if(isset($corrections[$target]))$changes[$target]=[-1,trim($corrections[$target])];
+    elseif(in_array($target,$clear,true))$changes[$target]=[0,''];
+   }
+  }else{
+   if($stance===-1&&$field==='overview')throw new InvalidArgumentException('Bitte das zu korrigierende Feld wählen.');
+   $changes[$field]=[$stance,trim((string)($in['choice']??''))];
+  }
+  foreach($changes as $target=>[$targetStance,$choice]){
+   if($targetStance===-1&&(mb_strlen($choice)<2||mb_strlen($choice)>150||($target!=='unterkategorie'&&mb_strtolower($choice)===mb_strtolower((string)$item[$target]))))throw new InvalidArgumentException('Bitte eine andere Zuordnung mit 2 bis 150 Zeichen wählen.');
+  }
   $user=lcnVoterKey();lcnBeginVoteSecurity($p,'treatment',$id,'neutral',$user);
   $lock='taxonomy:'.substr(hash('sha256',$id.':'.$user),0,48);$q=$p->prepare('SELECT GET_LOCK(?,10)');$q->execute([$lock]);if((int)$q->fetchColumn()!==1)throw new RuntimeException('Rückmeldung wird gerade gespeichert.');
   $p->beginTransaction();
-  $q=$p->prepare("SELECT submission_id,payload FROM community_submissions WHERE entity_type='treatment' AND existing_target_id=? AND submitter_key=? AND review_status IN ('pending','reviewing') FOR UPDATE");$q->execute([$id,$user]);
-  $ownRows=$q->fetchAll(PDO::FETCH_ASSOC);$hadCategoryProposal=false;foreach($ownRows as $row){$v=json_decode($row['payload'],true)['taxonomy_proposal']??[];if(($v['field']??'')==='typ')$hadCategoryProposal=true;}
-  $resetSubcategory=$field==='typ'&&$stance===-1;
-  foreach($ownRows as $row){$payload=json_decode($row['payload'],true);if(isset($payload['taxonomy_proposal'])&&($field==='overview'||($payload['taxonomy_proposal']['field']??'')===$field||($resetSubcategory&&($payload['taxonomy_proposal']['field']??'')==='unterkategorie')))$p->prepare("UPDATE community_submissions SET review_status='rejected' WHERE submission_id=?")->execute([$row['submission_id']]);}
-  $category=(string)$item['typ'];$q=$p->prepare("SELECT payload FROM community_submissions WHERE entity_type='treatment' AND existing_target_id=? AND submitter_key=? AND review_status IN ('pending','reviewing') ORDER BY submission_id DESC");$q->execute([$id,$user]);$remaining=false;foreach($q as $row){$v=json_decode($row['payload'],true)['taxonomy_proposal']??null;if(!$v)continue;$remaining=true;if(($v['field']??'')==='typ')$category=$v['choice'];}
-  // Expand this person's earlier whole-card vote before updating one field.
-  $q=$p->prepare('SELECT stance FROM catalog_relation_feedback WHERE relation_key LIKE ? AND respondent_key=?');$q->execute(['taxonomy:'.$id.':overview:%',$user]);$legacy=$q->fetchColumn();
-  if($legacy!==false&&(int)$legacy===1)foreach(['treatmentname','typ','unterkategorie'] as $f){$k='taxonomy:'.$id.':'.$f.':'.substr(hash('sha256',(string)$item[$f]),0,24);$p->prepare('INSERT IGNORE INTO catalog_relation_feedback(relation_key,respondent_key,stance) VALUES(?,?,1)')->execute([$k,$user]);}
-  if($field==='overview'){
-   $p->prepare('DELETE FROM catalog_relation_feedback WHERE relation_key LIKE ? AND respondent_key=?')->execute(['taxonomy:'.$id.':%',$user]);
-   if($stance===1)foreach(['treatmentname','typ','unterkategorie'] as $f){$k='taxonomy:'.$id.':'.$f.':'.substr(hash('sha256',(string)$item[$f]),0,24);$p->prepare('INSERT INTO catalog_relation_feedback(relation_key,respondent_key,stance) VALUES(?,?,1)')->execute([$k,$user]);}
-  }else{
-   $p->prepare('DELETE FROM catalog_relation_feedback WHERE relation_key LIKE ? AND respondent_key=?')->execute(['taxonomy:'.$id.':overview:%',$user]);
-   $p->prepare('DELETE FROM catalog_relation_feedback WHERE relation_key LIKE ? AND respondent_key=?')->execute(['taxonomy:'.$id.':'.$field.':%',$user]);
-   if($resetSubcategory)$p->prepare('DELETE FROM catalog_relation_feedback WHERE relation_key LIKE ? AND respondent_key=?')->execute(['taxonomy:'.$id.':unterkategorie:%',$user]);
-   $k='taxonomy:'.$id.':'.$field.':'.substr(hash('sha256',(string)$item[$field]),0,24);
-   if($stance!==0)$p->prepare('INSERT INTO catalog_relation_feedback(relation_key,respondent_key,stance) VALUES(?,?,?)')->execute([$k,$user,$stance]);
-  }
-  if($stance===-1&&$choice!==''){
-   $payload=['taxonomy_proposal'=>['field'=>$field,'previous'=>$current,'choice'=>$choice,'category'=>$field==='unterkategorie'?$category:null]];
-   $p->prepare("INSERT INTO community_submissions(entity_type,existing_target_id,submission_kind,name,website,payload,submitter_key,triage_status,triage_score,triage_reasons) VALUES('treatment',?,'change',?,'',?,?,'needs_review',0,?)")->execute([$id,$item['treatmentname'],json_encode($payload,JSON_UNESCAPED_UNICODE),$user,json_encode(['Kategorie-Zuordnung prüfen'],JSON_UNESCAPED_UNICODE)]);
+  foreach($changes as $target=>[$targetStance,$choice]){
+   $q=$p->prepare("SELECT submission_id,payload FROM community_submissions WHERE entity_type='treatment' AND existing_target_id=? AND submitter_key=? AND review_status IN ('pending','reviewing') FOR UPDATE");$q->execute([$id,$user]);
+   $ownRows=$q->fetchAll(PDO::FETCH_ASSOC);$hadCategoryProposal=false;foreach($ownRows as $row){$v=json_decode($row['payload'],true)['taxonomy_proposal']??[];if(($v['field']??'')==='typ')$hadCategoryProposal=true;}
+   $resetSubcategory=$target==='typ'&&($targetStance===-1||$hadCategoryProposal);
+   foreach($ownRows as $row){$payload=json_decode($row['payload'],true);if(isset($payload['taxonomy_proposal'])&&($target==='overview'||($payload['taxonomy_proposal']['field']??'')===$target||($resetSubcategory&&($payload['taxonomy_proposal']['field']??'')==='unterkategorie')))$p->prepare("UPDATE community_submissions SET review_status='rejected' WHERE submission_id=?")->execute([$row['submission_id']]);}
+   $category=(string)$item['typ'];$q=$p->prepare("SELECT payload FROM community_submissions WHERE entity_type='treatment' AND existing_target_id=? AND submitter_key=? AND review_status IN ('pending','reviewing') ORDER BY submission_id DESC");$q->execute([$id,$user]);foreach($q as $row){$v=json_decode($row['payload'],true)['taxonomy_proposal']??null;if(!$v)continue;if(($v['field']??'')==='typ')$category=$v['choice'];}
+   // Expand this person's earlier whole-card vote before updating one field.
+   $q=$p->prepare('SELECT stance FROM catalog_relation_feedback WHERE relation_key LIKE ? AND respondent_key=?');$q->execute(['taxonomy:'.$id.':overview:%',$user]);$legacy=$q->fetchColumn();
+   if($legacy!==false&&(int)$legacy===1)foreach(['treatmentname','typ','unterkategorie'] as $f){$k='taxonomy:'.$id.':'.$f.':'.substr(hash('sha256',(string)$item[$f]),0,24);$p->prepare('INSERT IGNORE INTO catalog_relation_feedback(relation_key,respondent_key,stance) VALUES(?,?,1)')->execute([$k,$user]);}
+   if($target==='overview'){
+    $p->prepare('DELETE FROM catalog_relation_feedback WHERE relation_key LIKE ? AND respondent_key=?')->execute(['taxonomy:'.$id.':%',$user]);
+    if($targetStance===1)foreach(['treatmentname','typ','unterkategorie'] as $f){$k='taxonomy:'.$id.':'.$f.':'.substr(hash('sha256',(string)$item[$f]),0,24);$p->prepare('INSERT INTO catalog_relation_feedback(relation_key,respondent_key,stance) VALUES(?,?,1)')->execute([$k,$user]);}
+   }else{
+    $p->prepare('DELETE FROM catalog_relation_feedback WHERE relation_key LIKE ? AND respondent_key=?')->execute(['taxonomy:'.$id.':overview:%',$user]);
+    $p->prepare('DELETE FROM catalog_relation_feedback WHERE relation_key LIKE ? AND respondent_key=?')->execute(['taxonomy:'.$id.':'.$target.':%',$user]);
+    if($resetSubcategory)$p->prepare('DELETE FROM catalog_relation_feedback WHERE relation_key LIKE ? AND respondent_key=?')->execute(['taxonomy:'.$id.':unterkategorie:%',$user]);
+    $k='taxonomy:'.$id.':'.$target.':'.substr(hash('sha256',(string)$item[$target]),0,24);
+    if($targetStance!==0)$p->prepare('INSERT INTO catalog_relation_feedback(relation_key,respondent_key,stance) VALUES(?,?,?)')->execute([$k,$user,$targetStance]);
+   }
+   if($targetStance===-1&&$choice!==''){
+    $payload=['taxonomy_proposal'=>['field'=>$target,'previous'=>(string)$item[$target],'choice'=>$choice,'category'=>$target==='unterkategorie'?$category:null]];
+    $p->prepare("INSERT INTO community_submissions(entity_type,existing_target_id,submission_kind,name,website,payload,submitter_key,triage_status,triage_score,triage_reasons) VALUES('treatment',?,'change',?,'',?,?,'needs_review',0,?)")->execute([$id,$item['treatmentname'],json_encode($payload,JSON_UNESCAPED_UNICODE),$user,json_encode(['Kategorie-Zuordnung prüfen'],JSON_UNESCAPED_UNICODE)]);
+   }
   }
   $p->commit();$p->prepare('SELECT RELEASE_LOCK(?)')->execute([$lock]);
  }
@@ -62,7 +77,8 @@ try {
  foreach($q as $row){$v=json_decode($row['payload'],true)['taxonomy_proposal']??[];if(isset($v['field'],$v['choice']))$ownChoices[$v['field']]=$v['choice'];}
  $category=$ownChoices['typ']??$category;
  $options=[];
- if($field==='unterkategorie'){$q=$p->prepare('SELECT DISTINCT unterkategorie AS name FROM tbl_treatments_nd WHERE typ=? ORDER BY unterkategorie');$q->execute([$category]);}
+ $optionsCategory=!$write&&is_string($in['category']??null)?trim($in['category']):$category;
+ if($field==='unterkategorie'){$q=$p->prepare('SELECT DISTINCT unterkategorie AS name FROM tbl_treatments_nd WHERE typ=? ORDER BY unterkategorie');$q->execute([$optionsCategory]);}
  elseif($field==='typ')$q=$p->query('SELECT DISTINCT typ AS name FROM tbl_treatments_nd ORDER BY typ');
  if(in_array($field,['typ','unterkategorie'],true))foreach($q as $row){$name=trim((string)$row['name']);if($name!=='')$options[]=$name;}
  $proposal='';$suggestions=[];$grouped=[];
@@ -75,7 +91,7 @@ try {
   if(!isset($grouped[$hash]))$grouped[$hash]=['field'=>$f,'choice'=>$name,'supporters'=>[],'own'=>false,'category'=>$parent];
   $grouped[$hash]['supporters'][$row['submitter_key']]=true;
   if($row['submitter_key']===$user){$grouped[$hash]['own']=true;if($f===$field)$proposal=$name;}
-  if($f===$field&&($f!=='unterkategorie'||$parent===$category))$options[]=$name;
+  if($f===$field&&($f!=='unterkategorie'||$parent===$optionsCategory))$options[]=$name;
  }
  foreach($grouped as $value)$suggestions[]=['field'=>$value['field'],'choice'=>$value['choice'],'count'=>count($value['supporters']),'own'=>$value['own'],'category'=>$value['category']];
  usort($suggestions,fn($a,$b)=>$b['count']<=>$a['count']);

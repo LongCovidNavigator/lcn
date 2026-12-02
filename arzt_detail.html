@@ -1,27 +1,25 @@
 <!DOCTYPE html>
 <html lang="de">
-<head><link rel="stylesheet" href="styles/doctor_map_edges.css?v=touch-pan-20261107"><script src="scripts/map_viewport.js?v=wheel-zoom-20261108"></script>
+<head><link rel="stylesheet" href="styles/doctor_map_edges.css?v=touch-pan-20261107"><script src="scripts/map_viewport.js?v=wheel-zoom-20261108" defer></script>
 <script src="scripts/dummy_preferences.js?v=local-only-20261107" defer></script>
-<script src="scripts/online_access.js?v=compact-badge-20261107" defer></script>
+<script src="scripts/online_access.js?v=behandler-detail-ladezeit-20261202" defer data-profile-online></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>LCN – Behandler:innen-Steckbrief</title>
   <link rel="stylesheet" href="styles/general.css?v=mobile-table-20261107">
   <link rel="stylesheet" href="styles/navigation.css?v=local-controls-row-20261108">
   <link rel="stylesheet" href="styles/footer-style.css?v=b4b1163611">
-  <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="styles/arzt_detail_konzept.css?v=tablet-profile-height-20261130">
+  <link rel="stylesheet" href="styles/arzt_detail_konzept.css?v=anreise-kartenaufteilung-20261202">
   <script src="scripts/image-registry.js?v=shared-count-pins-20261105" defer></script>
-  <script src="assets/vendor/leaflet/leaflet.js" defer></script>
   <script src="scripts/doctor_relative_score_view.js?v=remove-percentile-caption-20261030" defer></script>
   <link rel="stylesheet" href="styles/doctor_relative_score.css?v=comparison-colors-20261026">
   <script src="scripts/doctor_dashboard_score.js?v=genesungsfortschritt-20261120" defer></script>
-  <script src="scripts/cost_preferences.js?v=standard-country-selection-20261028" defer></script>
+  <script src="scripts/cost_preferences.js?v=anreise-ladestart-20261202" defer data-lazy-rates></script>
   <link rel="stylesheet" href="styles/doctor_social_profiles.css?v=social-links-20261120"><script src="scripts/doctor_social_profiles.js?v=social-links-20261120" defer></script>
-  <script src="scripts/symptom_search.js?v=1" defer></script><script src="scripts/doctor_symptom_help.js?v=doctor-answer-progress-20261120" defer></script><script src="scripts/arzt_detail_konzept.js?v=profile-section-order-20261130" defer></script>
+  <script src="scripts/symptom_search.js?v=1" defer></script><script src="scripts/doctor_symptom_help.js?v=symptomauswahl-20261202" defer></script><script src="scripts/arzt_detail_konzept.js?v=behandler-detail-ladezeit-20261202" defer></script>
   <link rel="stylesheet" href="styles/doctor_treatment_table_beta.css?v=tablet-tables-20261107">
   <link rel="stylesheet" href="styles/therapy_scroll.css?v=3">
-<link rel="stylesheet" href="styles/maps_shared.css?v=location-dark-blue-20261105"><script src="scripts/maps_shared.js?v=neutral-search-20261031" defer></script><link rel="stylesheet" href="styles/detail_layout_shared.css?v=local-role-switch-20261108"><link rel="stylesheet" href="styles/catalog_relations.css?v=tablet-tables-20261107"><script src="scripts/catalog_relations.js?v=mobile-name-draft-20261130" defer></script><link rel="stylesheet" href="styles/doctor_profile_feedback.css?v=mobile-name-draft-20261130"><script src="scripts/doctor_profile_feedback.js?v=profile-confirm-toggle-20261130" defer></script><link rel="stylesheet" href="styles/detail_responsive.css?v=touch-layout-20261120"><script src="scripts/detail_responsive.js?v=touch-layout-20261120" defer></script><link rel="stylesheet" href="styles/dashboard_shared.css?v=travel-cases-20261030"><link rel="stylesheet" href="styles/feedback.css"><script src="scripts/feedback_context.js?v=responsive-20261107" defer data-lcn-feedback-loader></script><script src="scripts/scroll_restore.js" defer></script><link rel="stylesheet" href="styles/doctor_experience_guide.css?v=upscroll-back-to-top-20261130"><script src="scripts/doctor_experience_guide.js?v=mobile-nav-20261130" defer></script></head>
+<link rel="stylesheet" href="styles/maps_shared.css?v=location-dark-blue-20261105"><script src="scripts/maps_shared.js?v=neutral-search-20261031" defer></script><link rel="stylesheet" href="styles/detail_layout_shared.css?v=anreise-trennlinien-20261202"><link rel="stylesheet" href="styles/catalog_relations.css?v=profile-inline-confirm-20261201"><script src="scripts/catalog_relations.js?v=therapieliste-20261202" defer></script><link rel="stylesheet" href="styles/doctor_profile_feedback.css?v=profile-drafts-20261201"><script src="scripts/doctor_profile_feedback.js?v=profile-inline-confirm-20261201" defer></script><link rel="stylesheet" href="styles/detail_responsive.css?v=touch-layout-20261120"><script src="scripts/detail_responsive.js?v=tablet-drehung-20261201" defer></script><link rel="stylesheet" href="styles/dashboard_shared.css?v=travel-cases-20261030"><link rel="stylesheet" href="styles/feedback.css"><script src="scripts/feedback_context.js?v=responsive-20261107" defer data-lcn-feedback-loader></script><script src="scripts/scroll_restore.js" defer></script><link rel="stylesheet" href="styles/doctor_experience_guide.css?v=orientierung-einklappen-20261202"><script src="scripts/doctor_experience_guide.js?v=zugang-angaben-20261202" defer></script></head>
 <body class="doctor-detail-live" data-doctor-page="live">
   <div id="header-placeholder"></div>
   <div class="page-shell"><section id="submission-note" class="card" hidden><strong>Community-Eintrag · noch nicht geprüft</strong><p>Danke fürs Ergänzen! Teile gern, was du über diese Praxis weißt.</p><a href="#termin">Angaben zum Termin ergänzen →</a></section>

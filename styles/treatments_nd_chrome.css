@@ -168,9 +168,44 @@ body.compact-doctor-header #header-placeholder .profile>.detail-menu-toggle{righ
   grid-template-columns:min(145px,43%) minmax(0,1fr);column-gap:12px
 }
 .ux-page .ux-community-ratings .ux-gamechanger-answer svg.ux-donut{width:100%;height:auto}
+.ux-community-ratings .effect-chart{padding-top:24px;align-items:stretch}
+.ux-community-ratings .effect-column{position:relative;display:flex;flex-direction:column}
+.ux-community-ratings .bar-area strong{position:absolute;inset:auto 0 calc(100% + 6px);margin:0;pointer-events:none}
+.ux-community-ratings .effect-bar{height:var(--effect-share, 0%)}
+.ux-community-ratings [aria-pressed=true] .ux-effect-caption .ux-selected{visibility:visible}
 @container (min-width:900px){
   .ux-community-ratings{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
   .ux-community-ratings .ux-gamechanger-layout{grid-template-columns:minmax(0,1fr)}
+}
+@container (620px <= width < 900px){
+  .ux-community-ratings{grid-template-columns:minmax(0,3fr) minmax(235px,2fr)}
+  .ux-page .ux-community-ratings > [data-question="gamechanger"]{padding-inline:16px}
+  .ux-page .ux-community-ratings > .ux-question[data-question="gamechanger"] .ux-question-heading{flex-wrap:wrap}
+  .ux-page .ux-community-ratings > .ux-question[data-question="gamechanger"] .ux-question-meta{flex:0 0 auto;max-width:100%}
+  .ux-page .ux-community-ratings > .ux-question[data-question="gamechanger"] [data-community-note]{overflow-wrap:normal}
+  .ux-page .ux-community-ratings .ux-gamechanger-answer .ux-chart.ux-donut{
+    grid-template-columns:min(105px,34%) minmax(0,1fr);column-gap:10px
+  }
+  .ux-page .ux-community-ratings .ux-gamechanger-answer .ux-gamechanger-option [data-percent]{font-size:14px}
+}
+@container (width < 900px){
+  .ux-community-ratings .effect-chart{grid-template-columns:minmax(0,1fr);gap:6px;min-height:0;padding-top:0}
+  .ux-community-ratings .effect-column{
+    display:grid;grid-template-columns:minmax(100px,1fr) minmax(0,1.5fr) 48px;
+    align-items:center;gap:8px;min-height:44px;padding:6px 8px;text-align:left
+  }
+  .ux-community-ratings .ux-question .effect-column[aria-pressed=true]{border-color:transparent;background:transparent;box-shadow:none}
+  .ux-community-ratings .effect-column[aria-pressed=true]::before{
+    content:'';position:absolute;inset:-1px 61px -1px -1px;
+    border:1px solid #8dc3ff;border-radius:inherit;background:#edf7ff
+  }
+  .ux-community-ratings .ux-effect-caption{position:relative;grid-area:1 / 1;overflow-wrap:anywhere}
+  .ux-community-ratings .bar-area{display:contents}
+  .ux-community-ratings .effect-bar{
+    grid-area:1 / 2;position:relative;width:var(--effect-share, 0%);max-width:none;height:18px;border-radius:0 4px 4px 0
+  }
+  .ux-community-ratings .bar-area strong{grid-area:1 / 3;position:static;text-align:right;white-space:nowrap}
+  .ux-community-ratings [aria-pressed=false] .ux-selected{display:none}
 }
 .ux-page :is(#community-bewertung,#anbieter){scroll-margin-top:calc(var(--detail-header-height, 100px) + 70px)}
 
@@ -179,4 +214,240 @@ body.compact-doctor-header #header-placeholder .profile>.detail-menu-toggle{righ
 @media(min-width:651px) {
   .ux-page .side-nav a { gap:10px; padding-inline:8px; }
   .ux-page .side-nav strong { font-size:14px; }
+}
+/* Keep the chapter rail in the same position in both tablet orientations. */
+body.compact-doctor-header.therapy-tablet-layout { --detail-nav-offset: var(--detail-nav-height, 0px); }
+body.compact-doctor-header.therapy-tablet-layout > .nd-shell { padding: 16px 20px 32px; }
+body.compact-doctor-header.therapy-tablet-layout .detail-layout { display: block; min-height: 0; overflow: visible; }
+body.compact-doctor-header.therapy-tablet-layout .detail-layout > .side-nav {
+  position: sticky;
+  top: var(--detail-header-height, 76px);
+  z-index: 30;
+  padding: 6px;
+  border-right: 0;
+  border-bottom: 1px solid #e1eafa;
+  border-radius: 10px 10px 0 0;
+}
+body.compact-doctor-header.therapy-tablet-layout .side-nav .nav-items {
+  display: flex;
+  position: static;
+  gap: 4px;
+  max-height: none;
+  overflow: auto hidden;
+  scroll-padding: 6px;
+  scrollbar-width: thin;
+  overscroll-behavior-x: contain;
+}
+body.compact-doctor-header.therapy-tablet-layout .side-nav a {
+  flex: 1 1 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: 56px;
+  height: auto;
+  padding: 6px 3px;
+  border-left: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 7px;
+  white-space: normal;
+  text-align: center;
+}
+body.compact-doctor-header.therapy-tablet-layout .side-nav a[aria-current] { border-bottom-color: #0878e3; }
+body.compact-doctor-header.therapy-tablet-layout .side-nav strong { font-size: 12px; line-height: 1.3; overflow-wrap: anywhere; }
+body.compact-doctor-header.therapy-tablet-layout .side-nav .nav-number { width: 24px; height: 24px; flex-basis: 24px; font-size: 13px; }
+body.compact-doctor-header.therapy-tablet-layout .detail-layout > #view-content { min-width: 0; padding: 20px; }
+body.compact-doctor-header.therapy-tablet-layout :is(#view-content, #view-content > .nd-panel, #anbieter, #community-bewertung) {
+  scroll-margin-top: calc(var(--detail-header-height, 76px) + var(--detail-nav-offset, 0px) + 12px);
+}
+body.compact-doctor-header.therapy-tablet-layout #view-content #zugang .interactive-dot-scale > button {
+  --dot-scale-percent-height: calc(13px * 1.4);
+}
+body.compact-doctor-header.therapy-tablet-layout #view-content #zugang .interactive-dot-scale > button > .scale-percent {
+  order: -1;
+  margin-top: 0;
+  line-height: var(--dot-scale-percent-height);
+}
+body.compact-doctor-header.therapy-tablet-layout #view-content #zugang .interactive-dot-scale > button::before {
+  top: calc(var(--dot-scale-padding-block) + var(--dot-scale-percent-height) + var(--dot-scale-gap) + (var(--dot-scale-marker-size) - 2px) / 2);
+}
+body.therapy-tablet-layout:not(.therapy-compact-costs) #view-content .cost-question-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 6px 12px;
+}
+body.therapy-tablet-layout:not(.therapy-compact-costs) #view-content .cost-question-heading .ux-question-meta { display: contents; }
+body.therapy-tablet-layout:not(.therapy-compact-costs) #view-content .cost-question-heading .insurance-toggle {
+  grid-column: 1 / -1;
+  justify-self: end;
+}
+
+.therapy-cost-slider, .therapy-cost-special:empty { display: none; }
+body.therapy-compact-costs #view-content .ux-question[data-kind="cost"] > .interactive-dot-scale,
+body.therapy-compact-costs #view-content .ux-question[data-kind="cost"] .insurance-toggle { display: none; }
+body.therapy-compact-costs #view-content .ux-question[data-kind="cost"] > .therapy-cost-slider { display: block; margin-top: 12px; }
+body.therapy-compact-costs #view-content .cost-question-heading { flex-wrap: nowrap; gap: 8px; }
+body.therapy-compact-costs #view-content .cost-question-heading h3 { flex: 1 1 auto; }
+body.therapy-compact-costs #view-content .cost-question-heading .ux-question-meta { flex: 0 0 auto; width: auto; max-width: 38%; }
+body.therapy-compact-costs #view-content .ux-question[data-kind="cost"]:not([data-display-answer-count="0"]) [data-community-note] { white-space: nowrap; }
+body.therapy-compact-costs #zugang:not([data-therapy-cost-read-only]) .ux-question[data-kind="cost"] [data-community-note] {
+  min-inline-size: 9ch;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.therapy-cost-readout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0 8px;
+  border-bottom: 1px solid #d5e4f6;
+  padding-bottom: 5px;
+  color: #406290;
+  font-size: 14px;
+}
+.therapy-cost-readout output { text-align: right; color: #173871; font-weight: 700; }
+.therapy-cost-idle-label, .therapy-cost-preview-label { display: none; }
+#zugang[data-therapy-cost-read-only] [data-cost-preview] .therapy-cost-preview-label { display: inline; }
+#zugang[data-therapy-cost-read-only] [data-cost-preview] [data-stage-label] { display: none; }
+#zugang:not([data-therapy-cost-read-only]) [data-cost-idle] .therapy-cost-idle-label { display: inline; }
+#zugang:not([data-therapy-cost-read-only]) [data-cost-idle] [data-stage-label] { display: none; }
+#zugang:not([data-therapy-cost-read-only]) [data-cost-idle] :is(output, [data-cost-conversion]) { visibility: hidden; }
+.therapy-cost-readout [data-cost-conversion] {
+  grid-column: 2;
+  min-height: 18px;
+  font-size: 12px;
+  line-height: 18px;
+  text-align: right;
+}
+.therapy-cost-track { --therapy-cost-tick-width: min(36px, 12.5%); }
+.therapy-cost-track input {
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  display: block;
+  width: calc(100% - var(--therapy-cost-tick-width) + 18px);
+  height: 44px;
+  margin: 0 auto;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.therapy-cost-track input::-webkit-slider-runnable-track { height: 4px; background: #d8e5f4; border-radius: 4px; }
+.therapy-cost-track input::-moz-range-track { height: 4px; background: #d8e5f4; border-radius: 4px; }
+.therapy-cost-track input::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #0878e3;
+  box-shadow: 0 0 0 1px #0878e3;
+}
+.therapy-cost-track input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #0878e3;
+  box-shadow: 0 0 0 1px #0878e3;
+}
+.therapy-cost-ticks, .therapy-cost-dots, .therapy-cost-ends { display: flex; justify-content: space-between; }
+.therapy-cost-ticks, .therapy-cost-dots { pointer-events: none; }
+.therapy-cost-ticks { margin-top: 8px; color: #406290; font-size: 11px; line-height: 1.3; white-space: nowrap; }
+.therapy-cost-dots { margin: -8px 0 4px; }
+.therapy-cost-ticks span, .therapy-cost-dots span { width: var(--therapy-cost-tick-width); text-align: center; }
+.therapy-cost-ticks .is-current { color: #173871; font-weight: 700; }
+.therapy-cost-dots span::before {
+  content: '';
+  display: block;
+  width: 6px;
+  height: 6px;
+  margin-inline: auto;
+  border-radius: 50%;
+  background: #8caed3;
+}
+.therapy-cost-dots .is-current::before { background: #0878e3; }
+#zugang:not([data-therapy-cost-read-only]) [data-cost-idle] .therapy-cost-ticks .is-current { color: #406290; font-weight: 400; }
+#zugang:not([data-therapy-cost-read-only]) [data-cost-idle] .therapy-cost-dots .is-current::before { background: #8caed3; }
+#zugang:not([data-therapy-cost-read-only]) [data-cost-idle] input::-webkit-slider-thumb { background: #8caed3; box-shadow: 0 0 0 1px #8caed3; }
+#zugang:not([data-therapy-cost-read-only]) [data-cost-idle] input::-moz-range-thumb { background: #8caed3; box-shadow: 0 0 0 1px #8caed3; }
+.therapy-cost-ends { gap: 8px; color: #406290; font-size: 12px; }
+.therapy-cost-ends span:last-child { text-align: right; }
+.therapy-cost-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.therapy-cost-special:not(:empty) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 12px 0; }
+.therapy-cost-special .ux-choice {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 6px 8px;
+  gap: 4px;
+  font-size: 12px;
+  text-align: left;
+}
+.therapy-cost-special .ux-choice :is(.dot, .ux-selected, .cost-converted) { display: none; }
+.therapy-cost-special .ux-choice [data-percent] { white-space: nowrap; }
+
+body.therapy-compact-costs #view-content .cost-answer-footer,
+body.therapy-compact-costs #view-content .cost-answer-footer > .cost-preferences { display: grid; width: 100%; }
+body.therapy-compact-costs #view-content .cost-answer-footer > .cost-preferences {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin: 0;
+}
+body.therapy-compact-costs #view-content .cost-preferences > .cost-preference {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 22px minmax(0, min(148px, 49%));
+  align-items: center;
+  gap: 8px;
+}
+body.therapy-compact-costs #view-content .cost-preferences .cost-preference > span:first-child { color: #111; font-size: 14px; font-weight: 600; }
+body.therapy-compact-costs #view-content .therapy-cost-insurance > span:first-child { grid-column: span 2; }
+body.therapy-compact-costs #view-content .cost-preferences .cost-preference select {
+  grid-column: 3;
+  grid-row: 1;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  min-height: 36px;
+  font-size: 13px;
+}
+body.therapy-compact-costs #view-content .cost-preferences :is(.cost-country-flag, .cost-currency-symbol) { width: 22px; min-width: 0; }
+body.therapy-compact-costs #view-content .cost-preferences .cost-currency-symbol { height: 22px; }
+body.therapy-compact-costs #view-content .cost-preferences > .cost-currency-note {
+  display: block;
+  min-height: 28px;
+  line-height: 14px;
+}
+@media (min-width: 601px) {
+  body.therapy-compact-costs #view-content .cost-answer-footer > .cost-preferences { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 14px; }
+  body.therapy-compact-costs #view-content .cost-preferences > .cost-preference {
+    grid-template-columns: max-content minmax(0, 1fr);
+    grid-template-rows: 22px auto;
+    gap: 4px 8px;
+  }
+  body.therapy-compact-costs #view-content .cost-preferences .cost-preference select { grid-column: 1 / -1; grid-row: 2; }
+  body.therapy-compact-costs #view-content .cost-preferences > .cost-currency-note { grid-column: 1 / -1; min-height: 14px; }
+}
+.therapy-tablet-layout .tablet-country-select,
+.therapy-tablet-layout .tablet-country-select::picker(select) { appearance: base-select; }
+.therapy-tablet-layout .tablet-country-select > button { border: 0; padding: 0; background: transparent; color: inherit; font: inherit; }
+.therapy-tablet-layout .tablet-country-select :is(selectedcontent, option) { display: flex; align-items: center; gap: 8px; }
+.therapy-tablet-layout .tablet-country-select option { padding: 8px 10px; }
+.therapy-tablet-layout .tablet-country-select .cost-country-flag { width: 20px; height: auto; flex: none; }
+
+#symptome #symptom-picker {
+  position: fixed;
+  inset: auto;
+  box-sizing: border-box;
+  z-index: 1200;
+  margin: 0;
+  overscroll-behavior: contain;
+}
+#symptome .ux-symptom-picker:has(input[aria-expanded="true"]) > [data-new-symptom] {
+  visibility: hidden;
 }

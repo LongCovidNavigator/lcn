@@ -1,6 +1,7 @@
 /* One shared online-appointment indicator for all maps and provider lists. */
 (()=>{
  if(window.LCNOnline)return;
+ const profileOnly = document.currentScript?.hasAttribute('data-profile-online');
  let doctors={},scheduled=false;const markers=new Set();
  const get=id=>doctors[Number(id)]||{first:false,follow:false,complete:false};
  const appointmentLabel=document.documentElement.classList.contains('gp-search-page') || document.body.matches('.doctor-map-page,.nd-detail,.symptom-detail,.symptom-overview,[data-recommendation="doctors"]')
@@ -48,7 +49,7 @@
    });
  }
  const queue=()=>{if(!scheduled){scheduled=true;requestAnimationFrame(decorate);}};
- window.LCNOnline={get,appointmentLabel,track:(marker,ids,count)=>{const record={count,marker,original:marker.options.icon,painted:false,ids:[...new Set((Array.isArray(ids)?ids:[ids]).map(Number).filter(Boolean))]};markers.add(record);marker.on('remove',()=>markers.delete(record));paint(record);return marker;},update:(id,access)=>{doctors[id]=access;markers.forEach(paint);queue();},fromQuestions:(id,questions)=>{const access={...get(id)};for(const [kind,key] of [['first','appointment-0-2'],['follow','appointment-1-2']]){const options=questions?.[key]?.options||[],yes=Number(options[0]?.count||0),no=Number(options[1]?.count||0);if(yes+no>=10)access[kind]=yes>no;}access.complete=access.first&&access.follow;return access;}};
+ window.LCNOnline={get,appointmentLabel,track:(marker,ids,count)=>{const record={count,marker,original:marker.options.icon,painted:false,ids:[...new Set((Array.isArray(ids)?ids:[ids]).map(Number).filter(Boolean))]};markers.add(record);marker.on('remove',()=>markers.delete(record));paint(record);return marker;},update:(id,access)=>{doctors[id]=access;markers.forEach(paint);queue();},fromQuestions:(id,questions)=>{const access=profileOnly?{first:false,follow:false}:{...get(id)};for(const [kind,key] of [['first','appointment-0-2'],['follow','appointment-1-2']]){const options=questions?.[key]?.options||[],yes=Number(options[0]?.count||0),no=Number(options[1]?.count||0);if(yes+no>=10)access[kind]=yes>no;}access.complete=access.first&&access.follow;return access;}};
  // Use the same styled explanation for native title hints throughout these pages.
  const tooltip=document.createElement('div');tooltip.className='lcn-shared-tooltip';tooltip.id='lcn-shared-tooltip';tooltip.role='tooltip';tooltip.hidden=true;document.body.append(tooltip);
  let tooltipTarget=null,tooltipHideTimer;
@@ -118,6 +119,7 @@
  window.addEventListener('scroll',hideTooltip,true);
  const css=document.createElement('link');css.rel='stylesheet';css.href='styles/online_access.css?v=compact-badge-20261107';document.head.append(css);
  new MutationObserver(queue).observe(document.documentElement,{childList:true,subtree:true});queue();
+ if (profileOnly) return;
  const primaryCare=document.documentElement.classList.contains('gp-search-page');
  let onlineRequest=0,lastDemo=window.LCNDummy?.get()??(new URLSearchParams(location.search).get('demo')==='1');
  async function loadOnline(demo){const request=++onlineRequest;try{const response=await fetch('api/doctor_online.php?demo='+(demo?'1':'0')+(primaryCare?'&scope=primary-care':''),{cache:'no-store'});const data=await response.json();if(request!==onlineRequest||!response.ok||!data.ok)return;doctors=data.doctors||{};markers.forEach(paint);queue();window.dispatchEvent(new Event('lcn-online-ready'));}catch{}}

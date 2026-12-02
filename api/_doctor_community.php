@@ -10,6 +10,7 @@ function lcnDoctorCommunityQuestions(): array
         'wait' => ['question' => 'wait', 'context' => '', 'labels' => ['Wenige Tage', 'Mehrere Wochen', 'Mehrere Monate', 'Etwa ein Jahr', 'Mehr als ein Jahr / mehrere Jahre']],
         'wait-followup' => ['question' => 'wait_followup', 'context' => '', 'labels' => ['Wenige Tage', 'Mehrere Wochen', 'Mehrere Monate', 'Etwa ein Jahr', 'Mehr als ein Jahr / mehrere Jahre']],
         'effect' => ['question' => 'effect', 'context' => '', 'labels' => ['Verschlechterung', 'Keine Veränderung', 'Verbesserung', 'Heilung']],
+        'gamechanger' => ['question' => 'gamechanger', 'context' => '', 'labels' => ['Ja', 'Nein']],
     ];
     foreach (['gkv', 'pkv', 'de-self', 'de-abroad', 'at-public', 'at-elective', 'at-private', 'at-abroad', 'ch-basic', 'ch-extra', 'ch-self', 'ch-abroad', 'other-self', 'other-abroad'] as $context) {
         $questions['costs-' . $context] = ['question' => 'costs_total_v2', 'context' => $context, 'labels' => ['Komplett übernommen', 'Bis 100 €', 'Bis 500 €', 'Bis 1.000 €', 'Bis 5.000 €', 'Bis 10.000 €', 'Bis 25.000 €', 'Über 25.000 €']];
@@ -33,7 +34,7 @@ function lcnDoctorCommunityIncludesDummy(): bool
     return in_array(strtolower(trim((string)lcnEnv('LCN_DOCTOR_COMMUNITY_INCLUDE_DUMMY', '0'))), ['1', 'true', 'yes', 'on'], true);
 }
 
-function lcnDoctorCommunity(PDO $pdo, int $doctorId, ?bool $includeDummy = null): array
+function lcnDoctorCommunity(PDO $pdo, int $doctorId, ?bool $includeDummy = null, bool $includeComparisons = true): array
 {
     if (!lcnDoctorExists($doctorId)) throw new InvalidArgumentException('Unknown doctor');
     $includeDummy = lcnDummyDataAllowed() && ($includeDummy ?? lcnDoctorCommunityIncludesDummy());
@@ -44,7 +45,10 @@ function lcnDoctorCommunity(PDO $pdo, int $doctorId, ?bool $includeDummy = null)
         $query->execute([$doctorId]);
         foreach ($query as $row) $treatmentExamples[(int)$row['treat_id']] = array_map('intval', $row);
     }
-    return ['include_dummy' => $includeDummy, 'schema_version' => 1, 'questions' => $questions, 'treatment_experiences' => (object)$treatmentExamples, 'comparison_profiles' => lcnDoctorComparisonProfiles($pdo, $includeDummy), 'adaptation_benchmark' => lcnDoctorAdaptationBenchmark($pdo, $includeDummy)];
+    $community = ['include_dummy' => $includeDummy, 'schema_version' => 1, 'questions' => $questions,
+        'treatment_experiences' => (object)$treatmentExamples, 'adaptation_benchmark' => lcnDoctorAdaptationBenchmark($pdo, $includeDummy)];
+    if ($includeComparisons) $community['comparison_profiles'] = lcnDoctorComparisonProfiles($pdo, $includeDummy);
+    return $community;
 }
 
 function lcnDoctorCommunityQuestionResults(PDO $pdo, int $doctorId, bool $includeDummy, ?string $onlyKey = null): array

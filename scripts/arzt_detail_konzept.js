@@ -2,19 +2,19 @@
 // Community answers use the existing anonymous voting identity.
 (() => {
   'use strict';
+  const waitStages = ['Wenige Tage', 'Mehrere Wochen', 'Mehrere Monate', 'Etwa ein Jahr'];
   const scales = {
     adaptation: ['Hohe Belastung', 'Etwas belastender', 'Gut angepasst', 'Sehr gut angepasst', 'Individuell anpassbar'],
     costs: ['Komplett übernommen', 'Bis 100 €', 'Bis 500 €', 'Bis 1.000 €', 'Bis 5.000 €', 'Bis 10.000 €', 'Bis 25.000 €', 'Über 25.000 €'],
-    wait: ['Wenige Tage', 'Mehrere Wochen', 'Mehrere Monate', 'Etwa ein Jahr', 'Mehr als ein Jahr / mehrere Jahre'],
+    wait: [...waitStages, 'Mehrere Jahre'],
+    'wait-followup': [...waitStages, 'Mehr als ein Jahr'],
     effect: ['Verschlechterung', 'Keine Veränderung', 'Verbesserung', 'Heilung']
   };
-  const adaptationCriteria = ['Wartezeit', 'Wartezimmer', 'Warten im Liegen', 'Rückzug'];
-  const adaptationDetails = [
-    ['Lange Wartezeit', 'Unruhig', 'Nicht möglich', 'Nicht möglich'],
-    ['Kurze Wartezeit', 'Unruhig', 'Nicht möglich', 'Nicht möglich'],
-    ['Kurze Wartezeit', 'Ruhig', 'Nicht möglich', 'Nicht möglich'],
-    ['Kurze Wartezeit', 'Ruhig', 'Möglich', 'Nicht möglich'],
-    ['Kurze Wartezeit', 'Ruhig', 'Möglich', 'Möglich']
+  const adaptationCriteria = [
+    ['Kurze Wartezeit', '<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>'],
+    ['Ruhiges Wartezimmer', '<circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="2"/><path d="M2 20v-3a6 6 0 0 1 12 0v3zM16 14a5 5 0 0 1 6 5v1h-5"/>'],
+    ['Warten im Liegen möglich', '<path d="M3 5v16M3 17h18v4M3 10h5v7M8 11h10a3 3 0 0 1 3 3v3"/><circle cx="6" cy="8" r="2"/>'],
+    ['Rückzug möglich', '<path d="M4 21h16M7 21V3h10v18M11 12h1"/>']
   ];
   // Archived alternative: appointmentVariant(4) / mergedAppointmentCell.
   // Active display is appointmentVariant(3), formerly labelled Variante 2.
@@ -68,16 +68,47 @@
   }
   let detailMap = null;
   let profileMap = null;
+  let leafletRequest;
+  let leafletReady = false;
+  const pendingMaps = new WeakSet();
+  let treatmentFiltersOpen = false;
   const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[char]));
   const labels = values => (values || []).map(value => value.term_label).filter(Boolean).join(' · ');
   const categoryLabel = category => category === 'Arzneimittel' ? 'Medikamente' : category;
   const question = key => state.community?.questions?.[key] || {total:0, options:[], mode:null, mean:null};
   const percent = (key, index) => question(key).options[index]?.percent ?? null;
   const percentText = value => value === null ? '–' : Number(value).toLocaleString('de-DE', {maximumFractionDigits:0}) + ' %';
+  const scalePreviews = new Map();
+  let pendingAccessAnswer = null;
+  const changedAccessRanges = new WeakSet();
+  const mobileViewport = window.matchMedia('(max-width: 600px)');
+  const narrowAccess = window.matchMedia('(max-width: 1100px)');
+  const touchViewport = window.matchMedia('(pointer: coarse)');
+  const tabletViewport = window.matchMedia('(pointer: coarse) and (min-width: 700px)');
+  const wideTabletViewport = window.matchMedia('(min-width: 834px)');
+  const shortScreenSide = () => Math.min(window.screen.width, window.screen.height);
+  const isTabletDetail = () => livePage && tabletViewport.matches &&
+    shortScreenSide() >= 700 && Math.max(window.screen.width, window.screen.height) <= 1440;
+  const usesCompactAccess = () => isTabletDetail()
+    ? shortScreenSide() < 834 || !wideTabletViewport.matches
+    : narrowAccess.matches;
+  function syncDetailViewportClasses() {
+    const tablet = isTabletDetail();
+    const filterWidth = touchViewport.matches ? shortScreenSide() : window.innerWidth;
+    document.body.classList.toggle('doctor-small-tablet-layout', tablet && shortScreenSide() < 834);
+    document.body.classList.toggle('doctor-compact-treatment-filters', filterWidth < 810);
+    document.body.classList.toggle('doctor-phone-treatment-filters', filterWidth <= 600);
+    document.body.classList.toggle('doctor-mini-tablet', tablet && filterWidth >= 744 && filterWidth <= 768);
+    if (document.body.classList.contains('doctor-tablet-layout') === tablet) return;
+    document.body.classList.toggle('doctor-tablet-layout', tablet);
+    window.dispatchEvent(new Event('lcn-doctor-tablet-layout-changed'));
+  }
+  syncDetailViewportClasses();
   function commonLabel(key) {
     const data = question(key);
     if (!data.total) return state.communityError ? 'Daten nicht verfügbar' : state.community ? 'Noch keine Angaben' : 'Wird geladen …';
-    return data.mode ? data.options[data.mode - 1].label : 'Unterschiedliche Erfahrungen';
+    if (!data.mode) return 'Unterschiedliche Erfahrungen';
+    return key === 'wait' || key === 'wait-followup' ? scales[key][data.mode - 1] : data.options[data.mode - 1].label;
   }
   function costSystem() {
     const raw = String(state.data?.item?.loc_country || '').toUpperCase();
@@ -100,6 +131,24 @@
     if (!data.total) return 'Noch keine Community-Angaben';
     return data.total===1?'1 Angabe':`${data.total} Angaben`;
   }
+  function needsComparisons() {
+    return isAdmin && !isSubmission && ['ueberblick', 'dashboard', 'wirkung'].includes(state.view);
+  }
+  function loadComparisonsIfNeeded() {
+    if (needsComparisons() &&
+        state.community && !Object.hasOwn(state.community, 'comparison_profiles') &&
+        !communityLoading && !state.saving && !state.communityError) loadCommunityData();
+  }
+  async function fetchProfileData(url) {
+    const response = await fetch(url);
+    return {ok:response.ok, data:await response.json()};
+  }
+  let submissionRequest;
+  function fetchSubmission() {
+    submissionRequest ??= fetchProfileData(`api/doctor_submission.php?id=${doctorId}`)
+      .finally(() => { submissionRequest = undefined; });
+    return submissionRequest;
+  }
   async function loadCommunityData(requestedDummy = includeDummy) {
     if (state.saving) {
       queuedDummy = requestedDummy;
@@ -108,11 +157,12 @@
     communityLoading = true;
     updateDummyToggle();
     updateAnswerControls();
+    const comparisons = needsComparisons() ? '' : '&include_comparisons=0';
     try {
-      const response = await fetch(isSubmission ? `api/doctor_submission.php?id=${doctorId}` : `api/doctor_community.php?id=${doctorId}&include_dummy=${requestedDummy?1:0}`);
-      const data = await response.json();
-      if(isSubmission&&data.approved_target_id){location.replace('arzt_detail.html?id='+Number(data.approved_target_id)+location.hash);return;}
-      if (!response.ok || !data.ok) throw new Error('Community unavailable');
+      const {ok, data} = await (isSubmission ? fetchSubmission() :
+        fetchProfileData(`api/doctor_community.php?id=${doctorId}&include_dummy=${requestedDummy?1:0}${comparisons}`));
+      if (isSubmission && ok && data.approved_target_id) return;
+      if (!ok || !data.ok) throw new Error('Community unavailable');
       applyCommunityResponse(data);
       if (symptomProgress?.dataset.ownAnswers === '' && typeof data.has_own_symptom_answers === 'boolean') {
         symptomProgress.dataset.ownAnswers = String(data.has_own_symptom_answers);
@@ -128,6 +178,7 @@
     window.LCNOnline?.update(doctorId,onlineAppointments());
     if (document.getElementById('community-mode')) document.getElementById('community-mode').textContent = state.community ? '' : 'Community-Daten derzeit nicht verfügbar.';
     renderAfterSelection();
+    if (comparisons) loadComparisonsIfNeeded();
   }
   function applyCommunityResponse(data) {
     if (isSubmission) {
@@ -162,7 +213,11 @@
       else if (button.matches('.count-choice')) button.removeAttribute('aria-disabled');
       button.disabled = (state.saving && !appointmentPending) || communityLoading || !state.community || state.communityError || (emptyAppointmentDemo && button.dataset.choice && !button.dataset.choice.startsWith('appointment-'));
     });
+    content.querySelectorAll('.access-scale input[type="range"]').forEach(input => {
+      input.disabled = state.saving || communityLoading || !state.community || state.communityError;
+    });
   }
+
   async function saveAnswer(payload, appointmentChoice = false) {
     if (emptyAppointmentDemo && (payload.question?.startsWith('appointment-') || payload.action === 'reset')) {
       if(payload.action==='reset') Object.keys(demoAppointmentAnswers).forEach(key=>delete demoAppointmentAnswers[key]);
@@ -181,7 +236,8 @@
     notify('Wird gespeichert …');
     try {
       if (questionOnly) refreshAppointmentCell(payload.question);
-      const response = await fetch(isSubmission ? 'api/doctor_submission.php' : 'api/doctor_community_answer.php?include_dummy='+(includeDummy?'1':'0')+(questionOnly?'&response=question':''), {
+      const responseOptions = questionOnly ? '&response=question' : needsComparisons() ? '' : '&include_comparisons=0';
+      const response = await fetch(isSubmission ? 'api/doctor_submission.php' : 'api/doctor_community_answer.php?include_dummy='+(includeDummy?'1':'0')+responseOptions, {
         method: 'POST', headers: {'Content-Type': 'application/json'},
         body: JSON.stringify(isSubmission ? {id:doctorId,...payload} : {dr_id: doctorId, ...payload})
       });
@@ -195,6 +251,7 @@
       } else {
         applyCommunityResponse(data);
       }
+      window.LCNOnline?.update(doctorId,onlineAppointments());
       appointmentEditor = null;
       pendingAppointment = null;
       if (questionOnly) {
@@ -220,6 +277,7 @@
         queuedDummy = undefined;
         if (requestedDummy !== includeDummy) loadCommunityData(requestedDummy);
       }
+      loadComparisonsIfNeeded();
     }
   }
   async function loadDoctorSelector() {
@@ -279,9 +337,8 @@
     state.error = false;
     render();
     try {
-      const response = await fetch(isSubmission ? `api/doctor_submission.php?id=${doctorId}` : `api/doctor_detail.php?id=${doctorId}`);
-      let data = await response.json();
-      if (isSubmission && response.ok && data.approved_target_id) {
+      let {ok, data} = await (isSubmission ? fetchSubmission() : fetchProfileData(`api/doctor_detail.php?id=${doctorId}`));
+      if (isSubmission && ok && data.approved_target_id) {
         const target = new URL(location.href);
         target.searchParams.delete('submission_id');
         target.searchParams.set('id', data.approved_target_id);
@@ -289,14 +346,15 @@
         return;
       }
       if(data.merged_target_id){const target=new URL(location.href);target.searchParams.set('id',data.merged_target_id);location.replace(target.href);return;}
-      if(isSubmission && response.ok && data.ok) {
+      if(isSubmission && ok && data.ok) {
         const activities=[data.primary_care?'Hausärztlich tätig':'',data.specialist_care?'Als Spezialist tätig':''].filter(Boolean).join(' · ');
         const note=document.getElementById('submission-note');
         if(note){note.hidden=false;note.querySelector('strong').textContent=data.status==='approved'?'Community-Eintrag':'Community-Eintrag · noch nicht geprüft';}
         data={ok:true,item:{dr_display_name:data.name,dr_org_name:data.organization,dr_website:data.website,social_profiles:data.social_profiles,address_text:data.address,loc_label:data.organization||data.name,activities,has_coordinates:false,loc_lat:null,loc_lng:null},research:{},treatments_grouped:data.treatments_grouped||{}};
       }
-      if (!response.ok || !data.ok || !data.item) throw new Error('Profile unavailable');
+      if (!ok || !data.ok || !data.item) throw new Error('Profile unavailable');
       state.data = data;
+      window.LCNOnline?.update(doctorId,onlineAppointments());
       const doctor = data.item;
       document.querySelector('.profile h1').textContent = doctor.dr_display_name;
       document.title = `${doctor.dr_display_name} – Long Covid Navigator`;
@@ -324,10 +382,30 @@
     }
   }
   // Same Leaflet map, tile layer, marker registry and controls as arzt_detail.js.
-  let locationRadiusEnabled=false,locationRadius=100;
   function practiceLocations(){const doctor=state.data?.item;if(!doctor)return [];const all=[doctor,...(state.data?.research?.locations||[])];return all.filter((p,i)=>all.findIndex(q=>String(q.loc_id)===String(p.loc_id))===i);}
-  function locationDistance(point){const own=savedLocation();if(!own||point.loc_lat==null||point.loc_lng==null)return null;const rad=v=>Number(v)*Math.PI/180;const a=Math.sin(rad(point.loc_lat-own.lat)/2)**2+Math.cos(rad(own.lat))*Math.cos(rad(point.loc_lat))*Math.sin(rad(point.loc_lng-own.lng)/2)**2;return 6371*2*Math.asin(Math.sqrt(Math.min(1,a)));}
-  function practiceFilters(){return '<div class="nd-location-filters doctor-location-filters"><div class="nd-radius-inline"><label class="nd-radius-value"><span>Radius in Kilometern</span><input type="number" data-doctor-radius min="1" max="2000" step="1" value="'+locationRadius+'" aria-label="Radius in Kilometern"'+(!locationRadiusEnabled?' disabled':'')+'></label><label class="nd-radius-toggle"><span>Radius aktivieren</span><input type="checkbox" role="switch" data-doctor-radius-enabled'+(locationRadiusEnabled?' checked':'')+'></label></div></div>';}
+  function loadLeaflet() {
+    if (leafletRequest) return leafletRequest;
+    const stylesheet = document.createElement('link');
+    stylesheet.rel = 'stylesheet';
+    stylesheet.href = 'assets/vendor/leaflet/leaflet.css';
+    const script = document.createElement('script');
+    script.src = 'assets/vendor/leaflet/leaflet.js';
+    const detailStyles = document.querySelector('link[href^="styles/arzt_detail_konzept.css"]');
+    leafletRequest = Promise.all([stylesheet, script].map(asset => new Promise((resolve, reject) => {
+      asset.onload = resolve;
+      asset.onerror = reject;
+      if (asset === stylesheet && detailStyles) detailStyles.before(asset);
+      else document.head.append(asset);
+    }))).then(() => {
+      if (!window.L) throw new Error('Leaflet unavailable');
+      leafletReady = true;
+    }).catch(() => {
+      stylesheet.remove();
+      script.remove();
+      leafletRequest = undefined;
+    });
+    return leafletRequest;
+  }
   function createMap(element, compact = false) {
     if (!element) return null;
     const doctor = state.data?.item;
@@ -336,24 +414,40 @@
       return null;
     }
     const hasCoordinates=point=>point.loc_lat!=null&&point.loc_lng!=null&&String(point.loc_lat).trim()!==''&&String(point.loc_lng).trim()!==''&&Number.isFinite(Number(point.loc_lat))&&Number.isFinite(Number(point.loc_lng));
-    const locations=compact?[doctor]:practiceLocations();
-    const missingPosition=!locations.some(hasCoordinates);
+    const locations = (compact ? [doctor] : practiceLocations()).filter(hasCoordinates);
+    const missingPosition = locations.length === 0;
     element.classList.toggle('map-position-missing',missingPosition);
     if(missingPosition){
       if(isOnlinePostalAddress(doctor)){
         const postalAddress=address(doctor);
         element.innerHTML='<div class="map-location-message"><span class="map-online-label">Online-Praxis</span><h4>Keine Vor-Ort-Behandlung</h4><p>Die angegebene Adresse ist eine Postadresse, kein Behandlungsort.</p>'+(postalAddress?'<div class="map-postal-address"><strong>Postadresse</strong><p>'+escape(postalAddress)+'</p><a href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(postalAddress)+'" target="_blank" rel="noopener noreferrer">Postadresse in Google Maps ansehen ↗</a></div>':'')+'<small>Für die Postadresse liegen keine Koordinaten vor.</small></div>';
       }else element.textContent='Für diese behandelnde Person liegen keine Koordinaten vor.';
-      const status=document.querySelector('[data-doctor-map-status]');
-      if(status)status.textContent='';
+      const status = !compact && document.querySelector('[data-doctor-map-status]');
+      if (status) status.textContent = '';
       return null;
     }
-    if (typeof L === 'undefined') { element.textContent = 'Karte konnte nicht geladen werden.'; return null; }
+    if (!leafletReady) {
+      element.textContent = 'Karte wird geladen …';
+      if (!pendingMaps.has(element)) {
+        pendingMaps.add(element);
+        loadLeaflet().then(() => {
+          pendingMaps.delete(element);
+          if (!element.isConnected || element.classList.contains('leaflet-container')) return;
+          if (!leafletReady) {
+            element.textContent = 'Karte konnte nicht geladen werden.';
+            return;
+          }
+          const map = createMap(element, compact);
+          if (compact) profileMap = map;
+          else detailMap = map;
+        });
+      }
+      return null;
+    }
     element.replaceChildren();
     window.LCNImages?.configureLeaflet(L);
     const own = savedLocation();
-    const visible=locations.filter(p=>hasCoordinates(p)&&(!locationRadiusEnabled||compact||!own||locationDistance(p)<=locationRadius));
-    const resultLocations = visible.map(point => [Number(point.loc_lat), Number(point.loc_lng)]);
+    const resultLocations = locations.map(point => [Number(point.loc_lat), Number(point.loc_lng)]);
     const focusLocations = !compact && own ? [...resultLocations, [own.lat, own.lng]] : resultLocations;
     const map = window.LCNMapViewport.createMap(element, {
       viewKey: compact ? undefined : 'doctor:' + (isSubmission ? 'submission:' : '') + doctorId,
@@ -367,7 +461,7 @@
       practiceMarkers.forEach(marker=>map.removeLayer(marker));
       practiceMarkers=[];
       const groups=[];
-      visible.forEach(point=>{
+      locations.forEach(point=>{
         const position=map.latLngToContainerPoint([Number(point.loc_lat),Number(point.loc_lng)]);
         const group=groups.find(group=>Math.hypot(group.position.x-position.x,group.position.y-position.y)<32);
         if(group)group.points.push(point);else groups.push({position,points:[point]});
@@ -386,8 +480,10 @@
     }
     renderPracticeMarkers();
     map.on('zoomend',renderPracticeMarkers);
-    if(!compact){const status=document.querySelector('[data-doctor-map-status]');if(status)status.textContent=locationRadiusEnabled&&!savedLocation()?'Bitte zuerst einen Ausgangsort übernehmen.':visible.length+' Praxisstandorte im Filter · Entfernung als Luftlinie.';}
-    if(!compact&&locationRadiusEnabled&&savedLocation())L.circle([savedLocation().lat,savedLocation().lng],{radius:locationRadius*1000,color:'#0875ee',weight:2,fillOpacity:.06}).addTo(map);
+    if (!compact) {
+      const status = document.querySelector('[data-doctor-map-status]');
+      if (status) status.textContent = locations.length === 1 ? '1 Praxisstandort' : locations.length + ' Praxisstandorte';
+    }
     if (!compact && own) {
       const icon = window.LCNMapViewport.originIcon();
       L.marker([own.lat, own.lng], {icon, title: own.label, lcnOwnLocation: true, zIndexOffset: 1000}).addTo(map).bindPopup(`<strong>Dein Standort</strong><br>${escape(own.label)}`);
@@ -412,8 +508,7 @@
     const a=Math.sin(rad(lat-own.lat)/2)**2+Math.cos(rad(own.lat))*Math.cos(rad(lat))*Math.sin(rad(lng-own.lng)/2)**2;
     return 6371*2*Math.atan2(Math.sqrt(a),Math.sqrt(Math.max(0,1-a)));
   }
-  function distanceText() {
-    const km=distanceKm();
+  function distanceText(km = distanceKm()) {
     if(km===null)return savedLocation()?'Entfernung nicht verfügbar':'Standort nicht gesetzt';
     return 'ca. '+km.toLocaleString('de-DE',{maximumFractionDigits:km<10?1:0})+' km (Luftlinie)';
   }
@@ -423,27 +518,26 @@
     const first=research.first||Boolean(community.first),follow=research.follow||Boolean(community.follow);
     return {first,follow,complete:first&&follow,source:research.complete?'research':'community'};
   }
-  function travelEstimate() {
-    const km=distanceKm();
-    const online=onlineAppointments().complete;
-    const index=online||km===null?-1:travelBands.findIndex(([limit])=>km<=limit);
+  function travelStage(stage, current) {
+    const [range, time] = stage === 0
+      ? ['Online-<br class="travel-online-break">Behandlung', '<span class="travel-online-short">Keine Anreise</span><span class="travel-online-full">Keine Anreise zu Erst- und Folgetermin</span>']
+      : travelBands[stage - 1].slice(1);
+    const levelClass = stage === 0 ? 'travel-online-level' : 'travel-level-' + stage;
+    return `<li class="${levelClass}${current ? ' is-current' : ''}"${current ? ' aria-current="true"' : ''}>
+      <strong>${range}</strong><span class="travel-scale-bar" aria-hidden="true"></span><span>${time}</span>
+      ${current && stage > 0 ? '<b>Deine Entfernung</b>' : ''}
+    </li>`;
+  }
+  function travelEstimate(km, online, index) {
     let result;
     if(online) result='Erst- und Folgetermin online';
     else if(km!==null) result=km.toLocaleString('de-DE',{maximumFractionDigits:1})+' km Luftlinie';
     else result=savedLocation()?'Für diese Praxis fehlen Koordinaten zur Schätzung.':'Standort eingeben, um die Entfernung einzuordnen.';
-    const bands=travelBands.map(([,range,time],i)=>{
-      const current=i===index;
-      return `<li class="travel-level-${i+1}${current?' is-current':''}"${current?' aria-current="true"':''}>
-        <strong>${range}</strong><span class="travel-scale-bar" aria-hidden="true"></span><span>${time}</span>
-        ${current?'<b>Deine Entfernung</b>':''}
-      </li>`;
-    }).join('');
+    const bands = travelBands.map((_, i) => travelStage(i + 1, i === index)).join('');
     return `<div class="travel-estimate">
       <div class="travel-estimate-heading"><strong>Anreiseaufwand</strong><span>${result}</span></div>
       <ol class="travel-scale" aria-label="Entfernung und Anreiseaufwand">
-        <li class="travel-online-level${online?' is-current':''}"${online?' aria-current="true"':''}>
-          <strong>Online-Behandlung</strong><span class="travel-scale-bar" aria-hidden="true"></span><span>Keine Anreise zu Erst- und Folgetermin</span>
-        </li>
+        ${travelStage(0, online)}
         ${bands}
       </ol>
       <details><summary>Wie wird eingeordnet?</summary><p>Die Einordnung zeigt die Luftlinienentfernung zu dieser Praxis. Fahrzeiten sind grobe Orientierungswerte, keine Routenberechnung. Sind Erst- und Folgetermin online möglich, entfällt die Anreise zu diesen Terminen. Ob Untersuchungen oder Behandlungen vor Ort nötig sind, muss zusätzlich mit der Praxis geklärt werden.</p></details>
@@ -522,6 +616,7 @@
       'Anreise':'Wähle einen Ausgangsort, um die Luftlinienentfernung zur Praxis zu sehen und den Aufwand grob einzuschätzen.',
       'Kontakt':'Wie kannst du den Behandler:innen kontaktieren? Über diese Links kannst du die Website öffnen, anrufen oder eine E-Mail schreiben.',
       'Genesungsfortschritt':'Wie hat sich dein Zustand durch die Behandlung verändert? Wähle die Antwort, die zu deiner Erfahrung passt. Die Verteilung zeigt subjektive Erfahrungen der Community und ist kein Wirksamkeitsnachweis. Erneutes Anklicken deiner Auswahl nimmt sie zurück.',
+      'Gamechanger':'Hat die Behandlung bei dieser Praxis deinen Genesungsprozess entscheidend vorangetrieben? Wähle Ja oder Nein. Erneutes Anklicken deiner Auswahl nimmt sie zurück.',
       'Therapien':'Welche Therapien bietet diese Praxis an? Hier findest du die recherchierten Therapien. Suche und Filter helfen beim Eingrenzen.'
     };
     root.querySelectorAll('h3').forEach(h=>{
@@ -549,13 +644,138 @@
   function choices(key, labels, numbered = false) {
     return `<div class="choice-grid" role="group" aria-label="Deine Auswahl: ${key === 'adaptation' ? 'Termin-Anpassung' : key.startsWith('costs') ? 'Eigene Kosten, ' + state.insurance.toUpperCase() : key.startsWith('wait') ? (key === 'wait' ? 'Wartezeit auf den Ersttermin' : 'Wartezeit auf Folgetermine') : 'Wirkung'}" style="--count:${labels.length}">${labels.map((label, index) => `<button type="button" data-choice="${key}" data-value="${index}" aria-pressed="${state.selections[key] === index}">${numbered ? `<span class="choice-number" aria-hidden="true">${index + 1}</span>` : ''}${label}</button>`).join('')}</div>`;
   }
-  function dotScale(key, labels) {
-    return `<p class="community-label">${communityNote(key)}</p><div class="interactive-dot-scale" role="group" aria-label="Deine Auswahl: ${key.startsWith('wait') ? (key === 'wait' ? 'Wartezeit auf den Ersttermin' : 'Wartezeit auf Folgetermine') : 'Eigenanteil ' + state.insurance.toUpperCase()}" style="--count:${labels.length}">${labels.map((label, index) => `<button type="button" data-choice="${key}" data-value="${index}" aria-pressed="${state.selections[key] === index}"><span class="dot" aria-hidden="true"></span><strong class="scale-percent">${percentText(percent(key,index))}</strong><span>${label}</span></button>`).join('')}</div>`;
+  function accessScaleValue(key, index) {
+    const cost = key.startsWith('costs-');
+    const label = (cost ? scales.costs : scales[key])[index];
+    const base = costSystem().code === 'CH' ? 'CHF' : 'EUR';
+    const amount = cost ? window.LCNCost?.amount(label, base) || label : label;
+    const conversion = cost ? window.LCNCost?.converted(label, base, 0) || '' : '';
+    const share = percent(key, index);
+    return {amount, conversion, share: share === null ? communityNote(key) : percentText(share) + ' der Angaben in dieser Stufe'};
   }
+
+  function dotScale(key, labels) {
+    const cost = key.startsWith('costs-');
+    const title = cost ? 'Eigenanteil ' + state.insurance.toUpperCase()
+      : key === 'wait' ? 'Wartezeit auf den Ersttermin' : 'Wartezeit auf Folgetermine';
+    const base = costSystem().code === 'CH' ? 'CHF' : 'EUR';
+    return `<p class="community-label">${communityNote(key)}</p><div class="interactive-dot-scale" role="group" aria-label="Deine Auswahl: ${title}" style="--count:${labels.length}">${labels.map((label, index) => {
+      const conversion = cost ? window.LCNCost?.converted(scales.costs[index], base) : '';
+      return `<button type="button" data-choice="${key}" data-value="${index}" aria-pressed="${state.selections[key] === index}"><span class="dot" aria-hidden="true"></span><strong class="scale-percent">${percentText(percent(key, index))}</strong><span>${escape(label)}</span>${conversion ? `<small class="cost-converted">${escape(conversion)}</small>` : ''}</button>`;
+    }).join('')}</div>`;
+  }
+
+  function accessScale(key, title, labels) {
+    const own = state.selections[key];
+    const pending = pendingAccessAnswer?.key === key ? pendingAccessAnswer.index : undefined;
+    const selected = pending ?? own ?? scalePreviews.get(key);
+    const index = selected ?? Math.max(0, (question(key).mode ?? 1) - 1);
+    const value = accessScaleValue(key, index);
+    const cost = key.startsWith('costs-');
+    const count = state.community && !question(key).total ? '0 Angaben' : communityNote(key);
+    return `<p class="community-label">${count}</p>
+      <div class="access-scale" data-answer-scale="${key}"${own === undefined ? '' : ' data-guide-own-answer'}${selected === undefined ? ' data-access-scale-idle' : ''}${own !== index ? ' data-access-scale-preview' : ''}>
+        <div class="access-scale-readout">
+          <label for="access-scale-${key}"><span data-scale-label>Deine Angabe</span><span class="access-scale-preview-label">Gewählte Stufe</span><span class="access-scale-idle-label">Keine eigene Angabe</span></label>
+          <output for="access-scale-${key}" aria-live="off">${escape(value.amount)}</output>
+          ${cost ? `<small class="cost-converted" data-scale-conversion>${escape(value.conversion)}</small>` : ''}
+        </div>
+        <div class="access-scale-track">
+          <div class="access-scale-ticks" aria-hidden="true">${labels.map((_, tick) =>
+            `<span${tick === index ? ' class="is-current"' : ''}>${percentText(percent(key, tick))}</span>`
+          ).join('')}</div>
+          <input id="access-scale-${key}" type="range" min="0" max="${labels.length - 1}" step="1" value="${index}" aria-label="${escape(title)}" aria-valuetext="${escape(value.amount)}" aria-describedby="access-scale-share-${key}">
+          <div class="access-scale-dots" aria-hidden="true">${labels.map((_, tick) =>
+            `<span${tick === index ? ' class="is-current"' : ''}></span>`
+          ).join('')}</div>
+        </div>
+        <div class="access-scale-ends" aria-hidden="true"><span>${escape(labels[0])}</span><span>${escape(accessScaleValue(key, labels.length - 1).amount)}</span></div>
+        <span class="sr-only" id="access-scale-share-${key}" data-scale-share aria-live="polite">${escape(value.share)}</span>
+      </div>`;
+  }
+
+  content.addEventListener('input', event => {
+    const input = event.target;
+    if (!input.matches('.access-scale input[type="range"]')) return;
+    changedAccessRanges.add(input);
+    const scale = input.closest('[data-answer-scale]');
+    const key = scale.dataset.answerScale;
+    const index = input.valueAsNumber;
+    scalePreviews.set(key, index);
+    scale.removeAttribute('data-access-scale-idle');
+    scale.toggleAttribute('data-access-scale-preview', state.selections[key] !== index);
+    const {amount, conversion, share} = accessScaleValue(key, index);
+    input.setAttribute('aria-valuetext', amount);
+    scale.querySelector('output').textContent = amount;
+    scale.querySelector('[data-scale-share]').textContent = share;
+    const converted = scale.querySelector('[data-scale-conversion]');
+    if (converted) converted.textContent = conversion;
+    for (const row of scale.querySelectorAll('.access-scale-ticks, .access-scale-dots')) {
+      [...row.children].forEach((tick, position) => tick.classList.toggle('is-current', position === index));
+    }
+  });
+
+  async function commitAccessScale(input, toggle = false) {
+    if (!input.isConnected || input.disabled || emptyAppointmentDemo || input.closest('[data-access-scale-read-only]')) return;
+    const scale = input.closest('[data-answer-scale]');
+    const key = scale.dataset.answerScale;
+    const index = input.valueAsNumber;
+    const isOwn = state.selections[key] === index;
+    if (isOwn && !toggle) return;
+    const hadFocus = document.activeElement === input;
+    scalePreviews.delete(key);
+    if (!isOwn) {
+      pendingAccessAnswer = {key, index};
+      scale.removeAttribute('data-access-scale-idle');
+    }
+    const saved = await saveAnswer(isOwn ? {action: 'clear', question: key} : {question: key, value: index + 1});
+    pendingAccessAnswer = null;
+    if (!saved) render();
+    if (hadFocus && document.activeElement === document.body) {
+      document.getElementById(input.id)?.focus({preventScroll: true});
+    }
+  }
+
+  content.addEventListener('pointerdown', event => {
+    changedAccessRanges.delete(event.target);
+  });
+  content.addEventListener('pointerup', event => {
+    const input = event.target;
+    if (event.pointerType === 'touch' && input.matches('.access-scale input[type="range"]') && !changedAccessRanges.has(input)) {
+      // Some mobile browsers omit click when the native thumb stays in place.
+      changedAccessRanges.add(input);
+      commitAccessScale(input, true);
+    }
+  });
+  content.addEventListener('click', event => {
+    if (event.target.matches('.access-scale input[type="range"]') && !changedAccessRanges.has(event.target)) {
+      commitAccessScale(event.target, true);
+    }
+  });
+  content.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && event.target.matches('.access-scale input[type="range"]')) {
+      event.preventDefault();
+      commitAccessScale(event.target, true);
+    }
+  });
   function locationCard() {
     if (!state.data) return `<section class="card"><h3>Anreise</h3>${dataStatus()}</section>`;
     const own = savedLocation();
-    return `<section class="card location-section"><h3>Anreise</h3>${travelEstimate()}${researchedRemoteNotice()}<div class="doctor-detail-location-grid"><div class="doctor-detail-location-address top-map-location-controls"><h4 class="nd-location-title">Standortsuche</h4><form id="location-form" role="search" autocomplete="off" aria-label="Standortsuche"><div class="nd-location-heading"><label for="own-location">Adresse, PLZ oder Ort</label><button type="button" id="clear-location" aria-label="Standort entfernen"${own ? '' : ' hidden'}>×</button></div><div class="own-location-control top-map-location-input-row"><input id="own-location" name="doctor_location_query" type="search" placeholder="z. B. Musterstadt" autocomplete="off" data-lpignore="true" data-1p-ignore="true" spellcheck="false" enterkeyhint="search" maxlength="200" value="${escape(own?.label || '')}"></div><button type="submit" class="nd-location-submit">Standort übernehmen</button><div class="top-map-location-suggestions is-hidden"></div><span data-location-status role="status" aria-live="polite"></span></form>${practiceFilters()}<div class="nd-location-summary"><span>Entfernung zu deinem Standort</span><strong id="own-distance">${distanceText()}</strong><span data-doctor-map-status role="status"></span></div></div><div id="doctor-detail-map" class="doctor-detail-map" aria-label="Karte des Praxisstandorts"></div></div></section>`;
+    const km = distanceKm();
+    const online = onlineAppointments().complete;
+    const index = online || km === null ? -1 : travelBands.findIndex(([limit]) => km <= limit);
+    let travelLevel;
+    if (km !== null) {
+      const stage = online ? 0 : index + 1;
+      travelLevel = `<div class="doctor-location-travel-level">
+        <span>Stufe ${stage + 1} von ${travelBands.length + 1}</span>
+        <ol class="travel-scale" start="${stage + 1}" aria-label="Deine Anreisestufe">${travelStage(stage, true)}</ol>
+      </div>`;
+    } else {
+      const hint = own ? 'Für diese Praxis fehlen die Koordinaten.' : 'Gib eine Adresse, eine PLZ oder einen Ort ein, um deine Entfernung zur Praxis zu berechnen.';
+      travelLevel = `<span class="doctor-location-travel-level">${hint}</span>`;
+    }
+    return `<section class="card location-section"><h3>Anreise</h3>${travelEstimate(km, online, index)}${researchedRemoteNotice()}<div class="doctor-detail-location-grid"><div class="doctor-detail-location-address top-map-location-controls"><h4 class="nd-location-title">Standortsuche</h4><form id="location-form" role="search" autocomplete="off" aria-label="Standortsuche"><div class="nd-location-heading"><label for="own-location">Adresse, PLZ oder Ort</label><button type="button" id="clear-location" aria-label="Standort entfernen"${own ? '' : ' hidden'}>×</button></div><div class="own-location-control top-map-location-input-row"><input id="own-location" name="doctor_location_query" type="search" placeholder="z. B. Musterstadt" autocomplete="off" data-lpignore="true" data-1p-ignore="true" spellcheck="false" enterkeyhint="search" maxlength="200" value="${escape(own?.label || '')}"></div><button type="submit" class="nd-location-submit">Standort übernehmen</button><div class="top-map-location-suggestions is-hidden"></div><span data-location-status role="status" aria-live="polite"></span></form><div class="nd-location-summary"><div class="doctor-location-distance"><span class="doctor-location-distance-label">Entfernung zu deinem Standort</span><span class="doctor-location-distance-label-compact">Deine Entfernung</span><strong id="own-distance">${distanceText(km)}</strong><span data-doctor-map-status role="status"></span></div>${travelLevel}</div></div><div id="doctor-detail-map" class="doctor-detail-map" aria-label="Karte des Praxisstandorts"></div></div></section>`;
   }
   function socialProfileLinks(doctor) {
     const social = window.LCNDoctorSocialProfiles;
@@ -667,7 +887,6 @@
     return isAdmin ? welcome + facts + dashboardScore(true) : facts + welcome;
   }
 
-  const mobileOverview = window.matchMedia('(max-width: 600px)');
   const tabletOverview = window.matchMedia('(601px <= width <= 1200px), (1200px < width <= 1400px) and (pointer: coarse)');
   const portraitOverview = window.matchMedia('(orientation: portrait)');
   function syncOverviewLayout() {
@@ -678,17 +897,18 @@
 
     const groups = panel.querySelector('.overview-groups');
     const contact = panel.querySelector('[data-overview-group="contact"]');
-    const tabletPortrait = tabletOverview.matches && portraitOverview.matches;
+    const tabletLayout = isTabletDetail() || tabletOverview.matches;
+    const tabletPortrait = isTabletDetail() || (tabletLayout && portraitOverview.matches);
     if (tabletPortrait && contact.parentElement !== grid) grid.append(contact);
     if (!tabletPortrait && contact.parentElement !== groups) groups.append(contact);
 
-    if (tabletOverview.matches) {
+    if (tabletLayout) {
       grid.dataset.tabletLayout = tabletPortrait ? 'portrait' : 'landscape';
     } else {
       delete grid.dataset.tabletLayout;
     }
 
-    const separate = mobileOverview.matches && !!welcome.querySelector('.therapy-guide-personal');
+    const separate = mobileViewport.matches && !!welcome.querySelector('.therapy-guide-personal, .therapy-guide-collapsed');
     if (separate === (groups.parentElement === panel)) return;
 
     for (const className of ['card', 'overview-facts', 'overview-structured']) {
@@ -698,32 +918,73 @@
     else grid.insertBefore(groups, tabletPortrait ? contact : null);
   }
   const overviewLayoutObserver = new MutationObserver(syncOverviewLayout);
-  mobileOverview.addEventListener('change', syncOverviewLayout);
+  mobileViewport.addEventListener('change', syncOverviewLayout);
   tabletOverview.addEventListener('change', syncOverviewLayout);
+  tabletViewport.addEventListener('change', syncOverviewLayout);
   portraitOverview.addEventListener('change', syncOverviewLayout);
 
+  function adaptationSegments(count) {
+    const segments = adaptationCriteria.map((_, index) =>
+      `<span${index < count ? ' class="adaptation-segment-filled"' : ''}></span>`).join('');
+    return `<span class="adaptation-segments" aria-hidden="true">${segments}</span>`;
+  }
+
+  function adaptationCount(count) {
+    return `${count} von ${adaptationCriteria.length} Kriterien erfüllt`;
+  }
+
   function adaptationHelp() {
-    const selected=state.selections.adaptation;
-    if (!Number.isInteger(selected)) return '';
-    const icons=[
-      '<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
-      '<circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="2"/><path d="M2 20v-3a6 6 0 0 1 12 0v3zM16 14a5 5 0 0 1 6 5v1h-5"/>',
-      '<path d="M3 5v16M3 17h18v4M3 10h5v7M8 11h10a3 3 0 0 1 3 3v3"/><circle cx="6" cy="8" r="2"/>',
-      '<path d="M4 21h16M7 21V3h10v18M11 12h1"/>'
-    ];
-    return `<section class="adaptation-explanation" aria-label="Bedeutung deiner gewählten Stufe"><p class="adaptation-explanation-heading">Das bedeutet deine gewählte Stufe:</p><div class="adaptation-facts">${adaptationCriteria.map((criterion,i)=>`<div class="adaptation-fact"><span class="adaptation-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${icons[i]}</svg></span><div><span class="adaptation-fact-label">${escape(criterion)}</span><strong>${escape(adaptationDetails[selected][i])}</strong></div></div>`).join('')}</div></section>`;
+    const criteria = adaptationCriteria.map(([label, icon]) => `
+      <li class="adaptation-fact"><span class="adaptation-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${icon}</svg></span><strong>${escape(label)}</strong></li>`).join('');
+    return `<section class="adaptation-explanation" aria-labelledby="adaptation-criteria-heading">
+      <p class="adaptation-explanation-heading" id="adaptation-criteria-heading">Kriterien für die Einstufung</p>
+      <ul class="adaptation-facts" role="list">${criteria}</ul>
+    </section>`;
   }
-  function adaptationResults(data) {
-    return ratingComparison('adaptation',10,5,'Vergleich: Behandler:innen mit mindestens zehn Angaben zur Termin-Anpassung.');
+
+  function syncAdaptationCriteria() {
+    const card = content.querySelector('.adaptation-card');
+    if (!card) return;
+    const body = card.querySelector('.block-content');
+    const criteria = body.querySelector('.adaptation-explanation');
+    const meta = card.querySelector('.assessment-meta');
+    if (mobileViewport.matches) {
+      body.prepend(criteria, meta);
+    } else {
+      const lastResult = body.querySelector('.adaptation-own-selection') || body.querySelector('.adaptation-matched');
+      lastResult.after(criteria);
+      card.querySelector('.assessment-header').append(meta);
+    }
   }
+  mobileViewport.addEventListener('change', syncAdaptationCriteria);
+
   function appointment() {
-    const data = question('adaptation');
-    const percentages = scales.adaptation.map((_, index) => percent('adaptation', index));
-    // Gentle emphasis only: every segment keeps enough space for its own label.
-    const weights = percentages.map(value => 1 + Math.min(100, value || 0) / 250);
-    const tracks = weights.map(weight => weight + 'fr').join(' ');
-    return `<section class="card"><div class="block-heading adaptation-heading-help"><h3><button type="button" class="heading-help-trigger" aria-describedby="adaptation-heading-info">Long-Covid-gerechter Termin <span aria-hidden="true">ⓘ</span></button></h3><div id="adaptation-heading-info" class="heading-help-info" role="tooltip">Wie gut ist der Termin auf gesundheitlich stark eingeschränkte Menschen mit Long Covid oder ME/CFS angepasst? Berücksichtige die Wartezeit vor Ort, die Ruhe im Wartezimmer sowie die Möglichkeit, im Liegen zu warten oder dich zurückzuziehen. Wähle die Stufe, die auf deine Erfahrung zutrifft. Unter deiner ausgewählten Stufe siehst du die dazugehörigen Kriterien. Erneutes Anklicken deiner Auswahl nimmt sie zurück.</div></div><div class="block-content"><p class="community-label">${communityNote('adaptation')}</p><div class="adaptation-matched" role="group" aria-label="Termin-Anpassung: Verteilung und eigene Auswahl" style="--tracks:${tracks}">${scales.adaptation.map((label, i) => `<button type="button" data-choice="adaptation" data-value="${i}" aria-pressed="${state.selections.adaptation === i}"><span class="matched-bar shade-${i}" aria-hidden="true"></span><strong>${percentText(percentages[i])}</strong><strong class="adaptation-title">${i + 1} · ${label}</strong></button>`).join('')}</div>${adaptationHelp()}${adaptationResults(data)}</div></section>` +
-      appointmentVariant(3);
+    const choices = scales.adaptation.map((_, count) => {
+      const share = percent('adaptation', count);
+      const label = count === 0 ? 'Keins erfüllt' : count === adaptationCriteria.length ? 'Alle erfüllt' : `${count} erfüllt`;
+      const shareLabel = share === null ? 'keine Angaben' : `${percentText(share)} der Angaben`;
+      return `<button type="button" data-choice="adaptation" data-value="${count}" aria-pressed="${state.selections.adaptation === count}" aria-label="${adaptationCount(count)}, ${shareLabel}">
+        ${adaptationSegments(count)}<strong>${percentText(share)}</strong><strong class="adaptation-title">${label}</strong>
+      </button>`;
+    }).join('');
+    const selected = state.selections.adaptation;
+    const selection = Number.isInteger(selected) ? `
+      <div class="adaptation-own-selection">
+        <p class="adaptation-explanation-heading">Das bedeutet deine gewählte Stufe</p>
+        <p class="adaptation-selection">${adaptationSegments(selected)}<strong>${adaptationCount(selected)}</strong></p>
+      </div>` : '';
+    const comparison = ratingComparison('adaptation',10,5,'Vergleich: Behandler:innen mit mindestens zehn Angaben zur Termin-Anpassung.');
+    return `<section class="card adaptation-card">
+      <div class="block-heading adaptation-heading-help">
+        <h3><button type="button" class="heading-help-trigger" aria-describedby="adaptation-heading-info">Long-Covid-gerechter Termin <span aria-hidden="true">ⓘ</span></button></h3>
+        <div id="adaptation-heading-info" class="heading-help-info" role="tooltip">Die Segmente zeigen, wie viele Kriterien für einen Long-Covid-gerechten Termin erfüllt waren. Die Prozentwerte zeigen den Anteil der Community-Angaben je Stufe. Wähle die Stufe, die auf deine Erfahrung zutrifft. Erneutes Anklicken nimmt deine Auswahl zurück.</div>
+      </div>
+      <div class="block-content">
+        <p class="community-label">${communityNote('adaptation')}</p>
+        <div class="adaptation-matched" role="group" aria-label="Termin-Anpassung: Verteilung und eigene Auswahl">${choices}</div>
+        ${selection}${adaptationHelp()}${comparison}
+      </div>
+    </section>` + appointmentVariant(3);
   }
 
   const appointmentTypes = ['Ersttermin', 'Folgetermin'];
@@ -742,7 +1003,7 @@
     const choices = counts.map((count, value) => {
       const text = value === 0 ? 'Möglich' : 'Nicht möglich';
       const selected = own === value;
-      return {count, selected, label: `${label}: ${text}, ${count} Stimmen`,
+      return {count, selected, leading: count > counts[1 - value], label: `${label}: ${text}, ${count} Stimmen`,
         hint: text + (selected ? ' – deine Auswahl; erneut klicken zum Zurücknehmen' : '')};
     });
     return {choices, label, total, fill: total ? 100 * yes / total : 50, point: total ? 100 * no / total : 50,
@@ -751,25 +1012,48 @@
 
   function refreshAppointmentCell(key) {
     const card = content.querySelector('.appointment-variant[data-variant="3"]');
-    const cell = card?.querySelector(`[data-choice="${key}"]`)?.closest('.variant-community');
-    if (!cell) return false;
+    if (!card) return false;
+    const buttons = card.querySelectorAll(`.count-choice[data-choice="${key}"]`);
+    if (!buttons.length) return false;
     const meter = appointmentMeter(key);
-    for (const button of cell.querySelectorAll('.count-choice')) {
-      const {count, selected, label, hint} = meter.choices[Number(button.dataset.value)];
-      if (button.textContent !== String(count)) button.textContent = count;
+    for (const button of buttons) {
+      const {count, selected, leading, label, hint} = meter.choices[Number(button.dataset.value)];
+      const number = button.querySelector('.appointment-count');
+      if (number.textContent !== String(count)) number.textContent = count;
+      button.classList.toggle('is-leading', leading);
       button.setAttribute('aria-pressed', String(selected));
       button.setAttribute('aria-label', label);
       if (button.dataset.lcnTooltip) button.dataset.lcnTooltip = hint;
       else button.title = hint;
     }
-    cell.querySelector('.vote-meter').setAttribute('aria-label', meter.meterLabel);
-    cell.querySelector('.vote-meter-fill').style.width = meter.fill + '%';
-    cell.querySelector('.vote-meter-point').style.left = meter.point + '%';
+    const desktopMeter = card.querySelector(`.appointment-table [data-choice="${key}"]`)
+      .closest('.inline-vote-meter').querySelector('.vote-meter');
+    desktopMeter.setAttribute('aria-label', meter.meterLabel);
+    desktopMeter.querySelector('.vote-meter-fill').style.width = meter.fill + '%';
+    desktopMeter.querySelector('.vote-meter-point').style.left = meter.point + '%';
     const total = appointmentAnswerCount();
     const note = card.querySelector('.community-label');
     if (note) note.textContent = appointmentCountNote(total - question(key).total + meter.total);
     if (livePage && !pendingAppointment) card.dataset.guideAnswerCount = total;
     return true;
+  }
+
+  function appointmentCountButton(key, value, {count, selected, leading, label, hint}) {
+    return `<button type="button" class="agreement-answer count-choice ${value===0?'count-yes':'count-no'}${leading?' is-leading':''}" data-choice="${key}" data-value="${value}" aria-pressed="${selected}" aria-label="${label}" title="${hint}"><span class="appointment-count">${count}</span></button>`;
+  }
+
+  function appointmentMobileTables() {
+    const headers = appointmentForms.map(form => `<th scope="col">${form}</th>`).join('');
+    const tables = appointmentTypes.map((type, row) => {
+      const keys = appointmentForms.map((form, column) => `appointment-${row}-${column}`);
+      const meters = keys.map(appointmentMeter);
+      const rows = ['Ja', 'Nein'].map((answer, value) => {
+        const cells = keys.map((key, column) => `<td>${appointmentCountButton(key, value, meters[column].choices[value])}</td>`).join('');
+        return `<tr><th scope="row">${answer}</th>${cells}</tr>`;
+      }).join('');
+      return `<table><caption>${type}</caption><thead><tr><td></td>${headers}</tr></thead><tbody>${rows}</tbody></table>`;
+    }).join('');
+    return `<div class="appointment-mobile"><p class="appointment-mobile-hint">Tippe bei deiner Terminform auf eine Zahl in der Zeile „Ja“ oder „Nein“.</p>${tables}</div>`;
   }
 
   function appointmentVariant(variant) {
@@ -783,14 +1067,11 @@
       const buttons=`<div class="thumb-answers" role="group" aria-label="${type}, ${form}: deine Angabe">${[0,1].map(value=>`<button type="button" class="thumb-answer agreement-answer ${value===0?'agreement-yes':'agreement-no'}" data-choice="${key}" data-value="${value}" aria-pressed="${own===value}" aria-label="${type}, ${form}: ${value===0?'Möglich':'Nicht möglich'}" title="${own===value?'Stimme zurücknehmen':value===0?'Möglich':'Nicht möglich'}"><span aria-hidden="true">${value===0?'✓':'✕'}</span></button>`).join('')}</div>`;
       const ownControl=variant===2&&Number.isInteger(own)?`<button type="button" class="appointment-status agreement-answer own-result ${own===0?'possible':'unlikely'}" data-choice="${key}" data-value="${own}" aria-pressed="true" aria-label="${type}, ${form}: ${own===0?'Möglich':'Nicht möglich'}, Stimme zurücknehmen" title="Erneut klicken: Stimme zurücknehmen">${own===0?'✓ Möglich':'✕ Nicht möglich'}</button>`:buttons;
       const meter = appointmentMeter(key);
-      const countButton = value => {
-        const {count, selected, label, hint} = meter.choices[value];
-        return `<button type="button" class="agreement-answer count-choice ${value===0?'count-yes':'count-no'}" data-choice="${key}" data-value="${value}" aria-pressed="${selected}" aria-label="${label}" title="${hint}">${count}</button>`;
-      };
+      const countButton = value => appointmentCountButton(key, value, meter.choices[value]);
       const community=variant===2?`<span class="appointment-status ${tone}" title="${escape(communityNote(key))}">${status}</span>`:`<div class="inline-vote-meter" role="group" aria-label="${meter.label}: eigene Angabe">${countButton(1)}<div class="vote-meter" role="img" aria-label="${meter.meterLabel}"><span class="vote-meter-fill" style="width:${meter.fill}%"></span><span class="vote-meter-point" style="left:${meter.point}%"></span></div>${countButton(0)}</div>`;
 
       return `<div class="matrix-cell variant-cell variant-cell-${variant}" role="cell"><span class="mobile-form">${form}</span><div class="variant-community">${variant===2?'<span class="variant-label">Community</span>':''}${community}</div>${variant===2?`<div class="variant-own"><span class="variant-label">Deine Angabe</span>${ownControl}</div>`:''}</div>`;
-    }).join('')}</div>`).join('')}</div>${emptyAppointmentDemo?'<p class="field-note">Testansicht: Die Terminformen starten bei 0 / 0. Deine Klicks gelten nur hier und werden beim Neuladen zurückgesetzt.</p>':''}</div></section>`;
+    }).join('')}</div>`).join('')}</div>${livePage && variant===3 ? appointmentMobileTables() : ''}${emptyAppointmentDemo?'<p class="field-note">Testansicht: Die Terminformen starten bei 0 / 0. Deine Klicks gelten nur hier und werden beim Neuladen zurückgesetzt.</p>':''}</div></section>`;
   }
   function mergedAppointmentCell(key,type,form,own,total,yes,no,status,tone) {
     const answered=Number.isInteger(own), matched=answered&&total>0&&yes!==no&&own===(yes>no?0:1);
@@ -801,13 +1082,68 @@
 
   }
   function access() {
-    return `<section class="card"><div class="cost-heading">${blockTitle('Behandlungskosten (Eigenanteil)', 'Wie hoch waren deine eigenen Aufwendungen für alle Untersuchungen und Therapien, die du bei dieser behandelnden Person bis zum aktuellen Zeitpunkt hast durchführen lassen? Wähle eine grob passende Stufe. Erneutes Anklicken deiner Auswahl nimmt sie zurück.')}</div><div class="cost-contexts insurance-toggle" role="group" aria-label="Versicherungs- und Abrechnungskontext">${costSystem().options.map(([value,label]) => `<button type="button" data-insurance="${value}" aria-pressed="${state.insurance === value}">${label}</button>`).join('')}</div>${dotScale('costs-' + costContext(), scales.costs.map(label=>window.LCNCost?.amount(label,costSystem().code==='CH'?'CHF':'EUR')||label))}</section>` +
-      `<section class="card">${blockTitle('Wartezeit auf den Ersttermin', 'Wie lange musstest du auf deinen ersten Termin warten? Wähle die Stufe, die auf deine Erfahrung zutrifft. Erneutes Anklicken deiner Auswahl nimmt sie zurück.')}${dotScale('wait', scales.wait)}</section>` +
-      `<section class="card">${blockTitle('Wartezeit auf Folgetermine', 'Wie lange musstest du bei dieser behandelnden Person auf einen Folgetermin warten? Wähle die Stufe, die auf deine Erfahrung zutrifft. Erneutes Anklicken deiner Auswahl nimmt sie zurück.')}${dotScale('wait-followup', scales.wait)}</section>`;
+    const instructions = 'Wähle die passende Stufe am Regler. Beim Beitragen wird die Auswahl direkt gespeichert. Tippe erneut auf deine Stufe, um die Angabe zurückzunehmen.';
+    const costs = 'Behandlungskosten (Eigenanteil)';
+    const first = 'Wartezeit auf den Ersttermin';
+    const followup = 'Wartezeit auf Folgetermine';
+    const costKey = 'costs-' + costContext();
+    if (!usesCompactAccess()) {
+      const choose = 'Wähle die Stufe, die auf deine Erfahrung zutrifft. Erneutes Anklicken deiner Auswahl nimmt sie zurück.';
+      const base = costSystem().code === 'CH' ? 'CHF' : 'EUR';
+      const labels = scales.costs.map(label => window.LCNCost?.amount(label, base) || label);
+      const insurance = `<div class="cost-contexts insurance-toggle" role="group" aria-label="Versicherungs- und Abrechnungskontext">${costSystem().options.map(([value, label]) => `<button type="button" data-insurance="${value}" aria-pressed="${state.insurance === value}">${escape(label)}</button>`).join('')}</div>`;
+      return `<section class="card"><div class="cost-heading">${blockTitle(costs, 'Wie hoch waren deine eigenen Aufwendungen für alle Untersuchungen und Therapien, die du bei dieser behandelnden Person bis zum aktuellen Zeitpunkt hast durchführen lassen? Wähle eine grob passende Stufe. Erneutes Anklicken deiner Auswahl nimmt sie zurück.')}</div>${insurance}${dotScale(costKey, labels)}</section>` +
+        `<section class="card">${blockTitle(first, 'Wie lange musstest du auf deinen ersten Termin warten? ' + choose)}${dotScale('wait', scales.wait)}</section>` +
+        `<section class="card">${blockTitle(followup, 'Wie lange musstest du bei dieser behandelnden Person auf einen Folgetermin warten? ' + choose)}${dotScale('wait-followup', scales['wait-followup'])}</section>`;
+    }
+    const insurance = `<label class="cost-contexts cost-preference"><span>Versicherungsart:</span><select data-cost-insurance>${costSystem().options.map(([value, label]) => `<option value="${value}"${state.insurance === value ? ' selected' : ''}>${escape(label)}</option>`).join('')}</select></label>`;
+    const waitCard = (key, title, prompt) => {
+      const twoLineTitle = title.replace('Wartezeit auf ', 'Wartezeit auf<br> ');
+      return `<section class="card access-wait-compact">${blockTitle(twoLineTitle, prompt + instructions)}${accessScale(key, title, scales[key])}</section>`;
+    };
+    return `<section class="card access-cost-compact"><div class="cost-heading">${blockTitle(costs, 'Wie viel hast du bisher für Untersuchungen und Therapien bei dieser behandelnden Person selbst bezahlt? ' + instructions)}</div>${accessScale(costKey, costs, scales.costs)}${insurance}</section>` +
+      waitCard('wait', first, 'Wie lange musstest du auf deinen ersten Termin warten? ') +
+      waitCard('wait-followup', followup, 'Wie lange musstest du bei dieser behandelnden Person auf einen Folgetermin warten? ');
   }
 
   function communityRating() {
-    return `<section class="card"><div class="chart-heading"><div><h3>Genesungsfortschritt</h3><p>Subjektive Erfahrungen nach der Therapie.</p></div><span>${communityNote('effect')}</span></div><div class="effect-chart" role="group" aria-label="Genesungsfortschritt: Community und deine Auswahl">${[0,1,2,3].map(i => { const label=i===1?'Neutral':scales.effect[i]; const value = percent('effect',i); return `<button type="button" class="effect-column" data-choice="effect" data-value="${i}" aria-pressed="${state.selections.effect === i}" aria-label="${label}: ${percentText(value)}. Als eigene Erfahrung auswählen"><span class="bar-area"><strong>${percentText(value)}</strong><span class="effect-bar effect-${i}" style="height:${(value || 0) * 1.5}px"></span></span><span class="effect-label">${label}</span></button>`; }).join('')}</div>${effectComparison()}</section>`;
+    const choices = scales.effect.map((scaleLabel, index) => {
+      const label = index === 1 ? 'Neutral' : scaleLabel;
+      const share = percent('effect', index);
+      const barSize = livePage ? `--effect-share:${share || 0}%` : `height:${(share || 0) * 1.5}px`;
+      const labelMarkup = `<span class="effect-label">${label}</span>`;
+      return `<button type="button" class="effect-column" data-choice="effect" data-value="${index}" aria-pressed="${state.selections.effect === index}" aria-label="${label}: ${percentText(share)}. Als eigene Erfahrung auswählen">
+        <span class="bar-area"><strong>${percentText(share)}</strong><span class="effect-bar effect-${index}" style="${barSize}"></span></span>
+        ${livePage ? `<span class="doctor-effect-caption">${labelMarkup}<small class="doctor-effect-selected" aria-hidden="true">Deine Auswahl</small></span>` : labelMarkup}
+      </button>`;
+    });
+    return `<section class="card"><div class="chart-heading"><div><h3>Genesungsfortschritt</h3></div><span>${communityNote('effect')}</span></div>
+      <div class="effect-chart" role="group" aria-label="Genesungsfortschritt: Community und deine Auswahl">${choices.join('')}</div>${effectComparison()}</section>`;
+  }
+  function gamechangerRating() {
+    const yes = percent('gamechanger', 0);
+    const no = percent('gamechanger', 1);
+    const choices = [yes, no].map((share, index) => {
+      const label = index === 0 ? 'Ja' : 'Nein';
+      const id = `doctor-gamechanger-share-${index}`;
+      return `<div class="doctor-gamechanger-option">
+        <button type="button" data-choice="gamechanger" data-value="${index}" aria-pressed="${state.selections.gamechanger === index}" aria-describedby="${id}">${label}</button>
+        <strong id="${id}">${percentText(share)}</strong>
+      </div>`;
+    });
+    const count = communityNote('gamechanger').replace('Noch keine Community-Angaben', 'Noch keine\nCommunity-Angaben');
+    return `<section class="card doctor-gamechanger-card">
+      <div class="chart-heading"><div><h3>Gamechanger</h3></div><span>${count}</span></div>
+      <div class="doctor-gamechanger-chart" role="group" aria-label="Gamechanger: Community und deine Auswahl">
+        <svg viewBox="0 0 160 160" aria-hidden="true">
+          <circle class="doctor-gamechanger-track" cx="80" cy="80" r="60"/>
+          ${yes === null ? '' : `<circle class="doctor-gamechanger-yes" cx="80" cy="80" r="60" pathLength="100" stroke-dasharray="${yes} ${100 - yes}" transform="rotate(-90 80 80)"/>`}
+          <text x="80" y="78">${percentText(yes)}</text>
+          <text class="doctor-gamechanger-caption" x="80" y="98">Ja</text>
+        </svg>
+        ${choices.join('')}
+      </div>
+    </section>`;
   }
   function symptoms() {
     if (!state.data) return '<section class="card"><h3>Symptome</h3>' + dataStatus() + '</section>';
@@ -849,26 +1185,98 @@
     const cardRatings=e=>'<div class="treatment-card-ratings" role="group" aria-label="Therapieerfahrungen">'+[['Verschlechterung','negative_ratio','negative'],['Neutral','neutral_ratio','neutral'],['Verbesserung','improvement_ratio','improvement'],['Heilung','healing_ratio','healing']].map(([label,key,tone])=>'<div class="treatment-card-rating treatment-card-rating-'+tone+'"><strong>'+ratingValue(e,key)+'</strong><span>'+label.replace('Verbesserung','Verbes&shy;serung').replace('Verschlechterung','Verschlech&shy;terung')+'</span></div>').join('')+'</div><small class="treatment-card-rating-total">'+(Number(e.total_votes)>0?Number(e.total_votes)+' Bewertungen':'Noch keine Bewertungen')+'</small>';
     const meta=e=>e.pending&&e.provider_total==null?'':Number(e.provider_total??e.provider_count??0)+' Behandler:innen';
     const card=(key,label,count)=>'<button type="button" class="treatment-category-card" data-treatment-category="'+escape(key)+'"><span>'+escape(label)+'</span><strong>'+count+'</strong><span>Therapien →</span></button>';
-    const filterControls='<div class="treatment-controls"><div class="treatment-search-controls"><label>Therapie suchen<input type="search" id="treatment-query" value="'+escape(state.treatmentQuery)+'" placeholder="Name, Kategorie oder Unterkategorie"></label><details id="treatment-category-filter"><summary>Kategorien'+(state.treatmentFilterCategories===null?' · alle':' · '+state.treatmentFilterCategories.length)+'</summary><div class="treatment-category-options"><button type="button" data-treatment-filter-all="1">Alle</button><button type="button" data-treatment-filter-none="1">Keine</button>'+groups.map(([name])=>'<label><input type="checkbox" data-treatment-filter-category="'+escape(name)+'" '+(state.treatmentFilterCategories===null||state.treatmentFilterCategories.includes(name)?'checked':'')+'> '+escape(categoryLabel(name))+'</label>').join('')+'</div></details><label class="treatment-rated-toggle"><input type="checkbox" id="treatment-only-rated" '+(state.treatmentOnlyRated?'checked':'')+'> Nur mit Bewertung</label><button type="button" id="treatment-reset-filters">Zurücksetzen</button></div><div class="treatment-rating-controls">'+[['positive','Verbesserung mindestens',state.treatmentPositiveMin],['healing','Heilung mindestens',state.treatmentHealingMin],['negative','Negative Erfahrungen höchstens',state.treatmentNegativeMax]].map(([key,label,value])=>'<div><label for="treatment-'+key+'-range">'+label+'</label><div class="treatment-range-row"><input id="treatment-'+key+'-range" data-treatment-rating="'+key+'" type="range" min="0" max="100" value="'+value+'"><input aria-label="'+label+' in Prozent" id="treatment-'+key+'-number" data-treatment-rating="'+key+'" type="number" min="0" max="100" value="'+value+'"><span>%</span></div></div>').join('')+'<label>Sortieren<select id="treatment-sort-select">'+[['name:asc','Name A–Z'],['name:desc','Name Z–A'],['experience:desc','Verbesserung ↓'],['healing:desc','Heilung ↓'],['feedback:desc','Rückmeldungen ↓'],['negative:desc','Negative Erfahrungen ↓'],['votes:desc','Bewertungen ↓'],['providers:desc','Behandler:innen ↓']].map(([key,label])=>'<option value="'+key+'" '+((state.treatmentSort||'providers')+':'+state.treatmentSortDirection===key?'selected':'')+'>'+label+'</option>').join('')+'</select></label></div></div><p class="treatment-result-count" role="status">'+rows.length+' von '+all.length+' Therapien'+(category&&category!=='*'?' in der gewählten Auswahl':'')+'</p>';
+    const filterToggle = livePage ? '<button type="button" id="treatment-filter-toggle" aria-controls="treatment-controls" aria-expanded="'+treatmentFiltersOpen+'">'+
+      '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true" focusable="false">'+
+      '<path d="M3 8h10m6 0h2M3 16h2m6 0h10"/><circle cx="16" cy="8" r="3"/><circle cx="8" cy="16" r="3"/></svg>Filter</button>' : '';
+    const sortOptions = [
+      ['name:asc','Name A–Z'], ['name:desc','Name Z–A'], ['experience:desc','Verbesserung ↓'],
+      ['healing:desc','Heilung ↓'], ['feedback:desc','Rückmeldungen ↓'], ['negative:desc','Negative Erfahrungen ↓'],
+      ['votes:desc','Bewertungen ↓'], ['providers:desc','Behandler:innen ↓']
+    ];
+    const sortKey = state.treatmentSort || 'providers';
+    const selectedSort = sortKey + ':' + state.treatmentSortDirection;
+    const selectedSortLabel = sortOptions.find(([key]) => key === selectedSort)?.[1]
+      ?? (sortOptions.find(([key]) => key.startsWith(sortKey + ':'))?.[1].replace(/ ↓$/, '') ?? 'Kategorie')
+        + (state.treatmentSortDirection === 'asc' ? ' ↑' : ' ↓');
+    const selectedCategories = state.treatmentFilterCategories?.length ?? groups.length;
+    const categorySelection = selectedCategories === groups.length ? 'Alle'
+      : selectedCategories === 0 ? 'Keine' : selectedCategories + ' ausgewählt';
+    const ratingFilters = [
+      ['positive','Verbesserung mindestens',state.treatmentPositiveMin],
+      ['healing','Heilung mindestens',state.treatmentHealingMin],
+      ['negative','Negative Erfahrungen höchstens',state.treatmentNegativeMax]
+    ];
+    const filterControls = `<div class="treatment-controls" id="treatment-controls">
+      <div class="treatment-search-controls">
+        <div>
+          <span class="treatment-filter-label" id="treatment-sort-label">Sortieren nach</span>
+          <details class="treatment-filter-dropdown" name="treatment-filters">
+            <summary id="treatment-sort-trigger" aria-labelledby="treatment-sort-label treatment-sort-value"><span id="treatment-sort-value">${selectedSortLabel}</span></summary>
+            <div class="treatment-filter-options treatment-sort-options">
+              ${sortOptions.map(([key,label])=>`<button type="button" data-treatment-sort-option="${key}" aria-pressed="${selectedSort===key}">${label}</button>`).join('')}
+            </div>
+          </details>
+        </div>
+        <label>Therapie suchen<input type="search" id="treatment-query" value="${escape(state.treatmentQuery)}" placeholder="Name oder Kategorie"></label>
+        <div>
+          <span class="treatment-filter-label" id="treatment-category-label">Kategorien</span>
+          <details class="treatment-filter-dropdown" id="treatment-category-filter" name="treatment-filters">
+            <summary aria-labelledby="treatment-category-label treatment-category-value"><span id="treatment-category-value">${categorySelection}</span></summary>
+            <div class="treatment-filter-options treatment-category-options">
+              <button type="button" id="treatment-category-all" data-treatment-filter-all="1">Alle</button>
+              <button type="button" id="treatment-category-none" data-treatment-filter-none="1">Keine</button>
+              ${groups.map(([name],index)=>`<label><input type="checkbox" id="treatment-category-${index}" data-treatment-filter-category="${escape(name)}"${state.treatmentFilterCategories===null||state.treatmentFilterCategories.includes(name)?' checked':''}> ${escape(categoryLabel(name))}</label>`).join('')}
+            </div>
+          </details>
+        </div>
+        <label class="treatment-rated-toggle"><input type="checkbox" id="treatment-only-rated"${state.treatmentOnlyRated?' checked':''}> <span>Nur Therapien mit Bewertung</span></label>
+      </div>
+      <div class="treatment-rating-controls">
+        ${ratingFilters.map(([key,label,value])=>`<div>
+          <label for="treatment-${key}-range">${label}</label>
+          <div class="treatment-range-row">
+            <input id="treatment-${key}-range" data-treatment-rating="${key}" type="range" min="0" max="100" value="${value}">
+            <input aria-label="${label} in Prozent" id="treatment-${key}-number" data-treatment-rating="${key}" type="number" min="0" max="100" value="${value}"><span>%</span>
+          </div>
+        </div>`).join('')}
+        <button type="button" id="treatment-reset-filters">Zurücksetzen</button>
+      </div>
+      <div class="treatment-filter-footer"></div>
+    </div>`;
+    const resultCount='<p class="treatment-result-count" role="status"'+(rows.length===all.length&&!category?' data-full-count':'')+'>'+rows.length+' von '+all.length+' Therapien'+(category&&category!=='*'?' in der gewählten Auswahl':'')+'</p>';
     const categories = groups.filter(([name]) => name.trim() && !['Ohne Kategorie', 'Kategorie unbekannt'].includes(name));
     const defaultView = all.length < 6 ? 'cards' : all.length > 12 && categories.length ? 'categories' : 'list';
     const preferredView = state.treatmentView ?? defaultView;
     const treatmentView = preferredView === 'categories' && !categories.length ? 'list' : preferredView;
+    const viewSwitch = '<div class="treatment-view-switch" role="group" aria-label="Therapieansicht">'+[['categories','Kategorien'],['list',isAdmin?'Tabelle':'Liste'],['cards','Kacheln']].filter(([key])=>key!=='categories'||categories.length).map(([key,label])=>'<button type="button" data-treatment-view="'+key+'" aria-pressed="'+(treatmentView===key)+'">'+label+'</button>').join('')+'</div>';
+    const filterLayout = livePage ? '<div class="treatment-filter-layout">'+viewSwitch+filterToggle+filterControls+resultCount+'</div>' : viewSwitch+filterControls+resultCount;
     const recommendationLabel = isAdmin ? 'Therapien aus der Community-Empfehlung' : 'Top-Therapien';
+    const separateTable = livePage && (treatmentView === 'list' || (treatmentView === 'categories' && !!category));
+    let drilldown = '';
     let body='';
     if(treatmentView==='categories'&&!category){
       body='<div class="treatment-categories">'+groups.map(([name])=>[name,rows.filter(e=>e.category===name)]).filter(([,entries])=>entries.length).map(([name,entries])=>card(name,categoryLabel(name),entries.length)).join('')+'</div>';
     }else{
-      const label=category==='@editorial'?(isAdmin?'Community-Empfehlung für Therapien':recommendationLabel):category&&category!=='*'?categoryLabel(category):'Alle Therapien';
-      body='<div class="treatment-drilldown"><strong>'+escape(label)+' · '+(category==='@editorial'?editorialData.matched_count+' '+recommendationLabel+', '+rows.length+' Einträge':rows.length+' Therapien')+'</strong>'+(categories.length?'<button type="button" id="treatment-back">Alle Kategorien</button>':category?'<button type="button" id="treatment-back">Alle Therapien</button>':'')+'</div>';
+      if (!livePage || (category && category !== '*')) {
+        const label=category==='@editorial'?(isAdmin?'Community-Empfehlung für Therapien':recommendationLabel):category&&category!=='*'?categoryLabel(category):'Alle Therapien';
+        drilldown='<div class="treatment-drilldown"><strong>'+escape(label)+' · '+(category==='@editorial'?editorialData.matched_count+' '+recommendationLabel+', '+rows.length+' Einträge':rows.length+' Therapien')+'</strong>'+(categories.length?'<button type="button" id="treatment-back">Alle Kategorien</button>':category?'<button type="button" id="treatment-back">Alle Therapien</button>':'')+'</div>';
+      }
+      if (!separateTable) body = drilldown;
       if(!rows.length)body+='<p>Noch keine passenden Therapien zugeordnet.</p>';
       else if(treatmentView==='cards')body+='<div class="treatment-categories treatment-rating-cards">'+rows.map(e=>'<article class="treatment-result-card"><h4>'+link(e)+'</h4><p>'+escape(categoryLabel(e.category))+'</p><small>'+meta(e)+'</small>'+cardRatings(e)+'</article>').join('')+'</div>';
       else {
         const header=(label,key)=>'<th '+(key==='feedback'?'data-catalog-report-heading ':'')+'scope="col" aria-sort="'+(state.treatmentSort===key?(state.treatmentSortDirection==='asc'?'ascending':'descending'):'none')+'"><button type="button" class="doctor-detail-treatment-table-sort" data-treatment-sort="'+key+'">'+label+'</button></th>';
-        const experience=e=>'<div class="doctor-detail-treatment-experience-row">'+[['Verschlechterung','negative_ratio',0],['Neutral','neutral_ratio',1],['Verbesserung','improvement_ratio',2],['Heilung','healing_ratio',3]].map(([label,key,color])=>{const value=Number(e.total_votes)>0&&e[key]!=null?Number(e[key])+'%':'–';return '<span class="treatment-experience-value experience-'+color+'" title="'+label+': '+(value==='–'?'noch nicht erfasst':value)+'" aria-label="'+label+': '+(value==='–'?'noch nicht erfasst':value)+'">'+value+'</span>';}).join('')+'</div>';
-
-        const providers=e=>'<span class="doctor-detail-treatment-provider-badge">'+(Number(e.provider_total??e.provider_count)||'—')+'</span>';
-        body+='<p class="treatment-rating-note">Behandler:innen gesamt zählt den gesamten Katalog. Ein Strich bedeutet, dass für diese Kategorie noch keine Bewertung vorliegt.</p><div class="treatment-experience-legend"><span><i class="effect-0"></i>Verschlechterung</span><span><i class="effect-1"></i>Neutral</span><span><i class="effect-2"></i>Verbesserung</span><span><i class="effect-3"></i>Heilung</span></div><div class="doctor-detail-treatment-table-wrap"><table class="doctor-detail-treatment-table doctor-detail-treatment-table-detailed"><caption class="sr-only">Therapien mit Erfahrungen, Bewertungen und Behandler:innen</caption><thead><tr><th scope="col" aria-label="Rang">#</th>'+header('Therapie','name')+header('Kategorie','category')+header('<span class="table-heading-label">Negative<br>Erfahrungen</span>','negative')+header('Verbesserung','experience')+header('Heilung','healing')+header('<span class="table-heading-label">Bewertungen<small>Anzahl</small></span>','votes')+header('<span class="table-heading-label">Behandler:innen<br>gesamt</span>','providers')+header('Rück&shy;meldungen','feedback')+'</tr></thead><tbody>'+rows.map((e,i)=>'<tr><td><span class="doctor-detail-treatment-rank-badge">#'+(i+1)+'</span></td><td>'+link(e)+'</td><td><span class="doctor-detail-treatment-category-inline">'+escape(categoryLabel(e.category)).replaceAll('Nahrungsergänzungsmittel','Nahrungs&shy;ergänzungs&shy;mittel')+'</span></td><td><span class="catalog-rating-number catalog-rating-negative">'+ratingValue(e,'negative_ratio')+'</span></td><td><span class="catalog-rating-number">'+ratingValue(e,'improvement_ratio')+'</span></td><td><span class="catalog-rating-number">'+ratingValue(e,'healing_ratio')+'</span></td><td><span class="doctor-detail-treatment-vote-total">'+Number(e.total_votes||0)+'</span></td><td>'+providers(e)+'</td></tr>').join('')+'</tbody></table><table class="doctor-detail-treatment-compact-table"><caption class="sr-only">Kompakte Therapieliste</caption><thead><tr><th scope="col">#</th>'+header('Therapie','name')+header('<span class="table-heading-label">Negative<br>Erfahrungen</span>','negative')+header('Verbesserung','experience')+header('Heilung','healing')+header('Behandler:innen','providers')+header('Rück&shy;meldungen','feedback')+'</tr></thead><tbody>'+rows.map((e,i)=>'<tr><td>'+(i+1)+'</td><td>'+link(e)+'</td><td><span class="catalog-rating-negative">'+ratingValue(e,'negative_ratio')+'</span></td><td>'+ratingValue(e,'improvement_ratio')+'</td><td>'+ratingValue(e,'healing_ratio')+'</td><td>'+providers(e)+'</td></tr>').join('')+'</tbody></table></div>';
+        if (separateTable) {
+          const tableRows = rows.map((entry, index) =>
+            '<tr><td>'+(index + 1)+'</td><td>'+link(entry)+'</td><td class="catalog-report-column" data-catalog-report-cell></td></tr>'
+          ).join('');
+          body = '<table class="doctor-treatment-list" aria-label="Therapien"><thead><tr>'+
+            '<th scope="col" aria-label="Nummer">#</th>'+header('Therapie','name')+
+            header('Rückmeldung','feedback')+'</tr></thead><tbody>'+tableRows+'</tbody></table>';
+        } else {
+          const providers=e=>'<span class="doctor-detail-treatment-provider-badge">'+(Number(e.provider_total??e.provider_count)||'—')+'</span>';
+          body+='<p class="treatment-rating-note">Behandler:innen gesamt zählt den gesamten Katalog. Ein Strich bedeutet, dass für diese Kategorie noch keine Bewertung vorliegt.</p><div class="treatment-experience-legend"><span><i class="effect-0"></i>Verschlechterung</span><span><i class="effect-1"></i>Neutral</span><span><i class="effect-2"></i>Verbesserung</span><span><i class="effect-3"></i>Heilung</span></div><div class="doctor-detail-treatment-table-wrap"><table class="doctor-detail-treatment-table doctor-detail-treatment-table-detailed"><caption class="sr-only">Therapien mit Erfahrungen, Bewertungen und Behandler:innen</caption><thead><tr><th scope="col" aria-label="Rang">#</th>'+header('Therapie','name')+header('Kategorie','category')+header('<span class="table-heading-label">Negative<br>Erfahrungen</span>','negative')+header('Verbesserung','experience')+header('Heilung','healing')+header('<span class="table-heading-label">Bewertungen<small>Anzahl</small></span>','votes')+header('<span class="table-heading-label">Behandler:innen<br>gesamt</span>','providers')+header('Rück&shy;meldungen','feedback')+'</tr></thead><tbody>'+rows.map((e,i)=>'<tr><td><span class="doctor-detail-treatment-rank-badge">#'+(i+1)+'</span></td><td>'+link(e)+'</td><td><span class="doctor-detail-treatment-category-inline">'+escape(categoryLabel(e.category)).replaceAll('Nahrungsergänzungsmittel','Nahrungs&shy;ergänzungs&shy;mittel')+'</span></td><td><span class="catalog-rating-number catalog-rating-negative">'+ratingValue(e,'negative_ratio')+'</span></td><td><span class="catalog-rating-number">'+ratingValue(e,'improvement_ratio')+'</span></td><td><span class="catalog-rating-number">'+ratingValue(e,'healing_ratio')+'</span></td><td><span class="doctor-detail-treatment-vote-total">'+Number(e.total_votes||0)+'</span></td><td>'+providers(e)+'</td></tr>').join('')+'</tbody></table><table class="doctor-detail-treatment-compact-table"><caption class="sr-only">Kompakte Therapieliste</caption><thead><tr><th scope="col">#</th>'+header('Therapie','name')+header('<span class="table-heading-label">Negative<br>Erfahrungen</span>','negative')+header('Verbesserung','experience')+header('Heilung','healing')+header('Behandler:innen','providers')+header('Rück&shy;meldungen','feedback')+'</tr></thead><tbody>'+rows.map((e,i)=>'<tr><td>'+(i+1)+'</td><td>'+link(e)+'</td><td><span class="catalog-rating-negative">'+ratingValue(e,'negative_ratio')+'</span></td><td>'+ratingValue(e,'improvement_ratio')+'</td><td>'+ratingValue(e,'healing_ratio')+'</td><td>'+providers(e)+'</td></tr>').join('')+'</tbody></table></div>';
+        }
       }
     }
     const diagnostics=all.filter(e=>e.category==='Diagnostik').length;
@@ -880,7 +1288,13 @@
     const recommendationHeading = 'Abdeckung der Community-Empfehlung für Therapien';
     const summary=isAdmin?'<div class="treatment-profile-summary"><div><span>Umfang im Vergleich</span><strong class="'+(all.length>5&&catalog?.top_percent!=null?'score-percentile score-percentile-level-'+(catalog.top_percent<=20?4:catalog.top_percent<=40?3:catalog.top_percent<=60?2:catalog.top_percent<=80?1:0):'')+'">'+percentile+'</strong><dl class="profile-average"><div><dt>Diese Praxis</dt><dd>'+all.length+' Einträge</dd></div><div><dt>Vergleichsgruppe</dt><dd>'+(catalog?catalog.doctor_count:'–')+' Behandler:innen</dd></div></dl><small>'+(all.length<=5?'Bis einschließlich fünf Einträge: keine Prozent-Einstufung.':catalog?.top_percent!=null?catalog.at_least_count+' von '+catalog.doctor_count+' Profilen haben mindestens '+all.length+' Einträge.':'')+' Verglichen werden alle Katalogprofile mit mehr als fünf Einträgen. </small></div><div><span>Häufigste Kategorien</span><strong>'+categories.length+' Kategorien</strong><ul class="profile-summary-list">'+categories.slice(0,3).map(([name,entries])=>'<li><button type="button" data-treatment-category="'+escape(name)+'">'+escape(categoryLabel(name))+' <b>'+entries.length+'</b></button></li>').join('')+'</ul>'+(categories.length?'<button type="button" class="profile-summary-more" data-treatment-view="categories">Alle Kategorien anzeigen →</button>':'')+'</div><div><div class="top-therapy-heading"><span>'+recommendationHeading+'</span><span class="top-therapy-help adaptation-heading-help"><button type="button" class="heading-help-trigger" aria-label="Was zeigt die Abdeckung der Community-Empfehlung?" aria-describedby="top-therapy-info"><span aria-hidden="true">ⓘ</span></button><span id="top-therapy-info" class="heading-help-info" role="tooltip">Die Abdeckung zeigt, wie viele Therapien aus der Community-Empfehlung dieser Praxis zugeordnet sind. Die Auswahl beruht auf häufigen Nennungen in der Community und in unserer Online-Recherche.</span></span></div><strong>'+(editorialData?editorialData.matched_count+' von '+editorialData.total+' '+recommendationLabel:'Noch nicht abgeglichen')+'</strong><ul class="profile-summary-list editorial-preview">'+preview+'</ul>'+(editorialData?'<button type="button" class="profile-summary-more" data-treatment-category="@editorial">Alle '+editorialData.matched_count+' '+recommendationLabel+' anzeigen →</button>':'')+'</div></div>':'';
     const editorialNotes=editorialData?.partial?.length?'<details class="treatment-match-notes"><summary>'+editorialData.partial.length+' nur teilweise passende Zuordnungen</summary><p>Diese zählen nicht als bestätigter Treffer der redaktionellen Auswahl:</p><ul>'+editorialData.partial.map(e=>'<li>'+escape(e.label)+'</li>').join('')+'</ul><p>Zum Beispiel belegt allgemeine Physiotherapie keine PEM-Anpassung; einzelne Komponenten belegen keine vollständige Kombination.</p></details>':'';
-    return '<section class="card" id="treatment-section"><h3 tabindex="-1">Therapien <span class="total-count">'+all.length+'</span></h3><p>Das recherchierte Therapieprofil von '+escape(state.data.item.dr_display_name)+'.</p>'+(isAdmin?summary+'<p class="treatment-specializations"><strong>Erfasste Spezialisierungen:</strong> '+(escape(specializations)||'<span class="overview-missing">Noch keine Angabe</span>')+'</p><p class="field-note">Der Vergleich beschreibt dokumentierte Einträge, nicht Qualität oder Wirksamkeit. Die Vergleichsgruppe wächst mit weiteren Katalogprofilen mit mehr als fünf Einträgen. Die Community-Empfehlung für Therapien dient zur Orientierung.</p>':'')+editorialNotes+'<div class="treatment-view-switch" role="group" aria-label="Therapieansicht">'+[['categories','Kategorien'],['list',isAdmin?'Tabelle':'Liste'],['cards','Kacheln']].filter(([key])=>key!=='categories'||categories.length).map(([key,label])=>'<button type="button" data-treatment-view="'+key+'" aria-pressed="'+(treatmentView===key)+'">'+label+'</button>').join('')+'</div>'+filterControls+'<div id="treatment-results" tabindex="-1" aria-label="Therapien und Kategorien">'+body+'</div></section>';
+    const controls = '<h3 tabindex="-1">Therapien <span class="total-count">'+all.length+'</span></h3><p>Das recherchierte Therapieprofil von '+escape(state.data.item.dr_display_name)+'.</p>'+(isAdmin?summary+'<p class="treatment-specializations"><strong>Erfasste Spezialisierungen:</strong> '+(escape(specializations)||'<span class="overview-missing">Noch keine Angabe</span>')+'</p><p class="field-note">Der Vergleich beschreibt dokumentierte Einträge, nicht Qualität oder Wirksamkeit. Die Vergleichsgruppe wächst mit weiteren Katalogprofilen mit mehr als fünf Einträgen. Die Community-Empfehlung für Therapien dient zur Orientierung.</p>':'')+editorialNotes+filterLayout;
+    const results = '<div id="treatment-results" tabindex="-1" aria-label="Therapien und Kategorien"';
+    if (separateTable) {
+      return '<div class="treatment-list-layout"><section class="card" id="treatment-section">'+
+        controls+drilldown+'</section>'+results+' class="card treatment-list-card">'+body+'</div></div>';
+    }
+    return '<section class="card" id="treatment-section">'+controls+results+'>'+body+'</div></section>';
 
   }
   function appointmentAnswerCount() {
@@ -900,7 +1314,7 @@
     content.querySelectorAll('.appointment-variant').forEach(card=>{const note=document.createElement('p');note.className='community-label';note.textContent=appointmentCountNote();note.title='Summe über sechs Terminfragen; eine Person kann mehrere Angaben machen.';card.append(note);});
     content.querySelectorAll('.card').forEach(card=>{
       if (livePage && state.community) {
-        const key = card.querySelector('[data-choice]')?.dataset.choice;
+        const key = card.querySelector('[data-answer-scale]')?.dataset.answerScale ?? card.querySelector('[data-choice]')?.dataset.choice;
         if (card.matches('.appointment-variant')) card.dataset.guideAnswerCount = appointmentAnswerCount();
         else if (key) card.dataset.guideAnswerCount = Number(question(key).total) || 0;
       }
@@ -1049,11 +1463,11 @@
       const earned=available.reduce((sum,row)=>sum+row.value*row.weight,0);
       return '<section class="dashboard-score-group"><h2 class="dashboard-group-heading"><span class="dashboard-group-number">'+sectionNumber+'</span><span>'+title+'</span><small>'+(available.length?number(earned)+' von '+maximum+' Punkten':'Noch nicht auswertbar · maximal '+maximum+' Punkte')+(available.length&&available.length<rows.length?' · Angaben unvollständig':'')+'</small></h2><div class="dashboard-grid'+(sectionNumber===4?' doctor-experience-grid':sectionNumber===2?' doctor-burden-grid':'')+'">'+body+'</div></section>';
     };
-    return dashboardScore()+group(2,'Welche Belastungshürden gibt es bei einem Termin?',30,card('Long-Covid-gerechter Termin','adaptation',scales.adaptation,'termin')+appointments+travel)+group(3,'Wie zugänglich ist die behandelnde Person?',30,card('Behandlungskosten',costKey,scales.costs.map(label=>window.LCNCost?.amount(label,costSystem().code==='CH'?'CHF':'EUR')||label),'zugang',costChoices)+card('Wartezeit auf den Ersttermin','wait',scales.wait,'zugang')+card('Wartezeit auf Folgetermine','wait-followup',scales.wait,'zugang'))+group(4,'Welche Erfahrungen gibt es?',40,card('Genesungsfortschritt','effect',scales.effect,'wirkung')+treatments);
+    return dashboardScore()+group(2,'Welche Belastungshürden gibt es bei einem Termin?',30,card('Long-Covid-gerechter Termin','adaptation',scales.adaptation,'termin')+appointments+travel)+group(3,'Wie zugänglich ist die behandelnde Person?',30,card('Behandlungskosten',costKey,scales.costs.map(label=>window.LCNCost?.amount(label,costSystem().code==='CH'?'CHF':'EUR')||label),'zugang',costChoices)+card('Wartezeit auf den Ersttermin','wait',scales.wait,'zugang')+card('Wartezeit auf Folgetermine','wait-followup',scales['wait-followup'],'zugang'))+group(4,'Welche Erfahrungen gibt es?',40,card('Genesungsfortschritt','effect',scales.effect,'wirkung')+treatments);
 
   }
   const views = {
-    ueberblick: overview, wirkung: communityRating, termin: appointment, zugang: access,
+    ueberblick: overview, wirkung: () => livePage ? `<div class="doctor-community-ratings">${communityRating()}${gamechangerRating()}</div>` : communityRating(), termin: appointment, zugang: access,
     therapien: treatmentSection, anreise: locationCard, symptome: symptoms
   };
   function alignDashboardStatus(){
@@ -1085,7 +1499,7 @@
   function updateOwnAnswerProgress() {
     const answerKeys = Object.keys(state.selections);
     const ownAnswers = {
-      wirkung: answerKeys.includes('effect'),
+      wirkung: answerKeys.includes('effect') || answerKeys.includes('gamechanger'),
       termin: answerKeys.some(key => key === 'adaptation' || key.startsWith('appointment-')),
       zugang: answerKeys.some(key => key === 'wait' || key === 'wait-followup' || key.startsWith('costs-'))
     };
@@ -1107,6 +1521,7 @@
       content.innerHTML = '<section class="card" role="status"><h2>Praxis konnte nicht geladen werden</h2><p>Der Eintrag ist nicht in der aktuellen Auswahl enthalten oder die Daten sind gerade nicht erreichbar.</p><button type="button" id="retry-data">Erneut versuchen</button> <a href="behandler_suche.html">Zur Behandler:innen-Suche</a></section>';
       return;
     }
+    if (state.view === 'zugang' || state.view === 'dashboard') window.LCNCost?.loadRates?.();
     const activeLink = viewLinks.find(link => link.dataset.view === state.view);
     const panel = document.createElement('section');
     panel.className = 'nd-panel';
@@ -1116,9 +1531,9 @@
     panel.innerHTML = views[state.view]();
     const currentPanel = content.firstElementChild;
     const welcome = livePage && state.data && state.view === 'ueberblick' && currentPanel?.matches('#ueberblick[data-profile-loaded]')
-      ? currentPanel.querySelector(':scope > [data-doctor-welcome]:has(.therapy-guide-personal)') : null;
+      ? currentPanel.querySelector(':scope > [data-doctor-welcome]:has(.therapy-guide-personal, .therapy-guide-collapsed)') : null;
     if (welcome) {
-      // Keep the wheel connected when background data refreshes the profile.
+      // Keep the guide connected when background data refreshes the profile.
       const children = [...panel.childNodes];
       const slot = children.indexOf(panel.querySelector('[data-doctor-welcome]'));
       for (const node of [...currentPanel.childNodes]) {
@@ -1135,14 +1550,54 @@
       syncOverviewLayout();
     }
     content.querySelectorAll('.cost-contexts,.dashboard-insurance').forEach(node=>{
-      const control=document.createElement('div');control.className='cost-preferences';control.innerHTML=(window.LCNCost?.countryControl()||'')+(window.LCNCost?.currencyControl()||'')+'<small>'+(window.LCNCost?.rateNote(costSystem().code==='CH'?'CHF':'EUR')||'')+'</small>';node.closest('.card').append(control);
-    });
-    content.querySelectorAll('.cost-contexts,.dashboard-insurance').forEach(node=>{
-      const card=node.closest('.card'),base=costSystem().code==='CH'?'CHF':'EUR';
-      card.querySelectorAll('[data-choice^="costs-"]').forEach((button,i)=>{const text=window.LCNCost?.converted(scales.costs[i],base);if(text){const conversion=document.createElement('small');conversion.className='cost-converted';conversion.textContent=text;button.append(conversion);}});
+      const card = node.closest('.card');
+      const control = document.createElement('div');
+      control.className = 'cost-preferences';
+      control.innerHTML = (window.LCNCost?.countryControl() || '') + (window.LCNCost?.currencyControl() || '') + '<small>' + (window.LCNCost?.rateNote(costSystem().code === 'CH' ? 'CHF' : 'EUR') || '') + '</small>';
+      const compactCard = card.classList.contains('access-cost-compact');
+      const tabletCard = isTabletDetail() && node.classList.contains('cost-contexts');
+      if (compactCard) control.prepend(node);
+      if (compactCard || tabletCard) {
+        const country = control.querySelector('.cost-country-picker');
+        if (country) {
+          country.querySelector('.cost-setting-label').textContent = 'Land:';
+          country.querySelector('select').removeAttribute('aria-label');
+        }
+        const currencyLabel = control.querySelector('.cost-currency-picker .cost-setting-label');
+        if (currencyLabel) currencyLabel.textContent = 'Währung:';
+      }
+      if (tabletCard) {
+        control.dataset.tabletCostPreferences = '';
+        control.querySelectorAll('.cost-country-flag, .cost-currency-symbol').forEach(icon => icon.remove());
+        const country = control.querySelector('[data-cost-country]');
+        if (country && CSS.supports('appearance', 'base-select')) {
+          country.classList.add('tablet-country-select');
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.append(document.createElement('selectedcontent'));
+          country.prepend(button);
+          for (const option of country.options) {
+            const label = document.createElement('span');
+            label.textContent = option.textContent;
+            option.innerHTML = window.LCNCost.flag(option.value);
+            option.append(label);
+          }
+        } else if (country) {
+          const flags = {DE: '🇩🇪', AT: '🇦🇹', CH: '🇨🇭'};
+          for (const option of country.options) {
+            if (flags[option.value]) option.textContent = flags[option.value] + ' ' + option.textContent;
+          }
+        }
+        control.querySelectorAll('[data-cost-currency] option').forEach(option => {
+          option.textContent = option.textContent.slice(option.textContent.indexOf(' ') + 1);
+        });
+      }
+      card.append(control);
     });
     alignCommunityCounters();
+    if (state.view === 'termin' && mobileViewport.matches) syncAdaptationCriteria();
     decorateBoxHeadings();
+    syncTreatmentFilterLayout();
     // Separate chart content from the disclosure so grid rows can align their tops.
     content.querySelectorAll('.dashboard-grid>.dashboard-card').forEach(card=>{
       const help=card.querySelector(':scope>.doctor-calculation-help');
@@ -1177,13 +1632,67 @@
     if (focus) { content.focus({preventScroll: true}); window.scrollTo({top: 0, behavior: 'instant'}); }
     window.dispatchEvent(new CustomEvent('lcn-doctor-rendered', {detail:{data:state.data,id:doctorId,submission:isSubmission}}));
   }
-  window.addEventListener('lcn-online-ready',()=>{if(state.data)renderAfterSelection();});
-  window.addEventListener('lcn-exchange-rates',()=>{if(state.data)renderAfterSelection();});
-  async function changeDoctorCostPreferences(patch){if(state.saving||communityLoading)return;const previous=window.LCNCost.get(),insurance=state.insurance,before=costContext();window.LCNCost.set(patch);state.insurance=window.LCNCost.get().insurance.toLowerCase();const next=costContext();if(before!==next&&Object.keys(state.selections).some(k=>k.startsWith('costs-'))){if(!await saveAnswer({action:'move_cost_context',question:'costs-'+next})){window.LCNCost.set(previous);state.insurance=insurance;}}render();}
-  content.addEventListener('change',event=>{const target=event.target;if(target.matches('[data-doctor-radius-enabled]')){locationRadiusEnabled=target.checked;render();return;}if(target.matches('[data-doctor-radius]')){if(target.validity.valid){locationRadius=Number(target.value);render();}return;}if(state.saving)return;if(event.target.matches('[data-cost-country]'))changeDoctorCostPreferences({country:event.target.value});else if(event.target.matches('[data-cost-custom-country]'))changeDoctorCostPreferences({customCountry:event.target.value});else if(event.target.matches('[data-cost-currency]'))changeDoctorCostPreferences({currency:event.target.value});});
+  window.addEventListener('lcn-exchange-rates', () => {
+    if (state.data && ['zugang', 'dashboard'].includes(state.view)) renderAfterSelection();
+  });
+  function syncAccessLayout() {
+    if (state.view !== 'zugang') return;
+    const compact = Boolean(content.querySelector('.access-cost-compact'));
+    const tablet = Boolean(content.querySelector('[data-tablet-cost-preferences]'));
+    if (compact !== usesCompactAccess() || tablet !== isTabletDetail()) render();
+  }
+  function syncTabletViewport() {
+    syncDetailViewportClasses();
+    syncAccessLayout();
+    syncTreatmentFilterLayout();
+  }
+  tabletViewport.addEventListener('change', syncTabletViewport);
+  touchViewport.addEventListener('change', syncTabletViewport);
+  window.addEventListener('resize', syncTabletViewport);
+  narrowAccess.addEventListener('change', syncAccessLayout);
+  wideTabletViewport.addEventListener('change', syncAccessLayout);
+  async function changeDoctorCostPreferences(patch) {
+    if (state.saving || communityLoading) return;
+    const previous = window.LCNCost.get();
+    const before = costContext();
+    window.LCNCost.set(patch);
+    state.insurance = window.LCNCost.get().insurance.toLowerCase();
+    const next = costContext();
+    if (before !== next) {
+      const key = 'costs-' + next;
+      scalePreviews.delete(key);
+      if (Object.keys(state.selections).some(key => key.startsWith('costs-')) &&
+          !await saveAnswer({action: 'move_cost_context', question: key})) {
+        window.LCNCost.set(previous);
+        state.insurance = previous.insurance.toLowerCase();
+      }
+    }
+    render();
+  }
+  content.addEventListener('change', async event => {
+    const target = event.target;
+    if (target.matches('.access-scale input[type="range"]')) {
+      await commitAccessScale(target);
+    } else if (target.matches('[data-cost-insurance]')) {
+      if (state.saving || communityLoading) {
+        target.value = state.insurance;
+        return;
+      }
+      const hadFocus = document.activeElement === target;
+      await changeDoctorCostPreferences({insurance: target.value.toUpperCase()});
+      if (hadFocus && document.activeElement === document.body) {
+        content.querySelector('[data-cost-insurance]')?.focus({preventScroll: true});
+      }
+    } else if (!state.saving) {
+      if (target.matches('[data-cost-country]')) changeDoctorCostPreferences({country: target.value});
+      else if (target.matches('[data-cost-custom-country]')) changeDoctorCostPreferences({customCountry: target.value});
+      else if (target.matches('[data-cost-currency]')) changeDoctorCostPreferences({currency: target.value});
+    }
+  });
   function navigate(focus) {
     const view = location.hash.slice(1);
     state.view = Object.hasOwn(views, view) ? view : 'ueberblick';
+    loadComparisonsIfNeeded();
     render(focus);
     const link = viewLinks.find(item => item.dataset.view === state.view);
     const list = link.parentElement;
@@ -1216,12 +1725,31 @@
     results.focus({preventScroll:true});
     results.scrollIntoView({block:'start',behavior:'instant'});
   }
+  function syncTreatmentFilterLayout() {
+    const footer = content.querySelector('.treatment-filter-footer');
+    if (!footer) return;
+    const useFooter = document.body.classList.contains('doctor-mini-tablet');
+    if (useFooter === footer.hasChildNodes()) return;
+
+    const filters = footer.parentElement;
+    const rated = filters.querySelector('.treatment-rated-toggle');
+    const reset = filters.querySelector('#treatment-reset-filters');
+    const focused = document.activeElement;
+    if (useFooter) {
+      footer.append(rated, reset);
+    } else {
+      filters.querySelector('.treatment-search-controls').append(rated);
+      filters.querySelector('.treatment-rating-controls').append(reset);
+    }
+    if (focused === rated.querySelector('input') || focused === reset) focused.focus({preventScroll:true});
+  }
   function refreshTreatmentControls(focusId) {
-    const section=document.getElementById('treatment-section');
+    const navigation=document.getElementById('treatment-section');
+    const section=navigation?.closest('.treatment-list-layout') || navigation;
     const open=document.getElementById('treatment-category-filter')?.open;
     const old=document.activeElement;
     const caret=old?.id==='treatment-query'?old.selectionStart:null;
-    if(section){section.outerHTML=treatmentSection();decorateBoxHeadings();}
+    if(section){section.outerHTML=treatmentSection();decorateBoxHeadings();syncTreatmentFilterLayout();}
     const details=document.getElementById('treatment-category-filter');if(details)details.open=!!open;
     const target=focusId?document.getElementById(focusId):null;
     target?.focus({preventScroll:true});
@@ -1258,12 +1786,12 @@
     if(event.target.matches('.heading-help-trigger'))event.target.closest('.adaptation-heading-help').classList.remove('help-dismissed');
   });
   document.addEventListener('click',event=>{
-    const filter=document.getElementById('treatment-category-filter');
-    if(filter?.open&&!filter.contains(event.target))filter.open=false;
+    const filter=document.querySelector('.treatment-filter-dropdown[open]');
+    if(filter&&!filter.contains(event.target))filter.open=false;
   });
   document.addEventListener('keydown',event=>{
-    const filter=document.getElementById('treatment-category-filter');
-    if(event.key==='Escape'&&filter?.open){filter.open=false;filter.querySelector('summary').focus({preventScroll:true});}
+    const filter=document.querySelector('.treatment-filter-dropdown[open]');
+    if(event.key==='Escape'&&filter){filter.open=false;filter.querySelector('summary').focus({preventScroll:true});}
   });
   document.addEventListener('input',event=>{
     if(event.target.id==='treatment-query'){state.treatmentQuery=event.target.value;refreshTreatmentControls('treatment-query');}
@@ -1276,10 +1804,10 @@
     const el=event.target;
     if(el.hasAttribute('data-treatment-filter-category')){
       state.treatmentFilterCategories=[...document.querySelectorAll('[data-treatment-filter-category]:checked')].map(input=>input.dataset.treatmentFilterCategory);
-      refreshTreatmentControls();
+      refreshTreatmentControls(el.id);
     }else if(el.id==='treatment-only-rated'){state.treatmentOnlyRated=el.checked;refreshTreatmentControls(el.id);
     }else if(el.dataset.treatmentRating){state[({positive:'treatmentPositiveMin',healing:'treatmentHealingMin',negative:'treatmentNegativeMax'})[el.dataset.treatmentRating]]=Math.max(0,Math.min(100,Number(el.value)||0));refreshTreatmentControls(el.id);
-    }else if(el.id==='treatment-sort-select'){[state.treatmentSort,state.treatmentSortDirection]=el.value.split(':');refreshTreatmentControls(el.id);}
+    }
   });
   document.addEventListener('click', event => {
     if (!validId) return;
@@ -1295,7 +1823,10 @@
     }
     const button = event.target.closest('button');
     if (!button) return;
-    if (button.hasAttribute('data-add-doctor-social')) {
+    if (button.id === 'treatment-filter-toggle') {
+      treatmentFiltersOpen = !treatmentFiltersOpen;
+      button.setAttribute('aria-expanded', String(treatmentFiltersOpen));
+    } else if (button.hasAttribute('data-add-doctor-social')) {
       editSocialProfiles(button);
     } else if (button.dataset.editAppointment) {
       if(state.saving)return;
@@ -1307,6 +1838,7 @@
       content.querySelector('[data-edit-appointment="'+key+'"]')?.focus({preventScroll:true});
     } else if (button.dataset.choice) {
       const key = button.dataset.choice, value = Number(button.dataset.value);
+      if (button.closest('.interactive-dot-scale')) scalePreviews.delete(key);
       saveAnswer(state.selections[key] === value ? {action:'clear',question:key} : {question:key,value:value+1}, button.matches('.count-choice'));
     } else if (button.dataset.insurance) {
       changeDoctorCostPreferences({insurance:button.dataset.insurance.toUpperCase()});
@@ -1315,7 +1847,10 @@
       refreshTreatmentControls('treatment-reset-filters');
     } else if(button.hasAttribute('data-treatment-filter-all')||button.hasAttribute('data-treatment-filter-none')) {
       state.treatmentFilterCategories=button.hasAttribute('data-treatment-filter-all')?null:[];
-      refreshTreatmentControls();
+      refreshTreatmentControls(button.id);
+    } else if (button.hasAttribute('data-treatment-sort-option')) {
+      [state.treatmentSort,state.treatmentSortDirection]=button.dataset.treatmentSortOption.split(':');
+      refreshTreatmentControls('treatment-sort-trigger');
     } else if (button.hasAttribute('data-treatment-sort')) {
       const key=button.dataset.treatmentSort;
       state.treatmentSortDirection=state.treatmentSort===key?(state.treatmentSortDirection==='asc'?'desc':'asc'):(['name','category'].includes(key)?'asc':'desc');
@@ -1389,10 +1924,9 @@
       isAdmin = true;
       views.dashboard = dashboard;
       dashboardLink.hidden = false;
-      navigate(false);
+      if (state.view !== 'anreise' || location.hash !== '#anreise') navigate(false);
     })
     .catch(() => {});
-  loadOriginalData();
+  loadOriginalData().then(loadDoctorSelector);
   loadCommunityData();
-  loadDoctorSelector();
 })();

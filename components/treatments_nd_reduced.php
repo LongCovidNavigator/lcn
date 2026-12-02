@@ -53,7 +53,8 @@ function ndReducedChart(array $item, string $key, string $title, string $kind, s
         $displayLabel = ndEscape($kind === 'effect' && $i === 1 ? 'Neutral' : mb_strtoupper(mb_substr($label, 0, 1)).mb_substr(str_replace('Anbieter', 'Behandler:innen', $label), 1));
         if ($key === 'access') $displayLabel = str_replace(' / ', $i === 1 ? ' oder<br>' : ' /<br>', $displayLabel);
         if ($key === 'access' && $i === 2) $displayLabel = 'Nur im Rahmen einer<br>Studie möglich';
-        $html .= '<span>'.$displayLabel.'</span><small class="ux-selected">Deine Auswahl</small></button>';
+        $caption = '<span>'.$displayLabel.'</span><small class="ux-selected">Deine Auswahl</small>';
+        $html .= ($key === 'effect' ? '<span class="ux-effect-caption">'.$caption.'</span>' : $caption).'</button>';
     }
     return $html.'</div><p class="ux-own" role="status"></p></section>';
 }

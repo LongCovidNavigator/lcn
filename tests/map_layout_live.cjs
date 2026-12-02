@@ -3,7 +3,8 @@ const assert=require('node:assert/strict');
 (async()=>{const b=await chromium.launch({channel:'msedge',headless:true});try{
  const p=await b.newPage({viewport:{width:1920,height:1080}});
  await p.route('https://**/*',route=>route.abort());
- await p.goto('http://localhost/lcn/therapie_detail.php?treatment_id=1&demo=1#termin',{waitUntil:'domcontentloaded'});
+ await p.addInitScript(()=>localStorage.setItem('lcn_therapy_guide_disabled','1'));
+ await p.goto('http://localhost/lcn/therapie_detail.php?treatment_id=1&demo=1#anreise',{waitUntil:'domcontentloaded'});
  await p.waitForSelector('.top-map-location-layout');
  const result=await p.evaluate(()=>{const canvas=document.querySelector('.nd-map-canvas'),host=document.querySelector('.top-map-location-controls'),radius=document.querySelector('[data-radius]'),city=document.querySelector('[data-provider-city]');return {map:canvas.getBoundingClientRect().toJSON(),control:host.getBoundingClientRect().toJSON(),radius:radius.getBoundingClientRect().toJSON(),city:city.getBoundingClientRect().toJSON(),styles:[...document.styleSheets].map(s=>s.href),radiusStyle:{width:getComputedStyle(radius).width,minWidth:getComputedStyle(radius).minWidth},root:document.querySelector('.ux-detail').className};});
  assert(result.map.height>=450);
@@ -53,20 +54,27 @@ const assert=require('node:assert/strict');
  await p.locator('[data-location-mode=radius]').click();
 
  await p.locator('[data-provider-view=table]').click();
- await p.waitForSelector('.nd-provider-table .catalog-rating-negative .provider-value-unit');
- const numeric=await p.locator('.nd-provider-table').evaluate(table=>{
-  const rows=[...table.tBodies[0].rows].filter(r=>!r.classList.contains('nd-provider-group-row'));
-  return {color:getComputedStyle(table.querySelector('.catalog-rating-negative')).color,columns:[3,4,5,6].map(index=>rows.flatMap(row=>{const cell=row.cells[index],value=cell.querySelector('.provider-numeric-value');if(!value)return [];const unit=value.querySelector('.provider-value-unit').getBoundingClientRect(),num=value.querySelector('.provider-value-number');const digits=document.createRange();digits.selectNodeContents(num);return [{unitLeft:unit.left,digitsRight:digits.getBoundingClientRect().right,numberRight:num.getBoundingClientRect().right,text:num.textContent,centerDelta:Math.abs(value.getBoundingClientRect().left+value.getBoundingClientRect().width/2-cell.getBoundingClientRect().left-cell.getBoundingClientRect().width/2)}];}))};
+ const providerTable=p.locator('.nd-provider-list');
+ await providerTable.locator('tbody .catalog-feedback').first().waitFor();
+ assert.deepEqual(await providerTable.locator('th').allTextContents(),['Nr.','Behandler:innen','Rückmeldung']);
+ const tableLayout=await providerTable.evaluate(table=>{
+  const box=table.parentElement, navigation=box.previousElementSibling;
+  const results=box.getBoundingClientRect(), controls=navigation.getBoundingClientRect();
+  return {separate:navigation.matches('.doctor-results-panel')&&controls.bottom<results.top,
+   sameWidth:controls.left===results.left&&controls.right===results.right,
+   fits:box.scrollWidth<=box.clientWidth,
+   rows:[...table.tBodies[0].rows].every(row=>{
+    const rank=document.createRange();rank.selectNodeContents(row.cells[0]);
+    return row.cells.length===3&&rank.getClientRects().length===1
+      &&rank.getBoundingClientRect().right<=row.cells[0].getBoundingClientRect().right;
+   })};
  });
- assert.equal(numeric.color,'rgb(164, 62, 87)');
- for(const column of numeric.columns){assert(column.length>1);for(const value of column){assert(!value.text.includes(','));assert(value.digitsRight<value.unitLeft,'Rendered digits must end before the unit');assert(Math.abs(value.unitLeft-column[0].unitLeft)<1);assert(Math.abs(value.numberRight-column[0].numberRight)<1);assert(value.centerDelta<1);}}
- console.log('PASS: red worsening percentages; centered integer values with aligned digits and units in all four numeric columns.');
- const feedbackHeader=await p.locator('.nd-provider-table thead th').last().evaluate(cell=>{const range=document.createRange();range.selectNodeContents(cell.querySelector('button'));const text=range.getBoundingClientRect(),box=cell.getBoundingClientRect();return {left:text.left-box.left,right:box.right-text.right};});
- assert(feedbackHeader.left>=0&&feedbackHeader.right>=0,'Feedback heading must fit inside its column');
- console.log('PASS: feedback heading fully visible.');
+ assert.deepEqual(tableLayout,{separate:true,sameWidth:true,fits:true,rows:true});
+ console.log('PASS: independent provider table with three columns, single-line ranks and no horizontal overflow.');
  await p.waitForSelector('.nd-map-notes .lcn-online-legend');
  const legendPosition=await p.evaluate(()=>{const legend=document.querySelector('.nd-map-notes .lcn-online-legend').getBoundingClientRect(),map=document.querySelector('.nd-map-canvas').getBoundingClientRect();return {left:legend.left-map.left,gap:legend.top-map.bottom};});
  assert(Math.abs(legendPosition.left)<1);assert(legendPosition.gap>=0&&legendPosition.gap<=8);
+ await p.locator('.nd-provider-filter-toggle').click();
  await p.locator('[data-provider-search]').fill('no-matching-provider-xyz');
  await p.waitForFunction(()=>document.querySelector('.nd-map-notes .lcn-online-legend')?.textContent==='Dein Standort');
  await p.locator('[data-map-clear]').click();
@@ -80,6 +88,7 @@ const assert=require('node:assert/strict');
  await p.setViewportSize({width:390,height:844});
  const mobile=await p.evaluate(()=>{const control=document.querySelector('.top-map-location-controls').getBoundingClientRect(),radius=document.querySelector('[data-radius]').getBoundingClientRect(),city=document.querySelector('[data-provider-city]').getBoundingClientRect();return {height:document.querySelector('.nd-map-canvas').getBoundingClientRect().height,overflow:document.documentElement.scrollWidth>innerWidth,contained:radius.right<=control.right&&city.right<=control.right};});
  assert.equal(mobile.height,380);assert(mobile.contained);assert(!mobile.overflow);
+ assert(await providerTable.evaluate(table=>table.parentElement.scrollWidth<=table.parentElement.clientWidth));
  console.log('PASS: mobile map 380px high, controls contained, no page overflow.');
  await p.setViewportSize({width:1440,height:1000});
  for(const [file,prefix] of [['aerzte_karte.html','doctor'],['therapien_karte.html','treatment']]){

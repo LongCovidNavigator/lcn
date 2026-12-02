@@ -37,7 +37,8 @@ try {
         $pdo->commit();
         lcnSendVoteJson(['ok' => true, 'question' => $question, 'own_answer' => $action === 'clear' ? null : $value]);
     }
-    lcnSendVoteJson(['ok' => true, 'own_answers' => lcnDoctorOwnAnswers($pdo, $id, $respondent), 'community' => lcnDoctorCommunity($pdo, $id, $requestedDummy)]);
+    lcnSendVoteJson(['ok' => true, 'own_answers' => lcnDoctorOwnAnswers($pdo, $id, $respondent),
+        'community' => lcnDoctorCommunity($pdo, $id, $requestedDummy, ($_GET['include_comparisons'] ?? '1') !== '0')]);
 } catch (Throwable $error) {
     if (isset($pdo) && $pdo->inTransaction()) $pdo->rollBack();
     lcnLogApiError('doctor_community_answer', $error);

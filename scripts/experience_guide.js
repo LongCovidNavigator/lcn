@@ -25,7 +25,7 @@
 
     function syncLayout() {
       const hasGuide = !!welcome.querySelector('.therapy-guide-personal');
-      const separate = mobile.matches && hasGuide;
+      const separate = mobile.matches && (hasGuide || !!welcome.querySelector('.therapy-guide-collapsed'));
       if (separate && welcome.parentElement === summary) frame.after(welcome);
       if (!separate && welcome.parentElement !== summary) summary.append(welcome);
 
@@ -34,7 +34,7 @@
         if (details.previousElementSibling === welcome) return;
         details.append(subcategory);
         welcome.after(details);
-      } else if (tabletPortrait.matches && hasGuide) {
+      } else if ((tabletPortrait.matches || document.body.classList.contains('therapy-tablet-layout')) && hasGuide) {
         if (details.parentElement === summary) return;
         details.append(subcategory);
         summary.append(details);
@@ -47,6 +47,7 @@
     new MutationObserver(syncLayout).observe(welcome, {childList: true});
     mobile.addEventListener('change', syncLayout);
     tabletPortrait.addEventListener('change', syncLayout);
+    window.addEventListener('lcn-therapy-layout-changed', syncLayout);
     syncLayout();
   }
 
@@ -94,6 +95,8 @@
   }
 
   function mountGuide() {
+    const mobileOverview = matchMedia('(max-width: 600px)');
+    const mobileWelcome = content.querySelector('[data-mobile-therapy-overview] [data-therapy-welcome]');
     const views = [...document.querySelectorAll('.side-nav [data-view]')]
       .filter(link => link.dataset.view !== 'dashboard');
     const storageBase = doctor ? 'lcn_doctor_guide' : 'lcn_therapy_guide';
@@ -159,11 +162,11 @@
         'Hier berichtet die Community über ihre Zugangswege zur Therapie: durch Selbstmanagement, frei erhältlich oder über private Behandler:innen, mit ärztlicher Verordnung beziehungsweise Rezept oder im Rahmen einer Studie. Die Anteile zeigen die berichteten Zugangswege. Mehrere vertretene Wege können auf unterschiedliche Anwendungen oder Rahmenbedingungen hinweisen. Eine Nennung sagt noch nichts über aktuelle Verfügbarkeit, Wartezeit oder Kostenübernahme aus.'
       ],
       unit_cost: [
-        {"intro": "Hier erfasst die Community, was du pro Therapieeinheit selbst bezahlt hast – zum Beispiel pro Anwendung, Behandlung, Packung oder Ampulle. Ziehe den Betrag ab, den deine Krankenkasse übernommen hat. Falls sich die Kosten nicht pro Einheit angeben lassen, wähle die Option Nicht anwendbar und trage stattdessen die Gesamtkosten ein.", "options": ["Nicht anwendbar: Eine Kostenangabe pro Einheit passt nicht zu dieser Therapie.", "Kostenlos: Für die Therapie sind keine Kosten angefallen.", "Komplett übernommen: Die Kosten wurden vollständig von deiner Krankenkasse übernommen.", "Kostenspannen: Wähle den ungefähr passenden Betrag pro Einheit. Eine grobe Schätzung genügt."], "closing": "Klicke in der Abbildung auf die Antwort, die deiner bisherigen Erfahrung entspricht. Damit hilfst du Patienten, die eigenen Kosten besser einzuplanen.", "insuranceIntro": "Wähle zuerst das Krankenversicherungssystem (Land) und die passende Versicherungsart aus. Für Deutschland stehen zur Auswahl:", "insuranceOptions": ["GKV: Du bist gesetzlich krankenversichert.", "PKV: Du bist privat krankenversichert.", "Aus dem Ausland: Du nimmst aus dem Ausland teil. Wähle diese Option, wenn deine Versicherung nicht zum ausgewählten Krankenversicherungssystem gehört."], "optionsIntro": "Mache anschließend eine Angabe zu deinem Kostenanteil:"},
+        {"intro": "Hier erfasst die Community, was du pro Therapieeinheit selbst bezahlt hast – zum Beispiel pro Anwendung, Behandlung, Packung oder Ampulle. Ziehe den Betrag ab, den deine Krankenkasse übernommen hat. Falls sich die Kosten nicht pro Einheit angeben lassen, wähle die Option Nicht anwendbar und trage stattdessen die Gesamtkosten ein.", "options": ["Nicht anwendbar: Eine Kostenangabe pro Einheit passt nicht zu dieser Therapie.", "Kostenlos: Für die Therapie sind keine Kosten angefallen.", "Komplett übernommen: Die Kosten wurden vollständig von deiner Krankenkasse übernommen.", "Kostenspannen: Wähle den ungefähr passenden Betrag pro Einheit. Eine grobe Schätzung genügt."], "closing": "Wähle die passende Kostenstufe, „Kostenlos“ oder „Nicht anwendbar“. Deine Auswahl wird direkt gespeichert.", "insuranceIntro": "Wähle zuerst das Krankenversicherungssystem (Land) und die passende Versicherungsart aus. Für Deutschland stehen zur Auswahl:", "insuranceOptions": ["GKV: Du bist gesetzlich krankenversichert.", "PKV: Du bist privat krankenversichert.", "Aus dem Ausland: Du nimmst aus dem Ausland teil. Wähle diese Option, wenn deine Versicherung nicht zum ausgewählten Krankenversicherungssystem gehört."], "optionsIntro": "Mache anschließend eine Angabe zu deinem Kostenanteil:"},
         'Die Verteilung zeigt den selbst bezahlten Betrag pro Therapieeinheit nach Abzug der Kostenübernahme, etwa pro Anwendung, Packung oder Ampulle. Prüfe zuerst das ausgewählte Krankenversicherungssystem und die Versicherungsart: Die Anzeige bezieht sich auf diesen Kontext. Kostenlos bedeutet, dass keine Kosten anfielen; Komplett übernommen, dass die Krankenkasse die Kosten vollständig getragen hat. Nicht anwendbar ist keine Kostenangabe von null Euro. Die Betragsstufen sind ungefähre Angaben; bei unterschiedlich großen Einheiten sind sie nur eingeschränkt vergleichbar.'
       ],
       total_cost: [
-        {"intro": "Hier erfasst die Community, was du bisher insgesamt selbst für die Therapie bezahlt hast. Zähle alle bisherigen Anwendungen und Ausgaben zusammen und ziehe den Betrag ab, den deine Krankenkasse übernommen hat. Ist die Therapie noch nicht abgeschlossen, schätze die Gesamtkosten. Bei einer fortlaufenden Therapie kannst du die Option Nicht anwendbar wählen und stattdessen die Kosten pro Einheit angeben.", "options": ["Nicht anwendbar: Eine Angabe zu Gesamtkosten lässt sich auf diese Therapie nicht anwenden.", "Kostenlos: Für die Therapie sind keine Kosten angefallen.", "Komplett übernommen: Die Kosten wurden vollständig von deiner Krankenkasse übernommen.", "Kostenspannen: Wähle den ungefähr passenden Gesamtbetrag. Eine grobe Schätzung genügt."], "closing": "Klicke in der Abbildung auf die Antwort, die deiner bisherigen Erfahrung entspricht. Damit hilfst du Patienten, die Kosten eines Therapieverlaufs besser einzuplanen.", "insuranceIntro": "Wähle zuerst das Krankenversicherungssystem (Land) und die passende Versicherungsart aus. Für Deutschland stehen zur Auswahl:", "insuranceOptions": ["GKV: Du bist gesetzlich krankenversichert.", "PKV: Du bist privat krankenversichert.", "Aus dem Ausland: Du nimmst aus dem Ausland teil. Wähle diese Option, wenn deine Versicherung nicht zum ausgewählten Krankenversicherungssystem gehört."], "optionsIntro": "Mache anschließend eine Angabe zu deinem Kostenanteil:"},
+        {"intro": "Hier erfasst die Community, was du bisher insgesamt selbst für die Therapie bezahlt hast. Zähle alle bisherigen Anwendungen und Ausgaben zusammen und ziehe den Betrag ab, den deine Krankenkasse übernommen hat. Ist die Therapie noch nicht abgeschlossen, schätze die Gesamtkosten. Bei einer fortlaufenden Therapie kannst du die Option Nicht anwendbar wählen und stattdessen die Kosten pro Einheit angeben.", "options": ["Nicht anwendbar: Eine Angabe zu Gesamtkosten lässt sich auf diese Therapie nicht anwenden.", "Kostenlos: Für die Therapie sind keine Kosten angefallen.", "Komplett übernommen: Die Kosten wurden vollständig von deiner Krankenkasse übernommen.", "Kostenspannen: Wähle den ungefähr passenden Gesamtbetrag. Eine grobe Schätzung genügt."], "closing": "Wähle die passende Kostenstufe, „Kostenlos“ oder „Nicht anwendbar“. Deine Auswahl wird direkt gespeichert.", "insuranceIntro": "Wähle zuerst das Krankenversicherungssystem (Land) und die passende Versicherungsart aus. Für Deutschland stehen zur Auswahl:", "insuranceOptions": ["GKV: Du bist gesetzlich krankenversichert.", "PKV: Du bist privat krankenversichert.", "Aus dem Ausland: Du nimmst aus dem Ausland teil. Wähle diese Option, wenn deine Versicherung nicht zum ausgewählten Krankenversicherungssystem gehört."], "optionsIntro": "Mache anschließend eine Angabe zu deinem Kostenanteil:"},
         'Hier siehst du, welche selbst getragenen Gesamtkosten für den Therapieverlauf die Community berichtet, nach Abzug einer Kostenübernahme. Bei noch laufenden Behandlungen können die Angaben geschätzt sein. Prüfe das ausgewählte Krankenversicherungssystem und die Versicherungsart und unterscheide Kostenlos, Komplett übernommen und Nicht anwendbar. Die Betragsstufen sind keine Preisangebote. Unterschiedliche Behandlungsdauern und Anwendungszahlen können zu unterschiedlichen Gesamtkosten führen; lies diese deshalb zusammen mit den Kosten pro Einheit.'
       ]
     };
@@ -569,9 +572,9 @@
         const view = link.dataset.view;
         const useOwnAnswers = doctor && mode === 'review' && link.hasAttribute('data-own-answers');
         const cards = doctor ? [] : [...document.getElementById(view).querySelectorAll('[data-question], .ux-symptom-help')];
-        const finished = !useOwnAnswers && finishedSections[view] === true;
+        const finished = !useOwnAnswers && !cards.length && finishedSections[view] === true;
         const done = useOwnAnswers ? link.dataset.ownAnswers === 'true'
-          : finished || (view === 'anreise' && providerContributed) || (view === 'alternativen' && Object.values(relationshipContributions).some(Boolean)) || (cards.length > 0 && cards.every(answered));
+          : cards.some(answered) || finished || (view === 'anreise' && providerContributed) || (view === 'alternativen' && Object.values(relationshipContributions).some(Boolean));
         link.classList.toggle('therapy-section-complete', done);
         const status = finished ? 'Für dich abgeschlossen' : done ? 'Beitrag gespeichert' : '';
         link.querySelector('.nav-number')?.setAttribute('aria-label', status);
@@ -587,6 +590,8 @@
     }
 
     function disableOrientation(dialog, remember = true) {
+      const keepPosition = !dialog && mobileOverview.matches && mobileWelcome?.contains(guide);
+      const previousTop = keepPosition ? guide.getBoundingClientRect().top : 0;
       dialog?.close();
       minimized = true;
       if (remember) {
@@ -597,6 +602,16 @@
       }
       save();
       paint(true);
+      if (keepPosition) {
+        const target = window.scrollY + guide.getBoundingClientRect().top - Math.max(previousTop, 0);
+        const maxScroll = document.scrollingElement.scrollHeight - window.innerHeight;
+        // A short overview needs room below the compact bar to keep it at the same screen position.
+        if (target > maxScroll) {
+          panel.style.setProperty('--guide-minimum-height', Math.ceil(panel.offsetHeight + target - maxScroll) + 'px');
+        }
+        guide.firstElementChild.focus({preventScroll: true});
+        window.scrollTo({top: target, behavior: 'instant'});
+      }
     }
 
     function refreshEntryAvailability(scope = document) {
@@ -808,9 +823,21 @@
       entry?.refreshClassification();
     }
 
+    function placeCollapsedGuide() {
+      const parent = mobileOverview.matches && panel.id === 'ueberblick' && mobileWelcome || panel;
+      if (guide.parentElement !== parent) parent.prepend(guide);
+    }
+
     function paint(force = false) {
       const active = content.querySelector(doctor ? '.nd-panel[data-profile-loaded]' : '.nd-panel:not([hidden])');
       if (!active) return;
+      if (!doctor && active.id === 'zugang') {
+        const readOnly = !orientationIsOff() && Boolean(mode && mode !== 'review');
+        if (active.hasAttribute('data-therapy-cost-read-only') !== readOnly) {
+          active.toggleAttribute('data-therapy-cost-read-only', readOnly);
+          active.dispatchEvent(new Event('lcn-therapy-cost-mode-changed'));
+        }
+      }
       if (!force && panel === active) {
         if (doctor) updateProgress();
         return;
@@ -825,6 +852,7 @@
       }
       guide?.remove();
       panel = active;
+      panel.style.removeProperty('--guide-minimum-height');
       entries = [];
       completion = sharing = null;
 
@@ -833,7 +861,7 @@
         guide = make('section', '', 'therapy-guide-collapsed');
         guide.setAttribute('aria-label', 'Orientierung ausgeschaltet');
         guide.append(button('Orientierung zurückholen', enableOrientation));
-        panel.prepend(guide);
+        placeCollapsedGuide();
         return;
       }
       if (panel.id === 'dashboard' || (panel.id !== 'ueberblick' && !mode)) {
@@ -1792,6 +1820,9 @@
     }
 
     restore();
+    mobileOverview.addEventListener('change', () => {
+      if (panel?.id === 'ueberblick' && guide?.matches('.therapy-guide-collapsed')) placeCollapsedGuide();
+    });
     if (doctor) {
       window.addEventListener('lcn-doctor-rendered', () => paint());
       window.addEventListener('lcn-doctor-symptoms-rendered', refreshDoctorTopics);

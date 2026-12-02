@@ -4,29 +4,54 @@
   if (!root) return;
   const grid = root.querySelector('[data-treatment-dashboard]');
   const treatmentId = Number(root.dataset.treatmentId);
-  const answerParams = {treatment_id:treatmentId, ...(grid ? {} : {include_comparison:'0'})};
-  let draft = {}, serverCounts = {}, comparisonProfiles = [], dummyCounts = {}, symptomHelp = {symptoms:[],catalog:[]}, busy = false, loaded = false;
+  const costPanel = root.querySelector('#zugang');
+  const inCostView = () => costPanel && !costPanel.hidden;
+  let draft = {}, serverCounts = {}, comparisonProfiles = null, dummyCounts = {}, symptomHelp = {symptoms:[],catalog:[]}, busy = false, loaded = false;
   const endpoint = 'api/treatment_answer.php';
+  const view = document.body;
+  const tabletViewport = matchMedia('(pointer: coarse) and (min-width: 700px)');
+  const narrowViewport = matchMedia('(max-width: 1100px)');
+  const wideTabletViewport = matchMedia('(min-width: 834px)');
+  const shortScreenSide = () => Math.min(screen.width, screen.height);
+  const isTablet = () => tabletViewport.matches && shortScreenSide() >= 700 && Math.max(screen.width, screen.height) <= 1440;
+  const compactCosts = () => isTablet() ? shortScreenSide() < 834 || !wideTabletViewport.matches : narrowViewport.matches;
+  const answerControls = '[data-option],[data-clear],[data-segment],[data-symptom-id],[data-symptom-search],[data-symptom-toggle],[data-therapy-cost-range]';
   const statusNode = document.createElement('p');statusNode.setAttribute('role','status');statusNode.className='ux-test-notice ux-answer-status';root.querySelector('#view-content').prepend(statusNode);
   let feedbackTimer;
   function notify(message,expire=false){clearTimeout(feedbackTimer);statusNode.textContent=message;if(expire)feedbackTimer=setTimeout(()=>{statusNode.textContent='';},2000);}
+  function loadComparisonsIfNeeded() {
+    if (grid && loaded && !comparisonProfiles && !busy &&
+        root.querySelector(':is(#ueberblick, #dashboard, #wirkung, #termin):not([hidden])')) sync();
+  }
   async function sync(payload) {
     if(busy || (payload && !loaded))return;busy=true;
-    root.querySelectorAll('[data-option],[data-clear],[data-segment],[data-symptom-id],[data-symptom-search],[data-symptom-toggle]').forEach(b=>{b.disabled=true;b.setAttribute('aria-disabled','true');});
+    const lightweight = !grid || inCostView();
+    const answerParams = {treatment_id: treatmentId, ...(lightweight ? {include_comparison: '0'} : {})};
+    let updated = false;
+    root.querySelectorAll(answerControls).forEach(b=>{b.disabled=true;b.setAttribute('aria-disabled','true');});
     notify(payload?'Wird gespeichert …':'Bewertungen werden geladen …');
     try {
       const response=await fetch(payload?endpoint:endpoint+'?'+new URLSearchParams(answerParams),payload?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...answerParams,...payload})}:{cache:'no-store'});
       const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||'Bewertungen konnten nicht geladen werden.');
-      draft=data.own_answers||{};serverCounts=data.counts||{};comparisonProfiles=data.comparison_profiles||[];
-      dummyCounts=data.dummy_counts??comparisonProfiles.find(profile=>profile.id===treatmentId)?.dummy_counts??{};
-      symptomHelp=data.symptom_help||{symptoms:[],catalog:[]};loaded=true;renderAfterSelection();notify(payload?(payload.action==='clear'?'Deine Stimme wurde zurückgenommen.':'Deine Angabe wurde gespeichert.'):'',Boolean(payload));
+      draft=data.own_answers||{};serverCounts=data.counts||{};comparisonProfiles=data.comparison_profiles??null;
+      dummyCounts=data.dummy_counts??comparisonProfiles?.find(profile=>profile.id===treatmentId)?.dummy_counts??{};
+      symptomHelp=data.symptom_help||{symptoms:[],catalog:[]};loaded=true;updated=true;renderAfterSelection();notify(payload?(payload.action==='clear'?'Deine Stimme wurde zurückgenommen.':'Deine Angabe wurde gespeichert.'):'',Boolean(payload));
       if (payload?.action === 'answer') window.dispatchEvent(new CustomEvent('lcn-experience-answer-saved', {detail: payload.question}));
       return true;
     }catch(error){notify(error.message+' Deine letzte bestätigte Auswahl bleibt unverändert.');return false;}
-    finally{busy=false;root.querySelectorAll('[data-option],[data-clear],[data-segment],[data-symptom-id],[data-symptom-search],[data-symptom-toggle]').forEach(b=>{b.disabled=!loaded;b.setAttribute('aria-disabled',String(!loaded));});filterSymptomPicker();if(!payload&&loaded&&Object.keys(draft).some(k=>(k.startsWith('unit_cost:')||k.startsWith('total_cost:'))&&k.split(':')[1]!==window.LCNCost.context()))sync({action:'move_cost_context',context:window.LCNCost.context()});}
+    finally {
+      busy = false;
+      root.querySelectorAll(answerControls).forEach(b=>{b.disabled=!loaded;b.setAttribute('aria-disabled',String(!loaded));});
+      filterSymptomPicker();
+      if (!payload && updated && Object.keys(draft).some(k=>(k.startsWith('unit_cost:')||k.startsWith('total_cost:'))&&k.split(':')[1]!==window.LCNCost.context())) {
+        sync({action:'move_cost_context',context:window.LCNCost.context()});
+      } else if (lightweight && updated) loadComparisonsIfNeeded();
+    }
   }
   let demo = window.LCNDummy.get();
   const questions = [...root.querySelectorAll('[data-question]')];
+  const costCards = questions.filter(card => card.dataset.kind === 'cost');
+  const costPreviews = new Map();
   const toggle = document.getElementById('nd-demo-header-toggle');
   const initialUpper = value => value.replace(/^\p{L}/u, letter => letter.toLocaleUpperCase('de-DE'));
   const number = value => value.toLocaleString('de-DE', {maximumFractionDigits:1});
@@ -48,14 +73,19 @@
     card.dataset.realAnswerCount = (serverCounts[key(card)] || (card.dataset.kind === 'cost' ? [] : JSON.parse(card.dataset.counts))).reduce((sum, count) => sum + Number(count), 0);
     const total = counts.reduce((a,b)=>a+b,0), own = draft[key(card)];
     card.dataset.displayAnswerCount = total;
-    card.querySelector('[data-community-note]').textContent = total ? total + (total === 1 ? ' Angabe' : ' Angaben') : card.dataset.question === 'gamechanger' ? 'Noch keine\nCommunity-Angaben' : 'Noch keine Community-Angaben';
+    const compactCostEntry = card.dataset.kind === 'cost' && compactCosts() && !card.closest('[data-therapy-cost-read-only]');
+    card.querySelector('[data-community-note]').textContent = total || compactCostEntry ? total + (total === 1 ? ' Angabe' : ' Angaben') : card.dataset.question === 'gamechanger' ? 'Noch keine\nCommunity-Angaben' : 'Noch keine Community-Angaben';
     options.forEach((button,i)=>{
       const percent = total ? counts[Number(button.dataset.option)]*100/total : null;
       const option = card.dataset.kind === 'donut' ? button.parentElement : button;
       option.querySelector('[data-percent]').textContent = percent === null ? '–' : number(percent)+' %';
       button.setAttribute('aria-pressed',String(own?.value === button.dataset.value));
       const bar=button.querySelector('[data-bar]');
-      if(bar) bar.style[card.dataset.kind==='effect'||id==='access'?'height':'width']=(percent || 0)+'%';
+      if (bar) {
+        const share = (percent || 0) + '%';
+        if (id === 'effect') bar.style.setProperty('--effect-share', share);
+        else bar.style[card.dataset.kind === 'effect' || id === 'access' ? 'height' : 'width'] = share;
+      }
     });
     const ownSummary=card.querySelector('.ux-own');
     ownSummary.textContent='';
@@ -74,16 +104,21 @@
         segment.setAttribute('aria-label',options[i].dataset.value+': '+(total?number(share)+' %':'keine Angaben')+' – auswählen');
       });
     }
+    if (card.dataset.kind === 'cost') renderCostSlider(card, counts, own);
+  }
+  function choose(card, index, range = false) {
+    const option = card.querySelector('[data-option="' + index + '"]');
+    const currentKey = key(card);
+    const same = draft[currentKey]?.value === option.dataset.value;
+    if (card.dataset.kind === 'cost' && compactCosts() && card.closest('[data-therapy-cost-read-only]')) return;
+    if (card.dataset.kind === 'cost' && !range) costPreviews.delete(currentKey);
+    return sync({action: same ? 'clear' : 'answer', question:card.dataset.question, context:currentKey.split(':')[1] || '', value:option.dataset.value});
   }
   questions.forEach(card=>{
-    function choose(index) {
-      const option=card.querySelector('[data-option="'+index+'"]');
-      sync({action:draft[key(card)]?.value===option.dataset.value?'clear':'answer',question:card.dataset.question,context:key(card).split(':')[1]||'',value:option.dataset.value});
-    }
-    card.querySelectorAll('[data-option]').forEach(button=>button.addEventListener('click',()=>choose(button.dataset.option)));
+    card.querySelectorAll('[data-option]').forEach(button=>button.addEventListener('click',()=>choose(card, button.dataset.option)));
     card.querySelectorAll('[data-segment]').forEach(segment=>{
-      segment.addEventListener('click',()=>choose(segment.dataset.segment));
-      segment.addEventListener('keydown',event=>{if(['Enter',' '].includes(event.key)){event.preventDefault();choose(segment.dataset.segment);}});
+      segment.addEventListener('click',()=>choose(card, segment.dataset.segment));
+      segment.addEventListener('keydown',event=>{if(['Enter',' '].includes(event.key)){event.preventDefault();choose(card, segment.dataset.segment);}});
     });
     card.querySelectorAll('[data-insurance]').forEach(button=>button.addEventListener('click',()=>{
       card.querySelectorAll('[data-insurance]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));render(card);renderSummaries();
@@ -218,7 +253,7 @@
   }
 
   function renderSummaries(){
-    if (!grid) return;
+    if (!grid || !comparisonProfiles || inCostView()) return;
     const context=window.LCNCost.context();
     const counts=currentCounts();
     // Both cost rows use the same context in the overall score.
@@ -383,39 +418,265 @@
     });
 
   }
-  async function changeCostPreferences(patch){if(busy)return;const previous=window.LCNCost.get(),before=window.LCNCost.context();window.LCNCost.set(patch);const context=window.LCNCost.context();if(before!==context&&Object.keys(draft).some(k=>k.startsWith('unit_cost:')||k.startsWith('total_cost:'))){if(!await sync({action:'move_cost_context',context}))window.LCNCost.set(previous);}renderAll();}
+  async function changeCostPreferences(patch) {
+    if (busy) return;
+    const previous = window.LCNCost.get();
+    const before = window.LCNCost.context();
+    window.LCNCost.set(patch);
+    const context = window.LCNCost.context();
+    if (before !== context) {
+      costPreviews.clear();
+      if (Object.keys(draft).some(k => k.startsWith('unit_cost:') || k.startsWith('total_cost:')) &&
+          !await sync({action: 'move_cost_context', context})) window.LCNCost.set(previous);
+    }
+    renderAll();
+  }
+
+  const costStageCount = 8;
+  const stageMarkers = '<span></span>'.repeat(costStageCount);
+  const costAmount = option => initialUpper(window.LCNCost.amount(option.dataset.value));
+  function makeCostSlider(card) {
+    const id = 'therapy-cost-range-' + card.dataset.question;
+    const slider = document.createElement('div');
+    slider.className = 'therapy-cost-slider';
+    const title = card.querySelector('h3').firstChild.textContent.trim();
+    slider.innerHTML = `<div class="therapy-cost-readout"><label for="${id}"><span data-stage-label>Deine Angabe</span><span class="therapy-cost-preview-label">Gewählte Stufe</span><span class="therapy-cost-idle-label">Keine eigene Angabe</span></label>
+      <output for="${id}" aria-live="off"></output><small data-cost-conversion></small></div>
+      <div class="therapy-cost-track">
+        <div class="therapy-cost-ticks" aria-hidden="true">${stageMarkers}</div>
+        <input id="${id}" type="range" min="0" max="${costStageCount - 1}" step="1" data-therapy-cost-range
+          aria-label="${escape(title)}" aria-describedby="${id}-share">
+        <div class="therapy-cost-dots" aria-hidden="true">${stageMarkers}</div>
+      </div>
+      <div class="therapy-cost-ends" aria-hidden="true"><span></span><span></span></div>
+      <span class="therapy-cost-sr" id="${id}-share" aria-live="polite"></span>`;
+    const input = slider.querySelector('input');
+    let changed = false;
+    input.addEventListener('pointerdown', () => { changed = false; });
+    input.addEventListener('input', () => {
+      changed = true;
+      costPreviews.set(key(card), input.valueAsNumber);
+      renderCostSlider(card, displayedCounts(card), draft[key(card)]);
+    });
+    const commit = async (toggle = false) => {
+      if (!compactCosts() || !loaded || busy || card.closest('[data-therapy-cost-read-only]')) return;
+      const currentKey = key(card);
+      const index = input.valueAsNumber;
+      const value = card.querySelector(`[data-option="${index}"]`).dataset.value;
+      const same = draft[currentKey]?.value === value;
+      if (same && !toggle) return;
+      if (same) costPreviews.delete(currentKey);
+      else costPreviews.set(currentKey, index);
+      renderCostSlider(card, displayedCounts(card), draft[currentKey]);
+      const focused = document.activeElement === input;
+      await choose(card, index, true);
+      costPreviews.delete(currentKey);
+      renderCostSlider(card, displayedCounts(card), draft[key(card)]);
+      if (focused && document.activeElement === document.body && input.getClientRects().length) {
+        input.focus({preventScroll: true});
+      }
+    };
+    input.addEventListener('change', () => commit());
+    input.addEventListener('pointerup', event => {
+      // Touching the current thumb can end without a native click.
+      if (event.pointerType === 'touch' && !changed) {
+        changed = true;
+        commit(true);
+      }
+    });
+    input.addEventListener('click', () => { if (!changed) commit(true); });
+    input.addEventListener('keydown', event => {
+      if (event.key === 'Enter') { event.preventDefault(); commit(true); }
+    });
+    return slider;
+  }
+
+  function renderCostSlider(card, counts, own) {
+    const slider = card.querySelector('.therapy-cost-slider');
+    const options = [...card.querySelectorAll('[data-option]')].sort((a, b) => a.dataset.option - b.dataset.option);
+    const stages = options.slice(0, costStageCount);
+    const selected = options.findIndex(option => option.dataset.value === own?.value);
+    const preview = costPreviews.get(key(card));
+    const highest = counts.slice(0, costStageCount).reduce((max, count, index) => count > counts[max] ? index : max, 0);
+    const position = preview ?? (selected >= 0 && selected < costStageCount ? selected : highest);
+    const shown = preview === undefined && selected >= costStageCount ? selected : position;
+    const input = slider.querySelector('input');
+    input.value = position;
+    const total = counts.reduce((sum, count) => sum + count, 0);
+    const share = index => total ? Math.round(counts[index] * 100 / total) + ' %' : '–';
+    input.setAttribute('aria-valuetext', costAmount(stages[position]));
+    slider.querySelector('.therapy-cost-sr').textContent = total ? share(position) + ' der Angaben in dieser Stufe' : 'Noch keine Community-Angaben';
+    slider.querySelector('output').textContent = costAmount(options[shown]);
+    slider.toggleAttribute('data-cost-idle', selected < 0 && preview === undefined);
+    slider.toggleAttribute('data-cost-preview', shown !== selected);
+    slider.querySelector('[data-cost-conversion]').textContent = window.LCNCost.converted(options[shown].dataset.value, undefined, 0);
+    const ends = slider.querySelector('.therapy-cost-ends');
+    ends.firstElementChild.textContent = costAmount(stages[0]);
+    ends.lastElementChild.textContent = costAmount(stages.at(-1));
+    const dots = slider.querySelector('.therapy-cost-dots').children;
+    [...slider.querySelector('.therapy-cost-ticks').children].forEach((tick, index) => {
+      tick.textContent = share(index);
+      tick.classList.toggle('is-current', index === shown);
+      dots[index].classList.toggle('is-current', index === shown);
+    });
+  }
+
+  function styleTabletCountry(control) {
+    const country = control.querySelector('[data-cost-country]');
+    control.querySelectorAll('.cost-country-flag, .cost-currency-symbol').forEach(icon => icon.remove());
+    if (CSS.supports('appearance', 'base-select')) {
+      country.classList.add('tablet-country-select');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.append(document.createElement('selectedcontent'));
+      country.prepend(button);
+      for (const option of country.options) {
+        const label = document.createElement('span');
+        label.textContent = option.textContent;
+        option.innerHTML = window.LCNCost.flag(option.value);
+        option.append(label);
+      }
+    } else {
+      const flags = {DE: '🇩🇪', AT: '🇦🇹', CH: '🇨🇭'};
+      for (const option of country.options) option.textContent = flags[option.value] + ' ' + option.textContent;
+    }
+    for (const option of control.querySelectorAll('[data-cost-currency] option')) {
+      option.textContent = option.textContent.slice(option.textContent.indexOf(' ') + 1);
+    }
+  }
 
   function renderCostControls(){
-    questions.filter(card=>card.dataset.kind==='cost').forEach(card=>{
+    costCards.forEach(card=>{
       let heading=card.querySelector('.cost-question-heading');if(!heading){heading=document.createElement('div');heading.className='cost-question-heading';card.prepend(heading);heading.append(card.querySelector('h3'),card.querySelector('.insurance-toggle'));}
       let preferences=card.querySelector('.cost-preferences');
       if(!preferences){preferences=document.createElement('div');preferences.className='cost-preferences';card.append(preferences);}
       const prefs=window.LCNCost.get();
       preferences.innerHTML=window.LCNCost.countryControl()+window.LCNCost.currencyControl();
-      card.querySelector('.insurance-toggle').innerHTML=window.LCNCost.systems[prefs.country].map(([v,label])=>'<button type="button" data-cost-insurance="'+v+'" aria-pressed="'+(v===prefs.insurance)+'">'+label+'</button>').join('');
+      const compact = compactCosts();
+      const tablet = isTablet();
+      const tooltip = heading.querySelector('[role="tooltip"]');
+      if (tooltip) tooltip.textContent = help[card.dataset.question] + (compact
+        ? ' Beim Beitragen werden Änderungen am Regler direkt gespeichert. Tippe erneut auf deine Stufe, um die Angabe zurückzunehmen.'
+        : ' Erneutes Anklicken deiner Auswahl nimmt sie zurück.');
+      const insurance = window.LCNCost.systems[prefs.country];
+      card.querySelector('.insurance-toggle').innerHTML=insurance.map(([v,label])=>'<button type="button" data-cost-insurance="'+v+'" aria-pressed="'+(v===prefs.insurance)+'">'+label+'</button>').join('');
+      if (compact || tablet) {
+        preferences.querySelector('.cost-country-picker .cost-setting-label').textContent = 'Land:';
+        preferences.querySelector('[data-cost-country]').removeAttribute('aria-label');
+        preferences.querySelector('.cost-currency-picker .cost-setting-label').textContent = 'Währung:';
+      }
+      if (compact) {
+        preferences.insertAdjacentHTML('afterbegin', '<label class="cost-preference therapy-cost-insurance"><span>Versicherungsart:</span><select data-cost-insurance>' +
+          insurance.map(([value, label]) => '<option value="' + value + '"' + (value === prefs.insurance ? ' selected' : '') + '>' + escape(label) + '</option>').join('') + '</select></label>');
+      }
+      if (tablet) styleTabletCountry(preferences);
+      const chart = card.querySelector('.interactive-dot-scale');
+      let special = card.querySelector('.therapy-cost-special');
+      if (!special) {
+        special = document.createElement('div');
+        special.className = 'therapy-cost-special';
+        chart.after(special);
+        chart.before(makeCostSlider(card));
+      }
+      const separated = compact || tablet;
+      const extras = [8, 9].map(index => card.querySelector('[data-option="' + index + '"]'));
+      if (separated) {
+        if (extras[0].parentElement !== special) special.append(...extras);
+      } else if (extras[0].parentElement !== chart) chart.prepend(...extras);
+      chart.style.setProperty('--count', separated ? costStageCount : costStageCount + extras.length);
       card.querySelectorAll('[data-option]').forEach(button=>{const label=button.querySelector('span:last-of-type');label.textContent=initialUpper(window.LCNCost.amount(button.dataset.value));let conversion=button.querySelector('.cost-converted');if(!conversion){conversion=document.createElement('small');conversion.className='cost-converted';button.append(conversion);}conversion.textContent=window.LCNCost.converted(button.dataset.value);});
       let note=card.querySelector('.cost-currency-note');if(!note){note=document.createElement('p');note.className='cost-currency-note';card.append(note);}note.textContent=window.LCNCost.rateNote();preferences.append(note);
       let footer=card.querySelector('.cost-answer-footer');if(!footer){footer=document.createElement('div');footer.className='cost-answer-footer';card.append(footer);}footer.append(card.querySelector('.ux-own'),preferences);
     });
   }
-  root.addEventListener('change',event=>{if(busy)return;const target=event.target;if(target.matches('[data-cost-country]'))changeCostPreferences({country:target.value});else if(event.target.matches('[data-cost-custom-country]'))changeCostPreferences({customCountry:event.target.value});else if(target.matches('[data-cost-currency]'))changeCostPreferences({currency:target.value});});
-  root.addEventListener('click',event=>{const button=event.target.closest('[data-cost-insurance]');if(!button||busy)return;changeCostPreferences({insurance:button.dataset.costInsurance});});
+  const costPreferenceFields = {
+    'data-cost-country': 'country', 'data-cost-custom-country': 'customCountry',
+    'data-cost-currency': 'currency', 'data-cost-insurance': 'insurance'
+  };
+  root.addEventListener('change', async event => {
+    const control = event.target;
+    const attribute = Object.keys(costPreferenceFields).find(name => control.hasAttribute(name));
+    if (!attribute) return;
+    const property = costPreferenceFields[attribute];
+    if (busy) { control.value = window.LCNCost.get()[property]; return; }
+    const card = control.closest('[data-question]');
+    const focused = document.activeElement === control;
+    await changeCostPreferences({[property]: control.value});
+    if (focused && document.activeElement === document.body) card?.querySelector('[' + attribute + ']')?.focus({preventScroll: true});
+  });
+  root.addEventListener('click',event=>{const button=event.target.closest('button[data-cost-insurance]');if(!button||busy)return;changeCostPreferences({insurance:button.dataset.costInsurance});});
   let symptomSearch='',symptomOpen=false,symptomActive=-1;
   const symptomOrder=[];
+  const symptomPicker=root.querySelector('#symptom-picker');
+  const symptomInputWrap=symptomPicker?.parentElement.querySelector('.ux-symptom-input-wrap');
+  if(symptomPicker){
+    symptomPicker.setAttribute('popover','manual');
+    for(const viewport of [window,window.visualViewport].filter(Boolean)){
+      viewport.addEventListener('scroll',positionSymptomPicker,{passive:true});
+      viewport.addEventListener('resize',positionSymptomPicker,{passive:true});
+    }
+  }
+  function positionSymptomPicker(){
+    if(!symptomInputWrap || symptomPicker.hidden)return;
+    const field=symptomInputWrap.getBoundingClientRect();
+    const viewport=window.visualViewport;
+    const visibleTop=viewport?.offsetTop ?? 0;
+    const visibleBottom=visibleTop+(viewport?.height ?? document.documentElement.clientHeight);
+    const gap=4,edge=8,maxHeight=260;
+    symptomPicker.style.left=`${field.left}px`;
+    symptomPicker.style.width=`${field.width}px`;
+    const desiredHeight=Math.min(maxHeight,symptomPicker.scrollHeight+2);
+    const below=visibleBottom-field.bottom-gap-edge;
+    const above=field.top-visibleTop-gap-edge;
+    const openAbove=below<desiredHeight && above>below;
+    const height=Math.min(maxHeight,openAbove?above:below);
+    symptomPicker.style.visibility=field.width && field.bottom>visibleTop && field.top<visibleBottom && height>0?'':'hidden';
+    symptomPicker.style.top=`${openAbove?field.top-gap:field.bottom+gap}px`;
+    symptomPicker.style.transform=openAbove?'translateY(-100%)':'';
+    symptomPicker.style.maxHeight=`${Math.max(0,height)}px`;
+  }
   function closeSymptomPicker(){symptomOpen=false;symptomActive=-1;filterSymptomPicker();}
   function filterSymptomPicker(){
     const picker=root.querySelector('[data-symptom-picker]'),input=root.querySelector('[data-symptom-search]'),toggle=root.querySelector('[data-symptom-toggle]');if(!picker||!input)return;
     const ids=new Set(symptomHelp.symptoms.filter(r=>r.editorial||r.count>0||r.selected).map(r=>r.id));
     const matches=window.LCNSymptomSearch.search(symptomHelp.catalog.filter(s=>!ids.has(s.id)),symptomSearch);
+    if(!symptomOpen && picker.hidePopover && picker.matches(':popover-open'))picker.hidePopover();
     picker.replaceChildren();input.disabled=busy||!loaded;if(toggle)toggle.disabled=busy||!loaded;picker.hidden=!symptomOpen;input.setAttribute('aria-expanded',String(symptomOpen));if(toggle)toggle.setAttribute('aria-expanded',String(symptomOpen));input.removeAttribute('aria-activedescendant');
     if(symptomActive>=matches.length)symptomActive=-1;
     matches.forEach((symptom,i)=>{const option=document.createElement('button');option.type='button';option.id='symptom-option-'+symptom.id;option.dataset.symptomSuggestion=String(symptom.id);option.setAttribute('role','option');option.setAttribute('aria-selected',String(i===symptomActive));option.tabIndex=-1;option.textContent=symptom.name;option.disabled=busy||!loaded;picker.append(option);if(i===symptomActive)input.setAttribute('aria-activedescendant',option.id);});
     if(!matches.length&&symptomSearch.trim().length>=2){const add=document.createElement('button');add.type='button';add.setAttribute('role','option');add.textContent='Möchtest du das Symptom „'+symptomSearch.trim()+'“ hinzufügen?';add.addEventListener('click',()=>{document.dispatchEvent(new CustomEvent('lcn-propose-symptom',{detail:{name:symptomSearch.trim()}}));closeSymptomPicker();});picker.append(add);}
+    if(symptomOpen){
+      if(picker.showPopover && !picker.matches(':popover-open'))picker.showPopover();
+      positionSymptomPicker();
+    }
   }
   function selectSymptom(id){if(busy||!loaded)return;if(!symptomOrder.includes(Number(id)))symptomOrder.push(Number(id));symptomSearch='';root.querySelector('[data-symptom-search]').value='';closeSymptomPicker();sync({question:'symptom-help-'+id,value:'Ja'});}
   root.addEventListener('input',event=>{if(!event.target.matches('[data-symptom-search]'))return;symptomSearch=event.target.value;symptomOpen=true;symptomActive=-1;filterSymptomPicker();});
   root.addEventListener('click',event=>{if(event.target.matches('[data-symptom-search]')){symptomOpen=true;filterSymptomPicker();}const toggle=event.target.closest('[data-symptom-toggle]');if(toggle){symptomOpen=!symptomOpen;filterSymptomPicker();root.querySelector('[data-symptom-search]').focus();}const option=event.target.closest('[data-symptom-suggestion]');if(option)selectSymptom(option.dataset.symptomSuggestion);});
-  root.addEventListener('keydown',event=>{if(!event.target.matches('[data-symptom-search]'))return;if(event.key==='Escape'){closeSymptomPicker();return;}if(event.key==='Tab'){closeSymptomPicker();return;}if(['ArrowDown','ArrowUp'].includes(event.key)){event.preventDefault();symptomOpen=true;const count=root.querySelectorAll('[data-symptom-suggestion]').length;symptomActive=count?(symptomActive+(event.key==='ArrowDown'?1:-1)+count)%count:-1;filterSymptomPicker();root.querySelector('[role="option"][aria-selected="true"]')?.scrollIntoView({block:'nearest'});}else if(event.key==='Enter'){event.preventDefault();const option=root.querySelector('[role="option"][aria-selected="true"]');if(option)selectSymptom(option.dataset.symptomSuggestion);}});
+  root.addEventListener('keydown',event=>{
+    if(!event.target.matches('[data-symptom-search]'))return;
+    if(event.key==='Escape'||event.key==='Tab'){closeSymptomPicker();return;}
+    if(event.key==='ArrowDown'||event.key==='ArrowUp'){
+      event.preventDefault();
+      symptomOpen=true;
+      const count=symptomPicker.querySelectorAll('[data-symptom-suggestion]').length;
+      const step=event.key==='ArrowDown'?1:-1;
+      const current=symptomActive===-1 && step===-1?0:symptomActive;
+      symptomActive=count?(current+step+count)%count:-1;
+      filterSymptomPicker();
+      const option=symptomPicker.querySelector('[aria-selected="true"]');
+      if(option){
+        const row=option.getBoundingClientRect();
+        const list=symptomPicker.getBoundingClientRect();
+        if(row.bottom>list.bottom)symptomPicker.scrollTop+=row.bottom-list.bottom;
+        else if(row.top<list.top)symptomPicker.scrollTop-=list.top-row.top;
+      }
+    }else if(event.key==='Enter'){
+      event.preventDefault();
+      const option=symptomPicker.querySelector('[aria-selected="true"]');
+      if(option)selectSymptom(option.dataset.symptomSuggestion);
+    }
+  });
   document.addEventListener('click',event=>{if(!event.target.closest('[data-symptom-combobox]'))closeSymptomPicker();});
   function renderSymptomHelp(){
     const list=root.querySelector('[data-symptom-ranking]'),picker=root.querySelector('[data-symptom-picker]');
@@ -478,9 +739,36 @@
   window.addEventListener('storage',event=>{if(event.key===window.LCNDummy.key){demo=window.LCNDummy.get();renderAll();}if(['lcn_shared_location_preference','lcn_shared_location_cleared'].includes(event.key))renderSummaries();});
   window.addEventListener('lcn-dummy-change',()=>{const next=window.LCNDummy.get();if(next!==demo){demo=next;renderAll();}});
   window.addEventListener('homepage:location-changed',()=>renderSummaries());
+  document.addEventListener('lcn-treatment-view-changed', () => {
+    loadComparisonsIfNeeded();
+    renderSummaries();
+  });
+  costPanel?.addEventListener('lcn-therapy-cost-mode-changed', () => {
+    if (busy) return;
+    costPreviews.clear();
+    costCards.forEach(render);
+  });
   window.addEventListener('lcn-online-ready',()=>renderAfterSelection());
-  window.addEventListener('lcn-exchange-rates',()=>{renderCostControls();});
+  window.addEventListener('lcn-exchange-rates', () => {
+    renderCostControls();
+    costCards.forEach(render);
+  });
   window.addEventListener('lcn-symptoms-updated',()=>{if(busy)setTimeout(()=>sync(),300);else sync();});
+  function syncResponsiveCostLayout() {
+    const tablet = isTablet();
+    const compact = compactCosts();
+    const tabletChanged = view.classList.contains('therapy-tablet-layout') !== tablet;
+    const compactChanged = view.classList.contains('therapy-compact-costs') !== compact;
+    if (!tabletChanged && !compactChanged) return;
+    view.classList.toggle('therapy-tablet-layout', tablet);
+    view.classList.toggle('therapy-compact-costs', compact);
+    renderCostControls();
+    costCards.forEach(render);
+    window.dispatchEvent(new Event('lcn-therapy-layout-changed'));
+  }
+  [tabletViewport, narrowViewport, wideTabletViewport].forEach(query => query.addEventListener('change', syncResponsiveCostLayout));
+  window.addEventListener('resize', syncResponsiveCostLayout);
+  syncResponsiveCostLayout();
   renderAll();
   root.lcnInitialAnswers = sync();
 })();

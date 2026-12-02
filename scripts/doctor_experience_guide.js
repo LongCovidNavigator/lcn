@@ -56,6 +56,7 @@
   }
 
   function mountGuide() {
+    const mobileOverview = matchMedia('(max-width: 600px)');
     const views = [...document.querySelectorAll('.side-nav [data-view]')]
       .filter(link => link.dataset.view !== 'dashboard');
     const storageBase = doctor ? 'lcn_doctor_guide' : 'lcn_therapy_guide';
@@ -174,6 +175,16 @@
           title: 'Genesungsfortschritt', selector: '.effect-chart', answers: 'Angaben',
           reading: communityRating.readingIntro,
           readingNote: communityRating.readingClosing
+        },
+        {
+          title: 'Gamechanger', selector: '.doctor-gamechanger-chart', answers: 'Angaben', disclosureKey: 'gamechanger',
+          review: 'Hat die Behandlung bei dieser Praxis deinen Genesungsprozess entscheidend vorangetrieben? Wähle Ja oder Nein. Durch erneutes Anklicken nimmst du deine Antwort zurück.',
+          reading: 'Im Ring und neben Ja und Nein siehst du, welcher Anteil der Betroffenen die Behandlung bei dieser Praxis als entscheidend für den Genesungsfortschritt erlebt hat.',
+          options: [
+            ['Ja', 'Die Behandlung hat entscheidend zur Verbesserung beigetragen.'],
+            ['Nein', 'Die Behandlung hatte keinen entscheidenden Anteil an der Verbesserung. Sie kann trotzdem geholfen haben.']
+          ],
+          readingNote: 'Lies diese Angabe zusammen mit dem Genesungsfortschritt und beachte die Anzahl der Antworten.'
         }
       ],
       termin: [
@@ -198,11 +209,13 @@
         {
           title: 'Terminform', selector: '.appointment-variant', answers: 'Einzelangaben',
           review: 'Unter „Terminform“ sammelt die Community, ob Erst- und Folgetermine vor Ort, per Telefon oder per Video möglich sind. Klicke dazu auf die Zahl für **Möglich** oder **Nicht möglich** links oder rechts neben dem jeweiligen Balken.',
+          reviewMobile: 'Unter „Terminform“ sammelt die Community, ob Erst- und Folgetermine vor Ort, per Telefon oder per Video möglich sind. Tippe auf die Zahl bei **Ja** oder **Nein**, um deine Erfahrung zu ergänzen.',
           reviewNote: 'Telefon- und Videotermine können für Long-Covid-Betroffene mit geringer Belastbarkeit eine Erleichterung sein, weil die Anfahrt entfällt.',
           reviewOptions: [],
           reading: 'Die Community meldet, ob Termine vor Ort, per Telefon oder per Video möglich waren. Die Tabelle zeigt die Angaben getrennt für Erst- und Folgetermine.',
           explore: {
             reading: 'Hier sammelt die Community, ob Erst- und Folgetermine vor Ort, per Telefon oder per Video möglich sind. Die Zahlen neben dem jeweiligen Balken zeigen, wie oft **Möglich** oder **Nicht möglich** gemeldet wurde. Telefon- und Videotermine können für Long-Covid-Betroffene mit geringer Belastbarkeit eine Erleichterung sein, weil die Anfahrt entfällt.',
+            readingMobile: 'Hier sammelt die Community, ob Erst- und Folgetermine vor Ort, per Telefon oder per Video möglich sind. Die Zahlen bei **Ja** und **Nein** zeigen, wie oft die jeweilige Antwort gemeldet wurde. Telefon- und Videotermine können für Long-Covid-Betroffene mit geringer Belastbarkeit eine Erleichterung sein, weil die Anfahrt entfällt.',
             options: [],
             readingNote: ''
           },
@@ -224,6 +237,10 @@
           ],
           reading: 'Unter „Behandlungskosten (Eigenanteil)“ sammelt die Community Angaben dazu, was Patienten für Untersuchungen und Behandlungen in dieser Praxis selbst bezahlt haben.',
           readingOptionsIntro: 'Die Auswertung zeigt die selbst getragenen Kosten für das gewählte Land und die gewählte Versicherungsart. So sind die Beträge eingeordnet.',
+          compact: {
+            reviewOptionsIntro: 'Ziehe vom Gesamtbetrag ab, was deine Krankenversicherung übernommen hat. Deine Auswahl am Regler wird direkt gespeichert.',
+            readingOptionsIntro: 'Der Regler zeigt den Anteil der Angaben für die gewählte Kostenstufe im gewählten Land und für die gewählte Versicherungsart.'
+          },
           options: [
             ['Komplett übernommen', 'Die Krankenkasse oder Versicherung hat die Kosten vollständig getragen.'],
             ['Kostenspannen', 'Die Stufen ordnen den ungefähr selbst bezahlten Betrag ein. Bei laufenden Behandlungen kann ein geschätzter Gesamteigenanteil oder der bisher bezahlte Betrag angegeben sein.']
@@ -231,14 +248,22 @@
           readingNote: 'Die Kosten beziehen sich auf die bisherigen Untersuchungen und Behandlungen. Der Umfang kann von Person zu Person unterschiedlich sein.'
         },
         {
-          title: 'Wartezeit auf den Ersttermin', selector: '[data-choice="wait"]', answers: 'Angaben',
+          title: 'Wartezeit auf den Ersttermin', selector: '[data-choice="wait"], [data-answer-scale="wait"]', answers: 'Angaben',
           review: 'Unter „Wartezeit auf den Ersttermin“ sammelt die Community, wie lange Patienten auf ihren ersten Termin gewartet haben. Wähle in der Abbildung die Stufe, die zu deiner Wartezeit passt.',
-          reading: 'Unter „Wartezeit auf den Ersttermin“ sammelt die Community, wie lange Patienten auf ihren ersten Termin gewartet haben. Die Balken zeigen, welche Wartezeiten berichtet wurden. Die aktuelle Verfügbarkeit kann davon abweichen.'
+          reading: 'Unter „Wartezeit auf den Ersttermin“ sammelt die Community, wie lange Patienten auf ihren ersten Termin gewartet haben. Die Balken zeigen, welche Wartezeiten berichtet wurden. Die aktuelle Verfügbarkeit kann davon abweichen.',
+          compact: {
+            review: 'Wähle am Regler die Stufe, die zu deiner Wartezeit auf den ersten Termin passt. Deine Auswahl wird direkt gespeichert.',
+            reading: 'Der Regler zeigt für jede Stufe, welcher Anteil der Community so lange auf den ersten Termin gewartet hat. Die aktuelle Verfügbarkeit kann davon abweichen.'
+          }
         },
         {
-          title: 'Wartezeit auf Folgetermine', selector: '[data-choice="wait-followup"]', answers: 'Angaben',
+          title: 'Wartezeit auf Folgetermine', selector: '[data-choice="wait-followup"], [data-answer-scale="wait-followup"]', answers: 'Angaben',
           review: 'Unter „Wartezeit auf Folgetermine“ sammelt die Community, wie lange Patienten auf einen weiteren Termin gewartet haben. Wähle in der Abbildung die Stufe, die zu deiner Wartezeit passt.',
-          reading: 'Unter „Wartezeit auf Folgetermine“ sammelt die Community, wie lange Patienten auf einen weiteren Termin gewartet haben. An den Balken kannst du die gemeldeten Wartezeiten mit denen für den Ersttermin vergleichen.'
+          reading: 'Unter „Wartezeit auf Folgetermine“ sammelt die Community, wie lange Patienten auf einen weiteren Termin gewartet haben. An den Balken kannst du die gemeldeten Wartezeiten mit denen für den Ersttermin vergleichen.',
+          compact: {
+            review: 'Wähle am Regler die Stufe, die zu deiner Wartezeit auf einen Folgetermin passt. Deine Auswahl wird direkt gespeichert.',
+            reading: 'Der Regler zeigt für jede Stufe, welcher Anteil der Community so lange auf einen Folgetermin gewartet hat.'
+          }
         }
       ],
       symptome: [
@@ -504,7 +529,7 @@
 
     function answered(card) {
       if (!card) return false;
-      if (doctor) return !!card.querySelector('[data-choice][aria-pressed="true"], [data-symptom-id][aria-pressed="true"]');
+      if (doctor) return !!card.querySelector('[data-choice][aria-pressed="true"], [data-symptom-id][aria-pressed="true"], [data-guide-own-answer]');
       if(card.dataset.guideContribution === 'provider') return providerContributed;
       if(card.dataset.guideContribution) return relationshipContributions[card.dataset.guideContribution] === true;
       return !!card.querySelector('[data-option][aria-pressed="true"], [data-symptom-id][aria-pressed="true"]');
@@ -520,7 +545,7 @@
       });
       views.forEach(link => {
         const view = link.dataset.view;
-        const useOwnAnswers = doctor && mode === 'review' && link.hasAttribute('data-own-answers');
+        const useOwnAnswers = doctor && link.hasAttribute('data-own-answers');
         const cards = doctor ? [] : [...document.getElementById(view).querySelectorAll('[data-question], .ux-symptom-help')];
         const finished = !useOwnAnswers && finishedSections[view] === true;
         const done = useOwnAnswers ? link.dataset.ownAnswers === 'true'
@@ -540,6 +565,8 @@
     }
 
     function disableOrientation(dialog, remember = true) {
+      const keepPosition = !dialog && mobileOverview.matches && guide?.parentElement.matches('.overview-facts + [data-doctor-welcome]');
+      const previousTop = keepPosition ? guide.getBoundingClientRect().top : 0;
       dialog?.close();
       minimized = true;
       if (remember) {
@@ -550,6 +577,16 @@
       }
       save();
       paint(true);
+      if (keepPosition) {
+        const target = window.scrollY + guide.getBoundingClientRect().top - Math.max(previousTop, 0);
+        const maxScroll = document.scrollingElement.scrollHeight - window.innerHeight;
+        // A short overview needs room below the compact bar to keep it at the same screen position.
+        if (target > maxScroll) {
+          panel.style.setProperty('--guide-minimum-height', Math.ceil(panel.offsetHeight + target - maxScroll) + 'px');
+        }
+        guide.firstElementChild.focus({preventScroll: true});
+        window.scrollTo({top: target, behavior: 'instant'});
+      }
     }
 
     function refreshEntryAvailability(scope = document) {
@@ -596,12 +633,13 @@
     }
 
     function renderDoctorTopics(review) {
+      const compactAccess = panel.querySelector('[data-answer-scale]');
       const withHighlights = text => text.split(/(„[^“]+“|\*\*[^*]+\*\*)/).map((part, i) => {
         if (i % 2 === 0) return part;
         return part.startsWith('**') ? make('strong', part.slice(2, -2)) : make('u', part.slice(1, -1));
       });
       return (doctorTopics[panel.id] || []).flatMap(defaultTopic => {
-        const topic = mode === 'explore' && defaultTopic.explore ? {...defaultTopic, ...defaultTopic.explore} : defaultTopic;
+        const topic = {...defaultTopic, ...(mode === 'explore' && defaultTopic.explore), ...(compactAccess && defaultTopic.compact)};
         const {title, disclosureKey, selector, answers, insurance, options, reviewOptions, readingNote, publishedOnly} = topic;
         if ((review && topic.readingOnly) || !doctorTopicCard(selector) || (publishedOnly && profileParam !== 'id')) return [];
         const disclosure = make('details');
@@ -615,7 +653,17 @@
           appendCommunityRating(disclosure);
         } else {
           const description = make('p');
-          description.append(...withHighlights(review ? topic.review : topic.reading));
+          const text = review ? topic.review : topic.reading;
+          const mobileText = review ? topic.reviewMobile : topic.readingMobile;
+          if (mobileText) {
+            const desktopDescription = make('span', '', 'doctor-appointment-guide-desktop');
+            const mobileDescription = make('span', '', 'doctor-appointment-guide-mobile');
+            desktopDescription.append(...withHighlights(text));
+            mobileDescription.append(...withHighlights(mobileText));
+            description.append(desktopDescription, mobileDescription);
+          } else {
+            description.append(...withHighlights(text));
+          }
           disclosure.append(description);
           if (isEffect) disclosure.append(communityRatingOptions(false));
         }
@@ -763,9 +811,18 @@
       entry?.refreshClassification();
     }
 
+    function placeCollapsedGuide() {
+      const slot = mobileOverview.matches && panel.querySelector(':scope > .overview-facts + [data-doctor-welcome]');
+      const parent = slot || panel;
+      if (guide.parentElement !== parent) parent.prepend(guide);
+    }
+
     function paint(force = false) {
       const active = content.querySelector(doctor ? '.nd-panel[data-profile-loaded]' : '.nd-panel:not([hidden])');
       if (!active) return;
+      if (doctor && active.id === 'zugang') {
+        active.toggleAttribute('data-access-scale-read-only', !orientationIsOff() && Boolean(mode && mode !== 'review'));
+      }
       if (!force && panel === active) {
         if (doctor) updateProgress();
         return;
@@ -774,12 +831,16 @@
       const collapsed = orientationIsOff();
       if (doctor && !force && panel?.id === active.id) {
         panel = active;
-        if (guide) (collapsed ? panel : welcome || panel).prepend(guide);
+        if (guide) {
+          if (collapsed) placeCollapsedGuide();
+          else (welcome || panel).prepend(guide);
+        }
         refreshDoctorTopics();
         return;
       }
       guide?.remove();
       panel = active;
+      panel.style.removeProperty('--guide-minimum-height');
       entries = [];
       completion = sharing = null;
 
@@ -788,7 +849,7 @@
         guide = make('section', '', 'therapy-guide-collapsed');
         guide.setAttribute('aria-label', 'Orientierung ausgeschaltet');
         guide.append(button('Orientierung zurückholen', enableOrientation));
-        panel.prepend(guide);
+        placeCollapsedGuide();
         return;
       }
       if (panel.id === 'dashboard' || (panel.id !== 'ueberblick' && !mode)) {
@@ -831,8 +892,9 @@
         therapien: 'Therapieangebot erkunden'
       }[panel.id] || 'Erfahrungen einordnen');
       if (!review) guide.classList.add('therapy-guide-reading');
+      const compactAccessReview = doctor && review && panel.id === 'zugang' && panel.querySelector('[data-answer-scale]');
       const body = [make('p', doctor
-        ? doctorIntroductions[panel.id]?.[review ? 0 : 1]
+        ? compactAccessReview ? 'Wähle deine Kostenstufe und deine Wartezeiten an den Reglern. Deine Auswahl wird direkt gespeichert.' : doctorIntroductions[panel.id]?.[review ? 0 : 1]
         : review ? (panel.querySelector('[data-question], .ux-symptom-help') ? contributionPrompt : encouragement[panel.id][0]) : encouragement[panel.id][1])];
       if (doctor && profileParam === 'submission_id') {
         if (panel.id === 'symptome') body[0].textContent = 'Hier werden nach der Freigabe des Profils Erfahrungen zur Linderung einzelner Beschwerden gesammelt.';
@@ -1738,6 +1800,9 @@
 
     restore();
     if (doctor) {
+      mobileOverview.addEventListener('change', () => {
+        if (panel?.id === 'ueberblick' && guide?.matches('.therapy-guide-collapsed')) placeCollapsedGuide();
+      });
       window.addEventListener('lcn-doctor-rendered', () => paint());
       window.addEventListener('lcn-doctor-symptoms-rendered', refreshDoctorTopics);
       window.addEventListener('lcn-doctor-appointment-updated', refreshDoctorTopics);

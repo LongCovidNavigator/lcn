@@ -230,3 +230,167 @@
 }
 
 .nd-provider-map .nd-map-results{padding:0;max-height:none;overflow:visible}.nd-provider-map .nd-provider-table-wrap{overflow:auto}.nd-provider-table{width:100%;border-collapse:collapse;font-size:14px}.nd-provider-table th,.nd-provider-table td{padding:12px;border-bottom:1px solid #dbe5f1;text-align:left}.nd-provider-table th{background:#f1f8fe}.nd-provider-map .nd-show-provider{padding:9px 12px;border:1px solid #dbe5f1;border-radius:6px;background:#eef7ff;color:#0875ee}.nd-provider-map .nd-show-provider:disabled{color:#62769a;cursor:default}.nd-provider-map .doctor-card h4{margin:0 0 12px}.nd-provider-map .doctor-card p{font-size:14px}.nd-provider-map .doctor-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}@media(max-width:700px){.nd-provider-map .doctor-card-grid{grid-template-columns:1fr}.nd-provider-table{min-width:650px}.nd-provider-map .doctor-results-search-row{flex-wrap:wrap}.nd-provider-map .doctor-results-header{flex-wrap:wrap;gap:12px}}
+.nd-provider-map :is(.nd-provider-total, [data-provider-sort-help]){display:none}
+
+#view-content .nd-provider-map .doctor-results-panel{
+    --provider-toolbar-inset:16px;
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    align-items:center;
+    row-gap:8px;
+
+    .doctor-results-header{display:contents}
+    .doctor-results-header-left{
+        grid-area:1 / 1 / 2 / -1;
+        padding:10px var(--provider-toolbar-inset) 0;
+        color:#174f91;
+        font-size:16px;
+    }
+    .nd-provider-total{
+        display:inline-block;
+        padding:3px 8px;
+        border-radius:6px;
+        background:#edf6ff;
+        color:#075bd0;
+        font-size:13px;
+    }
+    .doctor-view-switch-in-header{
+        grid-area:2 / 1;
+        display:flex;
+        flex-wrap:wrap;
+        width:auto;
+        margin-left:var(--provider-toolbar-inset);
+        gap:6px;
+        border:0;
+        overflow:visible;
+    }
+    .doctor-view-switch-in-header .doctor-view-switch-button{
+        flex:none;
+        width:auto;
+        min-width:0;
+        min-height:44px;
+        padding:6px 12px;
+        border:1px solid #dbe7f2 !important;
+        border-radius:7px;
+        background:#fff !important;
+        color:#0875ee !important;
+        font-size:14px;
+    }
+    .doctor-view-switch-in-header .doctor-view-switch-button.is-active{
+        border-color:#0875ee !important;
+        background:#edf6ff !important;
+    }
+    .nd-provider-filter-toggle{
+        grid-area:2 / 2;
+        display:inline-flex;
+        align-items:center;
+        gap:6px;
+        min-height:44px;
+        margin-right:var(--provider-toolbar-inset);
+        padding:8px 10px;
+        border:0;
+        border-radius:7px;
+        background:transparent;
+        color:#0875ee;
+        font-weight:600;
+        cursor:pointer;
+    }
+    .nd-provider-filter-toggle[aria-expanded="true"]{background:#edf6ff}
+    .nd-provider-filter-toggle[aria-expanded="false"] + .doctor-results-search-panel{display:none}
+    :is(.doctor-results-search-panel, [data-provider-count], .nd-map-results){grid-column:1 / -1}
+    [data-provider-count]{margin:0;padding:0 var(--provider-toolbar-inset)}
+    [data-provider-sort-note]{display:none}
+    [data-provider-sort-help]:not(:empty){display:block;font-size:12px;margin:8px 0 0}
+
+    .nd-provider-reset-filters{
+        justify-self:end;
+        min-height:44px;
+        padding:8px 14px;
+        border:1px solid #dbe7f2;
+        border-radius:7px;
+        background:#fff;
+        color:#0875ee;
+        cursor:pointer;
+    }
+
+    &[data-provider-layout="mobile"]{
+        .doctor-view-switch-in-header{grid-column:1 / -1;margin-right:var(--provider-toolbar-inset)}
+        [data-provider-count]{grid-area:3 / 1}
+        .nd-provider-filter-toggle{grid-area:3 / 2}
+    }
+    &[data-provider-layout="tablet"] [data-provider-count][data-full-count]{
+        position:absolute;
+        width:1px;
+        height:1px;
+        padding:0;
+        overflow:hidden;
+        clip-path:inset(50%);
+        white-space:nowrap;
+    }
+}
+
+@media(max-width:650px){
+    #view-content .nd-provider-map .doctor-results-panel[data-provider-layout="mobile"]{--provider-toolbar-inset:10px}
+}
+
+#view-content #anbieter.card:has(.nd-provider-list-results){
+    padding:0;
+    border:0;
+    background:transparent;
+}
+#view-content .nd-provider-map > .nd-provider-list-results{
+    order:1;
+    min-width:0;
+    border:1px solid #dbe7f2;
+    border-radius:8px;
+    background:#fff;
+}
+#view-content .nd-provider-map > .nd-provider-list-results.nd-provider-empty{padding:12px}
+.nd-provider-list{
+    width:100%;
+    table-layout:fixed;
+    border-collapse:separate;
+    border-spacing:0;
+    text-align:left;
+    font-size:14px;
+}
+.nd-provider-list :is(th,td){
+    box-sizing:border-box;
+    padding:12px 10px;
+    border-bottom:1px solid #e2edf7;
+    vertical-align:middle;
+}
+.nd-provider-list th{background:#f1f8fe;color:#17376c}
+.nd-provider-list th:first-child{border-start-start-radius:7px}
+.nd-provider-list th:last-child{border-start-end-radius:7px}
+.nd-provider-list tr:last-child td{border-bottom:0}
+.nd-provider-list :is(th,td):first-child{
+    width:calc(3ch + 20px);
+    white-space:nowrap!important;
+    font-variant-numeric:tabular-nums;
+}
+.nd-provider-list :is(th,td):last-child{width:8rem;text-align:center}
+.nd-provider-list th button{
+    min-height:40px;
+    padding:0;
+    border:0;
+    background:transparent;
+    cursor:pointer;
+    font:inherit;
+    color:inherit;
+    text-align:inherit;
+}
+.nd-provider-list .catalog-feedback{justify-content:center}
+.nd-provider-list td:nth-child(2) > :is(a,strong){display:block;font-weight:600}
+.nd-provider-list td:nth-child(2) > :is(.lcn-online-badge,.catalog-pending-note){
+    display:block;
+    width:fit-content;
+    max-width:100%;
+    margin:5px 0 0;
+}
+@media(max-width:600px){
+    .nd-provider-list{font-size:13px}
+    .nd-provider-list :is(th,td){padding-inline:8px}
+    .nd-provider-list :is(th,td):first-child{width:calc(3ch + 16px)}
+    .nd-provider-list :is(th,td):last-child{width:7rem}
+}

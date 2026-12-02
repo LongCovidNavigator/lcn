@@ -669,6 +669,12 @@ dialog.therapy-orientation { width: min(32rem, calc(100% - 2rem)); }
   min-height: 40px; width: 100%; margin-bottom: 1rem; padding: .1rem 1rem;
   background: #eee7f5; border: 1px solid #e0d4eb; border-radius: 9px;
 }
+[data-doctor-welcome] > .therapy-guide-collapsed { position: static; margin-bottom: 0; }
+@media (max-width: 600px) {
+  #ueberblick:has([data-doctor-welcome] > .therapy-guide-collapsed) {
+    min-height: var(--guide-minimum-height, 0px);
+  }
+}
 @media (max-width: 760px) {
   .therapy-guide-collapsed { top: calc(var(--detail-header-height, 68px) + 64px); }
 }
@@ -730,10 +736,14 @@ dialog.therapy-orientation { width: min(32rem, calc(100% - 2rem)); }
     outline: 2px solid #0878e3;
     outline-offset: -2px;
   }
-  html:not([data-lcn-site-role="admin"]) body.doctor-detail-live.compact-doctor-header .side-nav a.therapy-section-complete .nav-number::after {
+  html[data-lcn-site-role="admin"] body.doctor-detail-live.compact-doctor-header .side-nav a.therapy-section-complete {
+    position: relative;
+    padding-bottom: 15px;
+  }
+  body.doctor-detail-live.compact-doctor-header .side-nav a.therapy-section-complete .nav-number::after {
     content: none;
   }
-  html:not([data-lcn-site-role="admin"]) body.doctor-detail-live.compact-doctor-header .side-nav a.therapy-section-complete::after {
+  body.doctor-detail-live.compact-doctor-header .side-nav a.therapy-section-complete::after {
     content: '';
     position: absolute;
     bottom: 6px;
@@ -980,6 +990,15 @@ dialog.therapy-orientation { width: min(32rem, calc(100% - 2rem)); }
 }
 #symptome:has(.therapy-guide-reading) .doctor-symptom-contribution { display: none; }
 #symptome:has(.therapy-guide-reading) .doctor-symptom-reading { display: inline !important; }
+@media (min-width: 751px) {
+  #symptome:not(:has(.therapy-guide-reading)) .doctor-symptom-grid > .ux-symptom-ranking {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16px;
+  }
+  #symptome:not(:has(.therapy-guide-reading)) .doctor-symptom-grid .ux-symptom-ranking button { height: 100%; }
+  #symptome:not(:has(.therapy-guide-reading)) .doctor-symptom-grid .ux-symptom-ranking button > span:first-child { overflow-wrap: anywhere; }
+  #symptome:not(:has(.therapy-guide-reading)) .doctor-symptom-grid .ux-symptom-empty { grid-column: 1 / -1; }
+}
 #doctor-symptom-info {
   display: none;
   position: absolute;

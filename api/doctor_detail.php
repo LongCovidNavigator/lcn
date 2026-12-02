@@ -11,7 +11,7 @@ header('Cache-Control: private, no-store');
 
 function sendJson($payload, $statusCode = 200) {
     http_response_code($statusCode);
-    echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+    echo json_encode($payload, JSON_UNESCAPED_UNICODE);
     exit;
 }
 
@@ -277,7 +277,7 @@ try {
                        SUM(vote = 'neutral') AS vote_neutral,
                        SUM(vote = 'contra') AS vote_worsened
                 FROM v_lcn_doctor_votes
-                WHERE review_status IN ('active', 'approved')
+                WHERE dr_id = :votes_id AND review_status IN ('active', 'approved')
                 GROUP BY dr_id
             ) wv ON d.dr_id = wv.dr_id
 
@@ -289,6 +289,7 @@ try {
 
     $doctorStmt = $pdo->prepare($doctorSql);
     $doctorStmt->bindValue(':id', $id, PDO::PARAM_INT);
+    $doctorStmt->bindValue(':votes_id', $id, PDO::PARAM_INT);
     $doctorStmt->execute();
 
     $item = $doctorStmt->fetch();
@@ -348,9 +349,7 @@ try {
     $groupedTerms['specialty'] = $research['specialty'];
 
     $treatmentsSql = "
-        SELECT c.treat_id,c.sort_order,t.slug,t.behandlung,t.typ,t.unterkategorie,
-            (SELECT COUNT(DISTINCT p.dr_id) FROM v_lcn_provider_treatments p INNER JOIN v_lcn_doctors d ON d.dr_id=p.dr_id WHERE p.treat_id=t.treat_id) AS provider_count,
-            (SELECT COUNT(DISTINCT p.dr_id) FROM v_lcn_provider_treatments p WHERE p.treat_id=t.treat_id) AS provider_total
+        SELECT c.treat_id,c.sort_order,t.slug,t.behandlung,t.typ,t.unterkategorie
         FROM v_lcn_provider_treatments c
         INNER JOIN v_lcn_treatments t ON c.treat_id=t.treat_id
         WHERE c.dr_id=:id
@@ -360,7 +359,28 @@ try {
     $treatmentsStmt->bindValue(':id', $id, PDO::PARAM_INT);
     $treatmentsStmt->execute();
 
-    $treatments = lcnApplyDoctorTreatmentRatings($pdo, $treatmentsStmt->fetchAll());
+    $treatments = $treatmentsStmt->fetchAll();
+    $treatmentIds = array_values(array_unique(array_column($treatments, 'treat_id')));
+    if ($treatmentIds) {
+        $placeholders = implode(',', array_fill(0, count($treatmentIds), '?'));
+        // Count directly from the published relationships, deduplicating each provider per treatment.
+        $providerStmt = $pdo->prepare("
+            SELECT p.treat_nd_id, COUNT(DISTINCT d.dr_id) AS provider_count,
+                   COUNT(DISTINCT p.lcn_id) AS provider_total
+            FROM tbl_cpl_entities2treatments_nd p
+            LEFT JOIN v_lcn_doctors d ON d.dr_id = p.lcn_id
+            WHERE p.relation_status IN ('bestand', 'belegt')
+              AND p.lcn_id IS NOT NULL AND p.treat_nd_id IN ($placeholders)
+            GROUP BY p.treat_nd_id
+        ");
+        $providerStmt->execute($treatmentIds);
+        $providerCounts = $providerStmt->fetchAll(PDO::FETCH_UNIQUE);
+        foreach ($treatments as &$treatment) {
+            $treatment += $providerCounts[$treatment['treat_id']] ?? ['provider_count' => 0, 'provider_total' => 0];
+        }
+        unset($treatment);
+    }
+    $treatments = lcnApplyDoctorTreatmentRatings($pdo, $treatments);
 
     $hasCoordinates = (int)$item['has_coordinates'] === 1;
 
@@ -407,10 +427,18 @@ try {
     $groupedTreatments = groupTreatmentsByType($treatments);
     $analysis = buildTreatmentAnalysis($treatments);
     // All catalog profiles with more than five distinct, existing treatments.
-    $counts = $pdo->query('SELECT c.dr_id, COUNT(DISTINCT c.treat_id) AS n FROM v_lcn_provider_treatments c INNER JOIN v_lcn_doctors d ON d.dr_id=c.dr_id INNER JOIN v_lcn_treatments t ON t.treat_id=c.treat_id GROUP BY c.dr_id HAVING COUNT(DISTINCT c.treat_id)>5')->fetchAll();
-    $ownCount = count(array_unique(array_column($treatments, 'treat_id')));
+    $counts = $pdo->query("
+        SELECT COUNT(DISTINCT c.treat_nd_id) AS n
+        FROM tbl_cpl_entities2treatments_nd c
+        INNER JOIN v_lcn_doctors d ON d.dr_id = c.lcn_id
+        INNER JOIN v_lcn_treatments t ON t.treat_id = c.treat_nd_id
+        WHERE c.relation_status IN ('bestand', 'belegt')
+        GROUP BY c.lcn_id
+        HAVING COUNT(DISTINCT c.treat_nd_id) > 5
+    ")->fetchAll(PDO::FETCH_COLUMN);
+    $ownCount = count($treatmentIds);
     $eligible = count($counts);
-    $atLeast = count(array_filter($counts, fn($row)=>(int)$row['n'] >= $ownCount));
+    $atLeast = count(array_filter($counts, fn($count) => (int)$count >= $ownCount));
     $analysis['editorial'] = lcnEditorialMatches($treatments);
     $analysis['catalog'] = ['doctor_count'=>$eligible, 'minimum_exclusive'=>5, 'own_count'=>$ownCount, 'at_least_count'=>$ownCount>5?$atLeast:null, 'top_percent'=>$ownCount>5 && $eligible>0 ? (int)ceil(100*$atLeast/$eligible) : null];
 

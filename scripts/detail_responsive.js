@@ -5,6 +5,7 @@
   const touch = matchMedia('(pointer: coarse)');
   const labels = {ueberblick:'Überblick',termin:'Belastung',zugang:'Zugang & Kosten',wirkung:'Erfahrungen',alternativen:'Alternativen',dashboard:'Dashboard'};
   const therapy = document.body.classList.contains('ux-page');
+  const detailTablet = () => document.body.matches('.doctor-tablet-layout, .therapy-tablet-layout');
   const links = [...document.querySelectorAll('.side-nav a[data-view]')].map(link => {
     const strong = link.querySelector('strong');
     if (!strong) return null;
@@ -15,18 +16,19 @@
   function update() {
     links.forEach(({link,strong,original}) => {
       const label = therapy && link.dataset.view === 'anreise' ? 'Anbieterkarte' : labels[link.dataset.view];
-      strong.textContent = compactLabels.matches ? label || original : original;
+      strong.textContent = compactLabels.matches || detailTablet() ? label || original : original;
     });
     reveal();
   }
   function reveal() {
-    if (!compact.matches && !touch.matches) return;
+    const horizontal = compact.matches || detailTablet();
+    if (!horizontal && !touch.matches) return;
     requestAnimationFrame(() => {
       const active = document.querySelector('.side-nav a[aria-current]');
       if (!active) return;
       const rail = active.closest('.nav-items');
       const bounds = active.getBoundingClientRect(), frame = rail.getBoundingClientRect();
-      if (compact.matches) {
+      if (horizontal) {
         if (bounds.left < frame.left) rail.scrollLeft -= frame.left - bounds.left;
         else if (bounds.right > frame.right) rail.scrollLeft += bounds.right - frame.right;
       } else {
@@ -36,6 +38,8 @@
     });
   }
   compactLabels.addEventListener('change',update);
+  window.addEventListener('lcn-doctor-tablet-layout-changed', update);
+  window.addEventListener('lcn-therapy-layout-changed', update);
   document.addEventListener('lcn-treatment-view-changed', reveal);
   window.addEventListener('lcn-doctor-rendered', reveal);
   window.addEventListener('hashchange',reveal);

@@ -26,7 +26,6 @@ $id = filter_var($_GET['treatment_id'] ?? null, FILTER_VALIDATE_INT, ['options'=
 $legacyId = filter_var($_GET['treat_id'] ?? null, FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
 $item = null; $error = null;
 try {
-    if($id){$merged=lcnMergedCatalogId(lcnTreatmentsNdDatabase(),'treatment',(int)$id);if($merged!==(int)$id){$params=$_GET;$params['treatment_id']=$merged;header('Location: therapie_detail.php?'.http_build_query($params),true,302);exit;}}
     if (!$id && $legacyId) {
         $mapped = lcnNdRows(lcnTreatmentsNdDatabase(), 'SELECT treat_nd_id FROM tbl_treatments_nd WHERE treat_nd_id = ?', [$legacyId]);
         if (!$mapped) { header('Location: therapie_detail.html?treat_id='.$legacyId.'&source=priority'); exit; }
@@ -34,8 +33,16 @@ try {
     }
     if (!$id) { http_response_code(400); $error = 'Bitte wähle eine Therapie aus der Suche aus.'; }
     else {
-    $item = lcnNdDetail(lcnTreatmentsNdDatabase(), $id);
-    if (!$item) { http_response_code(404); $error = 'Diese Therapie wurde nicht gefunden.'; }
+        $pdo = lcnTreatmentsNdDatabase();
+        $merged = lcnMergedCatalogId($pdo, 'treatment', $id);
+        if ($merged !== $id) {
+            $params = $_GET;
+            $params['treatment_id'] = $merged;
+            header('Location: therapie_detail.php?' . http_build_query($params), true, 302);
+            exit;
+        }
+        $item = lcnNdProfile($pdo, $id);
+        if (!$item) { http_response_code(404); $error = 'Diese Therapie wurde nicht gefunden.'; }
     }
 } catch (Throwable $e) { lcnLogApiError('therapie_detail', $e); http_response_code(503); $error = 'Die Therapie konnte gerade nicht geladen werden.'; }
 $isAdmin = lcnCurrentSiteRole() === 'admin';
