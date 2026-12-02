@@ -20,7 +20,11 @@ document.addEventListener('DOMContentLoaded',()=>{
     const anchor=tiles.at(-1)?.nextSibling||null;
     sorted.forEach(tile=>options.insertBefore(tile,anchor));
    }
-   select.addEventListener('change',()=>{sort();options.scrollLeft=0;});
+   select.addEventListener('change',()=>{
+    sort();
+    strip.scrollLeft=0;
+    options.scrollLeft=0;
+   });
    window.addEventListener('lcn-relation-feedback',event=>{feedback=event.detail||{};sort();});
    new MutationObserver(sort).observe(options,{childList:true});sort();
   }

@@ -139,6 +139,33 @@ body.compact-doctor-header #header-placeholder .profile>.contact>a,body.compact-
 /* Alternative therapies: a quiet horizontal card strip; only target cards carry votes. */
 .ux-alternative-strip{display:flex;align-items:stretch;gap:20px;padding:18px;border:1px solid #e1edf8;border-radius:10px;background:#fbfdff;max-width:100%;box-sizing:border-box}
 .ux-alternative-options{display:flex;flex:1;min-width:0;align-items:stretch;gap:14px;border-left:4px solid #bdcfe0;padding-left:20px;overflow-x:auto;overscroll-behavior-inline:contain;scroll-padding-inline:20px;padding-bottom:0}
+
+@media (751px <= width <= 1200px), (1200px < width <= 1400px) and (pointer: coarse) {
+  #alternativen .ux-alternative-section { container-type: inline-size; }
+
+  #alternativen .ux-alternative-strip {
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-padding-inline: 18px;
+  }
+
+  #alternativen .ux-alternative-options {
+    flex: 0 0 auto;
+    overflow: visible;
+  }
+
+  /* Three 270px cards, 58px of gaps and divider, 18px start padding and 2px border. */
+  @container (min-width: 888px) {
+    #alternativen .ux-alternative-strip {
+      overflow: visible;
+      padding-inline-end: clamp(0px, 100cqw - 888px, 18px);
+    }
+    #alternativen .ux-alternative-options {
+      flex: 1;
+      overflow-x: auto;
+    }
+  }
+}
 .ux-alternative-strip .ux-alternative-tile{box-sizing:border-box;flex:0 0 215px;width:215px;min-width:215px;min-height:0;padding:15px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:8px;border:1px solid #dce9f3;border-radius:8px;background:#fff;color:#173b62;text-align:left;font:400 13px/1.45 Arial,Helvetica,sans-serif;overflow-wrap:anywhere}
 .ux-alternative-strip .ux-alternative-current{background:#f2f7fb;border-left:3px solid #6997c2}
 .ux-alternative-current small{color:#547baa;font-size:11px}

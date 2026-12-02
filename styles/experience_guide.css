@@ -1088,13 +1088,32 @@ dialog.therapy-orientation { width: min(32rem, calc(100% - 2rem)); }
   .therapy-guide-paused .therapy-guide-personal-footer { margin: 0; }
 }
 
+@media (max-width: 1100px) {
+  body.compact-doctor-header #view-content #alternativen .ux-stage-section {
+    overflow: visible;
+  }
+}
+
+#alternativen .ux-combinations .ux-combination-tree { overflow: visible; }
+#alternativen .ux-combinations .ux-combination-tree.is-wrapped .ux-combination-drawing { min-width: 0; }
+#alternativen .ux-combination-tree.is-wrapped .ux-combination-parts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 14px;
+}
+
 /* Vertical layout for the therapy alternatives panel on narrow screens. */
 @media (max-width: 750px) {
   #view-content #alternativen > .card { padding: clamp(12px, 3.5vw, 20px); }
   #alternativen .ux-alternative-sort { flex-wrap: nowrap; }
   #alternativen .ux-alternative-sort select { flex: 1; min-width: 0; min-height: 44px; }
 
-  #alternativen .ux-alternative-strip,
+  #alternativen .ux-alternative-section {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #alternativen .ux-alternative-strip { display: contents; }
+
   #alternativen .ux-alternative-options {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -1113,26 +1132,41 @@ dialog.therapy-orientation { width: min(32rem, calc(100% - 2rem)); }
     gap: 8px;
   }
 
-  #alternativen .ux-alternative-strip .ux-alternative-current { gap: 5px; }
-  #alternativen .ux-alternative-strip .ux-alternative-role { padding-right: 0; }
-  #alternativen .ux-alternative-strip :is(.ux-alternative-category, .ux-alternative-subcategory) { width: auto; }
-  #alternativen .ux-alternative-feedback { position: static; align-self: stretch; }
+  #alternativen .ux-alternative-strip .ux-alternative-current {
+    grid-row: 2;
+    gap: 4px;
+    margin-bottom: 10px;
+  }
+  #alternativen .ux-alternative-section > h3 { grid-row: 1; }
+  #alternativen .ux-alternative-strip :is(.ux-alternative-role, .ux-alternative-category, .ux-alternative-subcategory) { display: none; }
+  #alternativen .ux-alternative-strip .ux-feedback-relation {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    padding-inline: 0;
+    border-inline: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  #alternativen .ux-alternative-strip .ux-alternative-name { min-width: 0; }
+  #alternativen .ux-alternative-feedback { position: static; flex-shrink: 0; }
   #alternativen .ux-alternative-add { flex-direction: row; align-items: center; min-height: 44px; }
 
-  body.compact-doctor-header #view-content #alternativen .ux-stage-section,
+  #alternativen .ux-stage-section { padding-bottom: 0; }
+
   #alternativen :is(.ux-stage-canvas, .ux-combination-tree) {
     overflow: visible;
     padding-bottom: 0;
   }
 
-  #alternativen .ux-stage-columns,
-  #alternativen .ux-combination-parts {
+  #alternativen .ux-stage-columns {
     grid-template-columns: minmax(0, 1fr);
     min-width: 0;
-    gap: 10px;
+    gap: 16px;
   }
 
-  #alternativen :is(.ux-stage-lines, .ux-combination-lines) { display: none; }
+  #alternativen .ux-stage-lines { min-width: 0; }
   #alternativen .ux-stage-column { padding: 12px; }
   #alternativen .ux-stage-column > h4 { margin-bottom: 8px; }
   #alternativen .ux-stage-stack { gap: 8px; }
@@ -1146,8 +1180,12 @@ dialog.therapy-orientation { width: min(32rem, calc(100% - 2rem)); }
   #alternativen .ux-stage-canvas .ux-stage-node.is-current { min-height: 72px !important; }
 
   #alternativen .ux-combinations .ux-combination-drawing { min-width: 0; }
-  #alternativen .ux-combinations .ux-combination-parent { width: 100%; max-width: none; }
-  #alternativen .ux-combinations .ux-combination-parts-label { margin: 10px 0 !important; }
+  #alternativen .ux-combinations .ux-combination-parent { width: min(100%, 260px); max-width: none; }
+  #alternativen .ux-combinations .ux-combination-parts-label { margin: 10px auto 22px !important; }
+  #alternativen .ux-combination-parts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 14px;
+  }
   #alternativen .ux-combinations .ux-combination-actions button { min-width: 0; flex-basis: 100%; overflow-wrap: anywhere; }
 
   #alternativen :is(.ux-stage-node, .ux-combination-parent, .ux-combination-part) {
