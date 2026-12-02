@@ -105,7 +105,7 @@ function loadTreatmentBase(PDO $pdo, int $treatId) {
                        SUM(vote = 'neutral') AS neutral,
                        SUM(vote = 'contra') AS contra
                 FROM v_lcn_treatment_votes
-                WHERE review_status IN ('active', 'approved')
+                WHERE treat_id = :vote_treat_id AND review_status IN ('active', 'approved')
                 GROUP BY treat_id
             ) lv ON lv.treat_id = t.treat_id
 
@@ -128,7 +128,7 @@ function loadTreatmentBase(PDO $pdo, int $treatId) {
                     treat_id,
                     COUNT(DISTINCT dr_id) AS provider_count
                 FROM v_lcn_provider_treatments
-                WHERE treat_id IS NOT NULL
+                WHERE treat_id = :provider_treat_id
                   AND dr_id IS NOT NULL
                 GROUP BY treat_id
             ) pc
@@ -139,6 +139,8 @@ function loadTreatmentBase(PDO $pdo, int $treatId) {
     ");
 
     $stmt->bindValue(':treat_id', $treatId, PDO::PARAM_INT);
+    $stmt->bindValue(':vote_treat_id', $treatId, PDO::PARAM_INT);
+    $stmt->bindValue(':provider_treat_id', $treatId, PDO::PARAM_INT);
     $stmt->execute();
 
     $item = $stmt->fetch();
@@ -357,7 +359,7 @@ function loadTreatmentAliases(PDO $pdo, int $treatId) {
     $stmt = $pdo->prepare("
         SELECT
             c.alias_id,
-            c.sort_order,
+            0 AS sort_order,
             c.note AS link_note,
 
             a.alias,
@@ -367,7 +369,7 @@ function loadTreatmentAliases(PDO $pdo, int $treatId) {
         INNER JOIN tbl_aliases_03 a
             ON a.alias_id = c.alias_id
         WHERE c.treat_id = :treat_id
-        ORDER BY c.sort_order ASC, a.alias ASC
+        ORDER BY a.alias ASC, c.alias_id ASC
     ");
 
     $stmt->bindValue(':treat_id', $treatId, PDO::PARAM_INT);
@@ -439,7 +441,7 @@ try {
     echo json_encode([
         'ok' => true,
         'item' => $item,
-    ], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+    ], JSON_UNESCAPED_UNICODE);
 
 } catch (Throwable $e) {
     lcnLogApiError('treatments_detail', $e);

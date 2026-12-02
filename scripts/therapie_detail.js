@@ -2,6 +2,8 @@ const priorityTreatmentContext = true;
 let currentTreatmentDetail = null;
 let treatmentProviderMap = null;
 let treatmentProviderMarkerLayer = null;
+let treatmentMapAssets;
+let treatmentMapAssetsReady = false;
 const mobileProviderResults = window.matchMedia("(max-width: 760px)");
 let currentProviderViewMode = getSavedProviderViewMode();
 const providerCardBatchSize = 30;
@@ -1336,7 +1338,7 @@ function renderTreatmentProviderMap(providers) {
     const mapElement = document.getElementById("treatment-detail-provider-map");
     const countElement = document.getElementById("treatment-detail-provider-map-count");
 
-    if (!panelElement || !mapElement || typeof L === "undefined") {
+    if (!panelElement || !mapElement) {
         return;
     }
 
@@ -1351,6 +1353,33 @@ function renderTreatmentProviderMap(providers) {
 
     if (!hasProviderMarkers && !hasUserLocation) {
         panelElement.classList.add("is-hidden");
+        return;
+    }
+
+    if (!treatmentMapAssetsReady) {
+        if (!treatmentMapAssets) {
+            const css = document.createElement('link');
+            css.rel = 'stylesheet';
+            css.href = 'assets/vendor/leaflet/leaflet.css';
+            const script = document.createElement('script');
+            script.src = 'assets/vendor/leaflet/leaflet.js';
+            treatmentMapAssets = Promise.all([css, script].map(asset => new Promise((resolve, reject) => {
+                asset.onload = resolve;
+                asset.onerror = reject;
+                if (asset === css) document.querySelector('[data-treatment-detail-styles]').before(css);
+                else document.head.append(script);
+            }))).then(() => {
+                if (!window.L) throw new Error('Leaflet unavailable');
+                window.LCNImages?.configureLeaflet(window.L);
+                treatmentMapAssetsReady = true;
+                renderTreatmentProviderMap(currentTreatmentDetail?.providers);
+            }).catch(() => {
+                css.remove();
+                script.remove();
+                treatmentMapAssets = undefined;
+                panelElement.classList.add('is-hidden');
+            });
+        }
         return;
     }
 

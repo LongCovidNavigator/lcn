@@ -153,7 +153,7 @@ window.LCNTherapyAlternativesReading = ({make, classificationContext, fieldRefer
     eyebrow: 'Alternativen erkunden',
     introduction: 'Welche Möglichkeiten gibt es rund um diese Therapie? Die Community sammelt Alternativen, ordnet verwandte Einträge ein und trägt Kombinationen zusammen. Öffne das Thema, das dich interessiert.',
     topics: {
-      alternative: {description: 'Hier findest du die von der Community vorgeschlagenen Alternativen. Scrolle seitlich durch die Liste und öffne einen Namen, um mehr über die jeweilige Therapie zu erfahren.'},
+      alternative: {description: 'Hier findest du die von der Community vorgeschlagenen Alternativen. Öffne einen Namen, um mehr über die jeweilige Therapie zu erfahren.'},
       combination: {description: diagnostic
         ? 'Hier sammelt die Community Untersuchungen, die gemeinsam durchgeführt werden. Du siehst, welche Untersuchungen jeweils zusammengehören und welche Kombinationen die Community vorschlägt.'
         : 'Hier sammelt die Community Kombinationen aus Therapien oder Wirkstoffen, deren Zusammenspiel einen zusätzlichen oder anderen Effekt erzielen soll. Du siehst, welche Bestandteile jeweils zusammengehören und welche Kombinationen die Community vorschlägt.'}

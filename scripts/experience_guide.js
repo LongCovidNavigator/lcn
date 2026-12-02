@@ -17,37 +17,17 @@
   function adaptTherapyOverview(frame) {
     const summary = frame.querySelector('.ux-overview-summary');
     const welcome = summary.querySelector('[data-therapy-welcome]');
-    const fields = summary.querySelector('.ux-identity-fields');
-    const subcategory = fields.querySelector('.ux-identity-subcategory-field');
-    const details = subcategory ? make('div', '', 'card ux-overview-frame ux-treatment-profile-details') : null;
     const mobile = window.matchMedia('(max-width: 600px)');
-    const tabletPortrait = window.matchMedia('(601px <= width <= 1200px) and (orientation: portrait), (1200px < width <= 1400px) and (orientation: portrait) and (pointer: coarse)');
 
     function syncLayout() {
       const hasGuide = !!welcome.querySelector('.therapy-guide-personal');
-      const separate = mobile.matches && (hasGuide || !!welcome.querySelector('.therapy-guide-collapsed'));
+      const separate = mobile.matches && hasGuide;
       if (separate && welcome.parentElement === summary) frame.after(welcome);
       if (!separate && welcome.parentElement !== summary) summary.append(welcome);
-
-      if (!details) return;
-      if (separate) {
-        if (details.previousElementSibling === welcome) return;
-        details.append(subcategory);
-        welcome.after(details);
-      } else if ((tabletPortrait.matches || document.body.classList.contains('therapy-tablet-layout')) && hasGuide) {
-        if (details.parentElement === summary) return;
-        details.append(subcategory);
-        summary.append(details);
-      } else if (subcategory.parentElement !== fields) {
-        fields.append(subcategory);
-        details.remove();
-      }
     }
 
     new MutationObserver(syncLayout).observe(welcome, {childList: true});
     mobile.addEventListener('change', syncLayout);
-    tabletPortrait.addEventListener('change', syncLayout);
-    window.addEventListener('lcn-therapy-layout-changed', syncLayout);
     syncLayout();
   }
 
@@ -604,12 +584,7 @@
       paint(true);
       if (keepPosition) {
         const target = window.scrollY + guide.getBoundingClientRect().top - Math.max(previousTop, 0);
-        const maxScroll = document.scrollingElement.scrollHeight - window.innerHeight;
-        // A short overview needs room below the compact bar to keep it at the same screen position.
-        if (target > maxScroll) {
-          panel.style.setProperty('--guide-minimum-height', Math.ceil(panel.offsetHeight + target - maxScroll) + 'px');
-        }
-        guide.firstElementChild.focus({preventScroll: true});
+        guide.querySelector('button').focus({preventScroll: true});
         window.scrollTo({top: target, behavior: 'instant'});
       }
     }
@@ -823,11 +798,6 @@
       entry?.refreshClassification();
     }
 
-    function placeCollapsedGuide() {
-      const parent = mobileOverview.matches && panel.id === 'ueberblick' && mobileWelcome || panel;
-      if (guide.parentElement !== parent) parent.prepend(guide);
-    }
-
     function paint(force = false) {
       const active = content.querySelector(doctor ? '.nd-panel[data-profile-loaded]' : '.nd-panel:not([hidden])');
       if (!active) return;
@@ -843,25 +813,47 @@
         return;
       }
       const welcome = active.querySelector('[data-doctor-welcome], [data-therapy-welcome]');
-      const collapsed = orientationIsOff();
       if (doctor && !force && panel?.id === active.id) {
         panel = active;
-        if (guide) (collapsed ? panel : welcome || panel).prepend(guide);
+        if (guide) (welcome || panel).prepend(guide);
         refreshDoctorTopics();
         return;
       }
       guide?.remove();
       panel = active;
-      panel.style.removeProperty('--guide-minimum-height');
       entries = [];
       completion = sharing = null;
 
       updateProgress();
-      if (collapsed) {
-        guide = make('section', '', 'therapy-guide-collapsed');
-        guide.setAttribute('aria-label', 'Orientierung ausgeschaltet');
-        guide.append(button('Orientierung zurückholen', enableOrientation));
-        placeCollapsedGuide();
+      if (orientationIsOff()) {
+        const restore = button('Orientierung zurückholen', enableOrientation);
+        if (panel.id === 'ueberblick' && welcome) {
+          guide = make('section', '', 'experience-guide-banner therapy-guide-personal therapy-guide-paused');
+          if (doctor) {
+            const copy = make('div', '', 'experience-guide-copy');
+            guide.classList.add('experience-guide');
+            restore.classList.add('therapy-guide-dismiss');
+            copy.append(make('h2', 'Du bist ohne Begleitung unterwegs'),
+              make('p', 'Wenn du Unterstützung beim Erkunden möchtest, kannst du die Orientierung wieder einschalten.'),
+              restore);
+            guide.append(copy);
+          } else {
+            const footer = make('div', '', 'therapy-guide-personal-footer');
+            restore.classList.add('therapy-guide-restore');
+            footer.append(restore);
+            const intro = make('div', '', 'therapy-guide-paused-intro');
+            intro.append(make('h2', 'Ohne Begleitung'),
+              make('p', 'Wähle in der Übersicht einen Bereich und erkunde die Therapie in deinem Tempo.', 'therapy-guide-intro'));
+            illustrated(guide, '', intro, footer);
+            guide.querySelector('.experience-guide-eyebrow')?.remove();
+          }
+          welcome.append(guide);
+        } else {
+          guide = make('section', '', 'therapy-guide-collapsed');
+          guide.setAttribute('aria-label', 'Orientierung ausgeschaltet');
+          guide.append(restore);
+          panel.prepend(guide);
+        }
         return;
       }
       if (panel.id === 'dashboard' || (panel.id !== 'ueberblick' && !mode)) {
@@ -1820,9 +1812,6 @@
     }
 
     restore();
-    mobileOverview.addEventListener('change', () => {
-      if (panel?.id === 'ueberblick' && guide?.matches('.therapy-guide-collapsed')) placeCollapsedGuide();
-    });
     if (doctor) {
       window.addEventListener('lcn-doctor-rendered', () => paint());
       window.addEventListener('lcn-doctor-symptoms-rendered', refreshDoctorTopics);

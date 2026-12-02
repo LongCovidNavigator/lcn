@@ -5,7 +5,16 @@ function lcnDiscoveryName(string $name): string {
 }
 function lcnTreatmentDiscoveryGraph(PDO $pdo): array {
     $graph=lcnBuildTreatmentDiscoveryGraph(lcnNdRows($pdo, 'SELECT t.treat_nd_id,t.treatmentname,t.typ,t.review_status,a.alias_id,a.alias,a.alias_type,c.relation_type AS member_relation_type FROM tbl_treatments_nd t LEFT JOIN tbl_cpl_treatments_nd2aliases c ON c.treat_nd_id=t.treat_nd_id LEFT JOIN tbl_aliases_03 a ON a.alias_id=c.alias_id WHERE t.review_status<>\'rejected_group\' ORDER BY t.treat_nd_id,a.alias_id'));
-    $proposals=lcnNdRows($pdo,"SELECT s.payload FROM community_submissions s LEFT JOIN catalog_relation_feedback f ON f.relation_key=CONCAT('s:',s.submission_id) WHERE s.entity_type='treatment' AND s.review_status IN ('pending','reviewing') GROUP BY s.submission_id,s.payload ORDER BY COUNT(CASE WHEN f.stance=1 THEN 1 END) DESC,s.submission_id");
+    $proposals = lcnNdRows($pdo, "
+        SELECT s.payload
+        FROM community_submissions s
+        WHERE s.entity_type = 'treatment' AND s.review_status IN ('pending', 'reviewing')
+        ORDER BY (
+            SELECT COUNT(*)
+            FROM catalog_relation_feedback f
+            WHERE f.relation_key = CONCAT('s:', s.submission_id) AND f.stance = 1
+        ) DESC, s.submission_id
+    ");
     $selected=[];
     foreach($proposals as $proposal){
         $r=json_decode($proposal['payload'],true)['treatment_relationship']??[];

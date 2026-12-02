@@ -265,7 +265,6 @@ dialog.therapy-empty-state[open]::backdrop {
 .therapy-guide-progress { color: #665972; font-size: .8rem!important; }
 .therapy-guide-progress.is-complete { color: #28714d; }
 .doctor-detail-live .side-nav .nav-number { position: relative; }
-.doctor-detail-live .therapy-guide-collapsed { top: var(--detail-header-height, 76px); }
 @media (max-width: 700px) {
   .experience-guide-banner .experience-guide-art { display: none; }
   .therapy-guide-note .experience-guide-copy { padding: .85rem; }
@@ -664,19 +663,14 @@ dialog.therapy-orientation { width: min(32rem, calc(100% - 2rem)); }
 .experience-guide-banner.therapy-guide-personal .therapy-guide-personal-footer .therapy-guide-dismiss:hover { background: #fff!important; }
 .therapy-guide-note .experience-guide-actions > .therapy-guide-dismiss { margin-left: auto; }
 .therapy-guide-collapsed {
-  position: sticky; top: var(--detail-header-height, 76px); z-index: 5;
   display: flex; justify-content: flex-end; align-items: center; box-sizing: border-box;
   min-height: 40px; width: 100%; margin-bottom: 1rem; padding: .1rem 1rem;
   background: #eee7f5; border: 1px solid #e0d4eb; border-radius: 9px;
 }
-[data-doctor-welcome] > .therapy-guide-collapsed { position: static; margin-bottom: 0; }
 @media (max-width: 600px) {
-  #ueberblick:has([data-doctor-welcome] > .therapy-guide-collapsed) {
+  #ueberblick:has([data-doctor-welcome] > .therapy-guide-paused) {
     min-height: var(--guide-minimum-height, 0px);
   }
-}
-@media (max-width: 760px) {
-  .therapy-guide-collapsed { top: calc(var(--detail-header-height, 68px) + 64px); }
 }
 .therapy-guide-collapsed button {
   min-height: 36px; padding: .3rem 0; border: 0; background: transparent;
@@ -763,7 +757,7 @@ dialog.therapy-orientation { width: min(32rem, calc(100% - 2rem)); }
   html:not([data-lcn-site-role="admin"]) body.doctor-detail-live.compact-doctor-header #header-placeholder {
     position: relative;
   }
-  html:not([data-lcn-site-role="admin"]) body.doctor-detail-live.compact-doctor-header :is(.detail-layout > .side-nav, .therapy-guide-collapsed) {
+  html:not([data-lcn-site-role="admin"]) body.doctor-detail-live.compact-doctor-header .detail-layout > .side-nav {
     position: static;
   }
   html:not([data-lcn-site-role="admin"]) body.doctor-detail-live.compact-doctor-header :is(#view-content, #view-content > .nd-panel, #treatment-section, #treatment-results) {

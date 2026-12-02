@@ -9,12 +9,13 @@
   let draft = {}, serverCounts = {}, comparisonProfiles = null, dummyCounts = {}, symptomHelp = {symptoms:[],catalog:[]}, busy = false, loaded = false;
   const endpoint = 'api/treatment_answer.php';
   const view = document.body;
-  const tabletViewport = matchMedia('(pointer: coarse) and (min-width: 700px)');
+  const tabletViewport = matchMedia('(pointer: coarse) and (min-width: 651px)');
   const narrowViewport = matchMedia('(max-width: 1100px)');
-  const wideTabletViewport = matchMedia('(min-width: 834px)');
+  const phoneViewport = matchMedia('(max-width: 650px)');
   const shortScreenSide = () => Math.min(screen.width, screen.height);
   const isTablet = () => tabletViewport.matches && shortScreenSide() >= 700 && Math.max(screen.width, screen.height) <= 1440;
-  const compactCosts = () => isTablet() ? shortScreenSide() < 834 || !wideTabletViewport.matches : narrowViewport.matches;
+  const phoneCostLayout = () => phoneViewport.matches || isTablet();
+  const compactCosts = () => phoneCostLayout() || narrowViewport.matches;
   const answerControls = '[data-option],[data-clear],[data-segment],[data-symptom-id],[data-symptom-search],[data-symptom-toggle],[data-therapy-cost-range]';
   const statusNode = document.createElement('p');statusNode.setAttribute('role','status');statusNode.className='ux-test-notice ux-answer-status';root.querySelector('#view-content').prepend(statusNode);
   let feedbackTimer;
@@ -84,7 +85,8 @@
       if (bar) {
         const share = (percent || 0) + '%';
         if (id === 'effect') bar.style.setProperty('--effect-share', share);
-        else bar.style[card.dataset.kind === 'effect' || id === 'access' ? 'height' : 'width'] = share;
+        else if (id === 'access') bar.style.setProperty('--access-share', share);
+        else bar.style[card.dataset.kind === 'effect' ? 'height' : 'width'] = share;
       }
     });
     const ownSummary=card.querySelector('.ux-own');
@@ -433,7 +435,10 @@
   }
 
   const costStageCount = 8;
-  const stageMarkers = '<span></span>'.repeat(costStageCount);
+  const regularCostStages = Array.from({length: costStageCount}, (_, index) => index);
+  const phoneCostStages = [8, 9, ...regularCostStages];
+  const costStages = () => phoneCostLayout() ? phoneCostStages : regularCostStages;
+  const stageMarkers = '<span></span>'.repeat(phoneCostStages.length);
   const costAmount = option => initialUpper(window.LCNCost.amount(option.dataset.value));
   function makeCostSlider(card) {
     const id = 'therapy-cost-range-' + card.dataset.question;
@@ -447,6 +452,7 @@
         <input id="${id}" type="range" min="0" max="${costStageCount - 1}" step="1" data-therapy-cost-range
           aria-label="${escape(title)}" aria-describedby="${id}-share">
         <div class="therapy-cost-dots" aria-hidden="true">${stageMarkers}</div>
+        <div class="therapy-cost-labels" aria-hidden="true">${stageMarkers}</div>
       </div>
       <div class="therapy-cost-ends" aria-hidden="true"><span></span><span></span></div>
       <span class="therapy-cost-sr" id="${id}-share" aria-live="polite"></span>`;
@@ -461,12 +467,12 @@
     const commit = async (toggle = false) => {
       if (!compactCosts() || !loaded || busy || card.closest('[data-therapy-cost-read-only]')) return;
       const currentKey = key(card);
-      const index = input.valueAsNumber;
+      const index = costStages()[input.valueAsNumber];
       const value = card.querySelector(`[data-option="${index}"]`).dataset.value;
       const same = draft[currentKey]?.value === value;
       if (same && !toggle) return;
       if (same) costPreviews.delete(currentKey);
-      else costPreviews.set(currentKey, index);
+      else costPreviews.set(currentKey, input.valueAsNumber);
       renderCostSlider(card, displayedCounts(card), draft[currentKey]);
       const focused = document.activeElement === input;
       await choose(card, index, true);
@@ -494,30 +500,41 @@
   function renderCostSlider(card, counts, own) {
     const slider = card.querySelector('.therapy-cost-slider');
     const options = [...card.querySelectorAll('[data-option]')].sort((a, b) => a.dataset.option - b.dataset.option);
-    const stages = options.slice(0, costStageCount);
+    const stages = costStages();
     const selected = options.findIndex(option => option.dataset.value === own?.value);
     const preview = costPreviews.get(key(card));
     const highest = counts.slice(0, costStageCount).reduce((max, count, index) => count > counts[max] ? index : max, 0);
-    const position = preview ?? (selected >= 0 && selected < costStageCount ? selected : highest);
-    const shown = preview === undefined && selected >= costStageCount ? selected : position;
+    const selectedPosition = stages.indexOf(selected);
+    const position = preview ?? (selectedPosition >= 0 ? selectedPosition : stages.indexOf(highest));
+    const shown = preview === undefined && selected >= 0 ? selected : stages[position];
     const input = slider.querySelector('input');
+    input.max = stages.length - 1;
     input.value = position;
     const total = counts.reduce((sum, count) => sum + count, 0);
-    const share = index => total ? Math.round(counts[index] * 100 / total) + ' %' : '–';
-    input.setAttribute('aria-valuetext', costAmount(stages[position]));
-    slider.querySelector('.therapy-cost-sr').textContent = total ? share(position) + ' der Angaben in dieser Stufe' : 'Noch keine Community-Angaben';
-    slider.querySelector('output').textContent = costAmount(options[shown]);
+    const share = (index, separator = ' ') => total ? Math.round(counts[index] * 100 / total) + separator + '%' : '–';
+    const shownLabel = phoneCostLayout() && shown === 9
+      ? costAmount(options[shown]) + ' (' + window.LCNCost.amount('0 €') + ')'
+      : costAmount(options[shown]);
+    input.setAttribute('aria-valuetext', stages[position] === shown ? shownLabel : costAmount(options[stages[position]]));
+    slider.querySelector('.therapy-cost-sr').textContent = total ? share(stages[position]) + ' der Angaben in dieser Stufe' : 'Noch keine Community-Angaben';
+    slider.querySelector('output').textContent = shownLabel;
+    slider.toggleAttribute('data-cost-not-applicable', shown === 8);
     slider.toggleAttribute('data-cost-idle', selected < 0 && preview === undefined);
     slider.toggleAttribute('data-cost-preview', shown !== selected);
     slider.querySelector('[data-cost-conversion]').textContent = window.LCNCost.converted(options[shown].dataset.value, undefined, 0);
     const ends = slider.querySelector('.therapy-cost-ends');
-    ends.firstElementChild.textContent = costAmount(stages[0]);
-    ends.lastElementChild.textContent = costAmount(stages.at(-1));
+    ends.firstElementChild.textContent = costAmount(options[stages[0]]);
+    ends.lastElementChild.textContent = costAmount(options[costStageCount - 1]);
     const dots = slider.querySelector('.therapy-cost-dots').children;
+    const labels = slider.querySelector('.therapy-cost-labels').children;
     [...slider.querySelector('.therapy-cost-ticks').children].forEach((tick, index) => {
-      tick.textContent = share(index);
-      tick.classList.toggle('is-current', index === shown);
-      dots[index].classList.toggle('is-current', index === shown);
+      const optionIndex = stages[index];
+      tick.hidden = dots[index].hidden = optionIndex === undefined;
+      tick.textContent = optionIndex === undefined ? '' : share(optionIndex, phoneCostLayout() ? '' : ' ');
+      tick.classList.toggle('is-current', optionIndex === shown);
+      dots[index].classList.toggle('is-current', optionIndex === shown);
+      labels[index].textContent = optionIndex === 0 ? 'Über\u00adnommen' : optionIndex === undefined ? '' : costAmount(options[optionIndex]);
+      labels[index].classList.toggle('is-current', optionIndex === shown && (selected >= 0 || preview !== undefined));
     });
   }
 
@@ -578,7 +595,7 @@
         chart.after(special);
         chart.before(makeCostSlider(card));
       }
-      const separated = compact || tablet;
+      const separated = compact;
       const extras = [8, 9].map(index => card.querySelector('[data-option="' + index + '"]'));
       if (separated) {
         if (extras[0].parentElement !== special) special.append(...extras);
@@ -739,7 +756,13 @@
   window.addEventListener('storage',event=>{if(event.key===window.LCNDummy.key){demo=window.LCNDummy.get();renderAll();}if(['lcn_shared_location_preference','lcn_shared_location_cleared'].includes(event.key))renderSummaries();});
   window.addEventListener('lcn-dummy-change',()=>{const next=window.LCNDummy.get();if(next!==demo){demo=next;renderAll();}});
   window.addEventListener('homepage:location-changed',()=>renderSummaries());
+  function loadViewResources() {
+    const active = root.querySelector('.nd-panel:not([hidden])');
+    if (active?.matches('#zugang, #dashboard')) window.LCNCost?.loadRates?.();
+    if (active?.matches('#anreise') || active?.querySelector('[data-treatment-score]')) window.LCNOnline?.loadCatalog?.();
+  }
   document.addEventListener('lcn-treatment-view-changed', () => {
+    loadViewResources();
     loadComparisonsIfNeeded();
     renderSummaries();
   });
@@ -759,16 +782,21 @@
     const compact = compactCosts();
     const tabletChanged = view.classList.contains('therapy-tablet-layout') !== tablet;
     const compactChanged = view.classList.contains('therapy-compact-costs') !== compact;
-    if (!tabletChanged && !compactChanged) return;
+    const phone = phoneCostLayout();
+    const phoneChanged = view.classList.contains('therapy-phone-costs') !== phone;
+    if (!tabletChanged && !compactChanged && !phoneChanged) return;
+    if (phoneChanged) costPreviews.clear();
+    view.classList.toggle('therapy-phone-costs', phone);
     view.classList.toggle('therapy-tablet-layout', tablet);
     view.classList.toggle('therapy-compact-costs', compact);
     renderCostControls();
     costCards.forEach(render);
     window.dispatchEvent(new Event('lcn-therapy-layout-changed'));
   }
-  [tabletViewport, narrowViewport, wideTabletViewport].forEach(query => query.addEventListener('change', syncResponsiveCostLayout));
+  [tabletViewport, narrowViewport, phoneViewport].forEach(query => query.addEventListener('change', syncResponsiveCostLayout));
   window.addEventListener('resize', syncResponsiveCostLayout);
   syncResponsiveCostLayout();
+  loadViewResources();
   renderAll();
   root.lcnInitialAnswers = sync();
 })();

@@ -180,11 +180,36 @@ body.compact-doctor-header #header-placeholder .profile>.detail-menu-toggle{righ
 @container (620px <= width < 900px){
   .ux-community-ratings{grid-template-columns:minmax(0,3fr) minmax(235px,2fr)}
   .ux-page .ux-community-ratings > [data-question="gamechanger"]{padding-inline:16px}
-  .ux-page .ux-community-ratings > .ux-question[data-question="gamechanger"] .ux-question-heading{flex-wrap:wrap}
+  .ux-page .ux-community-ratings > .ux-question[data-question="gamechanger"] .ux-question-heading{
+    flex-wrap:wrap;min-height:0;margin-bottom:10px
+  }
   .ux-page .ux-community-ratings > .ux-question[data-question="gamechanger"] .ux-question-meta{flex:0 0 auto;max-width:100%}
-  .ux-page .ux-community-ratings > .ux-question[data-question="gamechanger"] [data-community-note]{overflow-wrap:normal}
+  .ux-page .ux-community-ratings > .ux-question[data-question="gamechanger"] [data-community-note]{min-height:0;overflow-wrap:normal}
+  .ux-community-ratings > [data-question="gamechanger"] > .ux-gamechanger-answer{margin-block:0}
+  .ux-community-ratings .ux-question .effect-column{font-size:13px}
+  .ux-community-ratings .effect-chart .effect-bar{height:20px}
   .ux-page .ux-community-ratings .ux-gamechanger-answer .ux-chart.ux-donut{
-    grid-template-columns:min(105px,34%) minmax(0,1fr);column-gap:10px
+    width:min(100%,184px);
+    margin-block:0;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-template-rows:auto auto;
+    justify-items:center;
+    gap:6px 12px
+  }
+  .ux-page .ux-community-ratings .ux-gamechanger-answer svg.ux-donut{
+    grid-area:1 / 1 / 2 / -1;
+    width:129px
+  }
+  .ux-page .ux-community-ratings .ux-gamechanger-option{
+    grid-area:2 / 1;
+    grid-template-columns:auto;
+    justify-items:center;
+    gap:4px
+  }
+  .ux-page .ux-community-ratings .ux-gamechanger-option + .ux-gamechanger-option{grid-area:2 / 2}
+  .ux-page .ux-community-ratings .ux-gamechanger-answer .ux-gamechanger-option [data-option]{
+    justify-self:center;
+    font-size:14px
   }
   .ux-page .ux-community-ratings .ux-gamechanger-answer .ux-gamechanger-option [data-percent]{font-size:14px}
 }
@@ -271,19 +296,7 @@ body.compact-doctor-header.therapy-tablet-layout #view-content #zugang .interact
 body.compact-doctor-header.therapy-tablet-layout #view-content #zugang .interactive-dot-scale > button::before {
   top: calc(var(--dot-scale-padding-block) + var(--dot-scale-percent-height) + var(--dot-scale-gap) + (var(--dot-scale-marker-size) - 2px) / 2);
 }
-body.therapy-tablet-layout:not(.therapy-compact-costs) #view-content .cost-question-heading {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 6px 12px;
-}
-body.therapy-tablet-layout:not(.therapy-compact-costs) #view-content .cost-question-heading .ux-question-meta { display: contents; }
-body.therapy-tablet-layout:not(.therapy-compact-costs) #view-content .cost-question-heading .insurance-toggle {
-  grid-column: 1 / -1;
-  justify-self: end;
-}
-
-.therapy-cost-slider, .therapy-cost-special:empty { display: none; }
+.therapy-cost-slider, .therapy-cost-special:empty, .therapy-cost-labels { display: none; }
 body.therapy-compact-costs #view-content .ux-question[data-kind="cost"] > .interactive-dot-scale,
 body.therapy-compact-costs #view-content .ux-question[data-kind="cost"] .insurance-toggle { display: none; }
 body.therapy-compact-costs #view-content .ux-question[data-kind="cost"] > .therapy-cost-slider { display: block; margin-top: 12px; }
@@ -391,6 +404,50 @@ body.therapy-compact-costs #zugang:not([data-therapy-cost-read-only]) .ux-questi
 }
 .therapy-cost-special .ux-choice :is(.dot, .ux-selected, .cost-converted) { display: none; }
 .therapy-cost-special .ux-choice [data-percent] { white-space: nowrap; }
+
+body.therapy-phone-costs .therapy-cost-special:not(:empty) { display: none; }
+body.therapy-phone-costs .therapy-cost-readout {
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: 18px 18px;
+  align-items: center;
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+body.therapy-phone-costs .therapy-cost-readout output { justify-self: end; }
+body.therapy-phone-costs .therapy-cost-readout [data-cost-conversion] { grid-row: 2; justify-self: end; }
+body.therapy-phone-costs #zugang:not([data-therapy-cost-read-only]) [data-cost-idle] .therapy-cost-readout output { display: none; }
+body.therapy-phone-costs .therapy-cost-track { --therapy-cost-tick-width: 10%; }
+body.therapy-phone-costs .therapy-cost-dots span:nth-child(-n+2)::before {
+  width: auto;
+  height: 6px;
+  background: none;
+  color: #406290;
+  font-size: 11px;
+  line-height: 6px;
+}
+body.therapy-phone-costs .therapy-cost-dots span:nth-child(1)::before { content: '⊘'; }
+body.therapy-phone-costs .therapy-cost-dots span:nth-child(2)::before { content: '0'; }
+body.therapy-phone-costs .therapy-cost-ticks { font-size: 10px; }
+body.therapy-phone-costs .therapy-cost-ends { align-items: center; min-height: 36px; }
+body.therapy-tablet-layout .therapy-cost-slider { container-type: inline-size; }
+@container (min-width: 580px) {
+  body.therapy-tablet-layout .therapy-cost-labels {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    margin: 8px 0 12px;
+    color: #406290;
+    font-size: 11px;
+    line-height: 1.3;
+    text-align: center;
+  }
+  body.therapy-tablet-layout .therapy-cost-labels .is-current { color: #173871; font-weight: 700; }
+  body.therapy-tablet-layout .therapy-cost-ends { display: none; }
+}
+body.therapy-phone-costs [data-cost-not-applicable] { --therapy-na-marker: #6b7280; }
+body.therapy-phone-costs [data-cost-not-applicable] .therapy-cost-dots .is-current::before { color: var(--therapy-na-marker); }
+body.therapy-phone-costs [data-cost-not-applicable] input::-webkit-slider-thumb { background: var(--therapy-na-marker); box-shadow: 0 0 0 1px var(--therapy-na-marker); }
+body.therapy-phone-costs [data-cost-not-applicable] input::-moz-range-thumb { background: var(--therapy-na-marker); box-shadow: 0 0 0 1px var(--therapy-na-marker); }
 
 body.therapy-compact-costs #view-content .cost-answer-footer,
 body.therapy-compact-costs #view-content .cost-answer-footer > .cost-preferences { display: grid; width: 100%; }

@@ -265,7 +265,6 @@ dialog.therapy-empty-state[open]::backdrop {
 .therapy-guide-progress { color: #665972; font-size: .8rem!important; }
 .therapy-guide-progress.is-complete { color: #28714d; }
 .doctor-detail-live .side-nav .nav-number { position: relative; }
-.doctor-detail-live .therapy-guide-collapsed { top: var(--detail-header-height, 76px); }
 @media (max-width: 700px) {
   .experience-guide-banner .experience-guide-art { display: none; }
   .therapy-guide-note .experience-guide-copy { padding: .85rem; }
@@ -291,16 +290,6 @@ dialog.therapy-empty-state[open]::backdrop {
 .therapy-intent-carousel { margin-top: .4rem; }
 [data-therapy-welcome] { align-self: start; }
 #ueberblick > [data-therapy-welcome] { margin-block-start: 14px; }
-.ux-treatment-profile-details .ux-identity-subcategory-field {
-  display: grid;
-  gap: 4px;
-  color: #17365d;
-  overflow-wrap: anywhere;
-}
-.ux-treatment-profile-details .ux-identity-subcategory-field > span {
-  font-size: .875rem;
-  color: #315579;
-}
 @media (601px <= width <= 1200px), (1200px < width <= 1400px) and (pointer: coarse) {
   .ux-page [data-mobile-therapy-overview] .ux-overview-summary:has(> [data-therapy-welcome] > .therapy-guide-personal) {
     grid-template-columns: clamp(195px, 23%, 235px) minmax(0, 1fr);
@@ -325,10 +314,6 @@ dialog.therapy-empty-state[open]::backdrop {
   }
   .ux-page #ueberblick [data-mobile-therapy-overview] .ux-overview-summary:has(> [data-therapy-welcome] > .therapy-guide-personal) .ux-identity-field {
     padding-inline: 10px;
-  }
-  .ux-page [data-mobile-therapy-overview] .ux-overview-summary > .ux-treatment-profile-details {
-    grid-column: 1 / -1;
-    padding-block: 14px;
   }
   @media (orientation: portrait) {
     .ux-page [data-mobile-therapy-overview] .ux-overview-summary:has(> [data-therapy-welcome] > .therapy-guide-personal) {
@@ -726,19 +711,9 @@ dialog.therapy-orientation { width: min(32rem, calc(100% - 2rem)); }
 .experience-guide-banner.therapy-guide-personal .therapy-guide-personal-footer .therapy-guide-dismiss:hover { background: #fff!important; }
 .therapy-guide-note .experience-guide-actions > .therapy-guide-dismiss { margin-left: auto; }
 .therapy-guide-collapsed {
-  position: sticky; top: var(--detail-header-height, 76px); z-index: 5;
   display: flex; justify-content: flex-end; align-items: center; box-sizing: border-box;
   min-height: 40px; width: 100%; margin-bottom: 1rem; padding: .1rem 1rem;
   background: #eee7f5; border: 1px solid #e0d4eb; border-radius: 9px;
-}
-[data-therapy-welcome] > .therapy-guide-collapsed { position: static; margin-bottom: 0; }
-@media (max-width: 600px) {
-  #ueberblick:has([data-therapy-welcome] > .therapy-guide-collapsed) {
-    min-height: var(--guide-minimum-height, 0px);
-  }
-}
-@media (max-width: 760px) {
-  .therapy-guide-collapsed { top: calc(var(--detail-header-height, 68px) + 64px); }
 }
 .therapy-guide-collapsed button {
   min-height: 36px; padding: .3rem 0; border: 0; background: transparent;
@@ -825,22 +800,11 @@ dialog.therapy-orientation { width: min(32rem, calc(100% - 2rem)); }
   body.ux-page.nd-detail.compact-doctor-header:has(.ux-detail[data-therapy-standard]) #header-placeholder {
     position: relative;
   }
-  body.ux-page.nd-detail.compact-doctor-header .ux-detail[data-therapy-standard] :is(.side-nav, .therapy-guide-collapsed) {
+  body.ux-page.nd-detail.compact-doctor-header .ux-detail[data-therapy-standard] .side-nav {
     position: static;
   }
   body.ux-page.compact-doctor-header .ux-detail[data-therapy-standard] :is(#view-content, #view-content > .nd-panel, #anbieter, #community-bewertung) {
     scroll-margin-top: 12px;
-  }
-  .ux-page .ux-detail[data-therapy-standard] #ueberblick > .ux-treatment-profile-details .ux-identity-subcategory-field {
-    gap: 10px;
-  }
-  .ux-page .ux-detail[data-therapy-standard] #ueberblick > .ux-treatment-profile-details .ux-identity-subcategory-field > span {
-    padding-bottom: 10px;
-    border-bottom: 1px solid #e1eafa;
-    color: #102d60;
-    font-size: 18px;
-    font-weight: 700;
-    line-height: 1.2;
   }
   #therapy-back-to-top:not([hidden]) {
     position: fixed;
@@ -1072,4 +1036,140 @@ dialog.therapy-orientation { width: min(32rem, calc(100% - 2rem)); }
   #symptome.nd-panel:not(:has(.therapy-guide-reading)) .ux-symptom-grid > .ux-symptom-ranking:empty { display: none; }
   #symptome.nd-panel:not(:has(.therapy-guide-reading)) .ux-symptom-grid > .ux-symptom-picker { max-width: 420px; }
   #symptome.nd-panel:not(:has(.therapy-guide-reading)) .ux-symptom-ranking button > span:first-child { overflow-wrap: anywhere; }
+}
+
+[data-therapy-welcome] > .therapy-guide-paused {
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 23rem;
+  background: linear-gradient(125deg, #f8f2fc, #e1d3ed 70%);
+}
+[data-therapy-welcome] > .therapy-guide-paused > .experience-guide-copy {
+  box-sizing: border-box;
+  min-height: 26.5rem;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+}
+.therapy-guide-paused .therapy-guide-paused-intro { max-width: 46%; }
+.ux-page [data-therapy-welcome] > .therapy-guide-paused > .experience-guide-art {
+  display: block;
+  width: 65%;
+  object-position: center;
+  mask-image: linear-gradient(to right, transparent, #000 48%);
+}
+.therapy-guide-paused .therapy-guide-personal-footer .therapy-guide-restore {
+  min-height: 44px;
+  margin: 0;
+  padding: .3rem 0;
+  border: 0;
+  background: transparent;
+  color: #614584;
+  font: inherit;
+  font-size: .85rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.therapy-guide-paused .therapy-guide-restore:hover { color: #3e2855; }
+
+@media (max-width: 600px) {
+  [data-therapy-welcome] > .therapy-guide-paused {
+    min-height: 40px;
+    background: #eee7f5;
+    border-radius: 9px;
+  }
+  [data-therapy-welcome] > .therapy-guide-paused > .experience-guide-copy {
+    min-height: 0;
+    align-items: flex-end;
+    padding: .1rem 1rem;
+  }
+  .therapy-guide-paused .therapy-guide-paused-intro,
+  .ux-page [data-therapy-welcome] > .therapy-guide-paused > .experience-guide-art { display: none; }
+  .therapy-guide-paused .therapy-guide-personal-footer { margin: 0; }
+}
+
+/* Vertical layout for the therapy alternatives panel on narrow screens. */
+@media (max-width: 750px) {
+  #view-content #alternativen > .card { padding: clamp(12px, 3.5vw, 20px); }
+  #alternativen .ux-alternative-sort { flex-wrap: nowrap; }
+  #alternativen .ux-alternative-sort select { flex: 1; min-width: 0; min-height: 44px; }
+
+  #alternativen .ux-alternative-strip,
+  #alternativen .ux-alternative-options {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    overflow: visible;
+  }
+
+  #alternativen .ux-alternative-strip .ux-alternative-tile {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    padding: 12px;
+    gap: 8px;
+  }
+
+  #alternativen .ux-alternative-strip .ux-alternative-current { gap: 5px; }
+  #alternativen .ux-alternative-strip .ux-alternative-role { padding-right: 0; }
+  #alternativen .ux-alternative-strip :is(.ux-alternative-category, .ux-alternative-subcategory) { width: auto; }
+  #alternativen .ux-alternative-feedback { position: static; align-self: stretch; }
+  #alternativen .ux-alternative-add { flex-direction: row; align-items: center; min-height: 44px; }
+
+  body.compact-doctor-header #view-content #alternativen .ux-stage-section,
+  #alternativen :is(.ux-stage-canvas, .ux-combination-tree) {
+    overflow: visible;
+    padding-bottom: 0;
+  }
+
+  #alternativen .ux-stage-columns,
+  #alternativen .ux-combination-parts {
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+    gap: 10px;
+  }
+
+  #alternativen :is(.ux-stage-lines, .ux-combination-lines) { display: none; }
+  #alternativen .ux-stage-column { padding: 12px; }
+  #alternativen .ux-stage-column > h4 { margin-bottom: 8px; }
+  #alternativen .ux-stage-stack { gap: 8px; }
+
+  /* Neutralize the geometry applied by the desktop diagram on resize. */
+  #alternativen .ux-stage-canvas :is(.ux-stage-stack, .ux-stage-block, .ux-stage-node, .ux-stage-add) {
+    transform: none !important;
+    margin-top: 0 !important;
+  }
+  #alternativen .ux-stage-canvas .ux-stage-node:not(.is-current) { min-height: 46px !important; }
+  #alternativen .ux-stage-canvas .ux-stage-node.is-current { min-height: 72px !important; }
+
+  #alternativen .ux-combinations .ux-combination-drawing { min-width: 0; }
+  #alternativen .ux-combinations .ux-combination-parent { width: 100%; max-width: none; }
+  #alternativen .ux-combinations .ux-combination-parts-label { margin: 10px 0 !important; }
+  #alternativen .ux-combinations .ux-combination-actions button { min-width: 0; flex-basis: 100%; overflow-wrap: anywhere; }
+
+  #alternativen :is(.ux-stage-node, .ux-combination-parent, .ux-combination-part) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #alternativen .ux-stage-section .ux-stage-node > .ux-stage-node-header,
+  #alternativen .ux-combinations :is(.ux-combination-parent, .ux-combination-part) > .ux-combination-assertion {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: stretch;
+  }
+  #alternativen :is(.ux-stage-node, .ux-combination-part, .ux-combination-parent) .catalog-feedback {
+    flex-wrap: wrap;
+  }
+  #alternativen .catalog-feedback button { min-height: 44px; }
+
+  body.compact-doctor-header #alternativen :is(h3, h5):has(> .ux-heading-info) { position: relative; }
+  body.compact-doctor-header #alternativen :is(h3, h5) > .ux-heading-info { position: static; }
+  body.compact-doctor-header #alternativen :is(h3, h5) > .ux-heading-info > p {
+    left: 0;
+    right: auto;
+    width: 100%;
+    max-width: none;
+  }
 }

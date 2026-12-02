@@ -30,7 +30,7 @@ function ndReducedChart(array $item, string $key, string $title, string $kind, s
     $cost = in_array($key, ['unit_cost','total_cost'], true);
     $html = '<section class="card ux-question" data-question="'.$key.'" data-kind="'.$kind.'" data-counts="'.ndEscape(json_encode($counts)).'"><h3>'.ndEscape($title).'</h3>';
     if ($key === 'gamechanger') $html .= '<p>Hat die Therapie deinen Genesungsprozess entscheidend vorangetrieben?</p>';
-    if ($key === 'unit_cost') $html .= '<p class="ux-basis-caption">(Therapie / Anwendung / Packung / Flasche / Ampulle / Spritze / Rezeptur)</p>';
+    if ($key === 'unit_cost') $html .= '<p class="ux-basis-caption">(Therapie, Anwendung, Packung, Flasche, Ampulle, Spritze, Zäpfchen)</p>';
 
     if ($cost) {
         $html .= '<div class="insurance-toggle" role="group" aria-label="Versicherung: '.ndEscape($title).'">';
@@ -51,8 +51,8 @@ function ndReducedChart(array $item, string $key, string $title, string $kind, s
         elseif ($kind==='cost') $html .= '<span class="dot" aria-hidden="true"></span><strong class="scale-percent" data-percent>–</strong>';
         else $html .= '<strong data-percent>–</strong><span class="ux-track" aria-hidden="true"><span data-bar></span></span>';
         $displayLabel = ndEscape($kind === 'effect' && $i === 1 ? 'Neutral' : mb_strtoupper(mb_substr($label, 0, 1)).mb_substr(str_replace('Anbieter', 'Behandler:innen', $label), 1));
-        if ($key === 'access') $displayLabel = str_replace(' / ', $i === 1 ? ' oder<br>' : ' /<br>', $displayLabel);
-        if ($key === 'access' && $i === 2) $displayLabel = 'Nur im Rahmen einer<br>Studie möglich';
+        if ($key === 'access') $displayLabel = str_replace(' / ', $i === 1 ? ' oder <br>' : ' / <br>', $displayLabel);
+        if ($key === 'access' && $i === 2) $displayLabel = 'Nur im Rahmen einer <br>Studie möglich';
         $caption = '<span>'.$displayLabel.'</span><small class="ux-selected">Deine Auswahl</small>';
         $html .= ($key === 'effect' ? '<span class="ux-effect-caption">'.$caption.'</span>' : $caption).'</button>';
     }

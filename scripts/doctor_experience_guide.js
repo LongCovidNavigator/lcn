@@ -580,11 +580,11 @@
       if (keepPosition) {
         const target = window.scrollY + guide.getBoundingClientRect().top - Math.max(previousTop, 0);
         const maxScroll = document.scrollingElement.scrollHeight - window.innerHeight;
-        // A short overview needs room below the compact bar to keep it at the same screen position.
+        // A short overview needs room below the paused card to keep it at the same screen position.
         if (target > maxScroll) {
           panel.style.setProperty('--guide-minimum-height', Math.ceil(panel.offsetHeight + target - maxScroll) + 'px');
         }
-        guide.firstElementChild.focus({preventScroll: true});
+        guide.querySelector('button').focus({preventScroll: true});
         window.scrollTo({top: target, behavior: 'instant'});
       }
     }
@@ -811,12 +811,6 @@
       entry?.refreshClassification();
     }
 
-    function placeCollapsedGuide() {
-      const slot = mobileOverview.matches && panel.querySelector(':scope > .overview-facts + [data-doctor-welcome]');
-      const parent = slot || panel;
-      if (guide.parentElement !== parent) parent.prepend(guide);
-    }
-
     function paint(force = false) {
       const active = content.querySelector(doctor ? '.nd-panel[data-profile-loaded]' : '.nd-panel:not([hidden])');
       if (!active) return;
@@ -828,13 +822,9 @@
         return;
       }
       const welcome = active.querySelector('[data-doctor-welcome], [data-therapy-welcome]');
-      const collapsed = orientationIsOff();
       if (doctor && !force && panel?.id === active.id) {
         panel = active;
-        if (guide) {
-          if (collapsed) placeCollapsedGuide();
-          else (welcome || panel).prepend(guide);
-        }
+        if (guide) (welcome || panel).prepend(guide);
         refreshDoctorTopics();
         return;
       }
@@ -845,11 +835,23 @@
       completion = sharing = null;
 
       updateProgress();
-      if (collapsed) {
-        guide = make('section', '', 'therapy-guide-collapsed');
-        guide.setAttribute('aria-label', 'Orientierung ausgeschaltet');
-        guide.append(button('Orientierung zurückholen', enableOrientation));
-        placeCollapsedGuide();
+      if (orientationIsOff()) {
+        const restore = button('Orientierung zurückholen', enableOrientation);
+        if (panel.id === 'ueberblick' && welcome) {
+          guide = make('section', '', 'experience-guide experience-guide-banner therapy-guide-personal therapy-guide-paused');
+          const copy = make('div', '', 'experience-guide-copy');
+          restore.classList.add('therapy-guide-dismiss');
+          copy.append(make('h2', 'Du bist ohne Begleitung unterwegs'),
+            make('p', 'Wenn du Unterstützung beim Erkunden möchtest, kannst du die Orientierung wieder einschalten.'),
+            restore);
+          guide.append(copy);
+          welcome.append(guide);
+        } else {
+          guide = make('section', '', 'therapy-guide-collapsed');
+          guide.setAttribute('aria-label', 'Orientierung ausgeschaltet');
+          guide.append(restore);
+          panel.prepend(guide);
+        }
         return;
       }
       if (panel.id === 'dashboard' || (panel.id !== 'ueberblick' && !mode)) {
@@ -1800,9 +1802,6 @@
 
     restore();
     if (doctor) {
-      mobileOverview.addEventListener('change', () => {
-        if (panel?.id === 'ueberblick' && guide?.matches('.therapy-guide-collapsed')) placeCollapsedGuide();
-      });
       window.addEventListener('lcn-doctor-rendered', () => paint());
       window.addEventListener('lcn-doctor-symptoms-rendered', refreshDoctorTopics);
       window.addEventListener('lcn-doctor-appointment-updated', refreshDoctorTopics);

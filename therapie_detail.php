@@ -90,7 +90,7 @@ if ($isAdmin) $views['dashboard'] = 'Dashboard';
 </section>
 <section id="zugang" class="nd-panel" aria-label="<?= ndEscape($views['zugang']) ?>" hidden>
 <?= ndReducedChart($item,'access','Zugang','rows') ?>
-<?= ndReducedChart($item,'unit_cost','Kosten pro Therapie / Einheit','cost') ?>
+<?= ndReducedChart($item,'unit_cost','Kosten pro Therapie / Anschaffung','cost') ?>
 <?= ndReducedChart($item,'total_cost','Gesamtkosten der Therapie','cost') ?>
 </section>
 <section id="anreise" class="nd-panel" aria-label="Behandler:innen finden (Karte)" hidden>
@@ -109,7 +109,7 @@ if ($isAdmin) $views['dashboard'] = 'Dashboard';
 <?php if(ndHas($item['typ'])): ?><span class="ux-alternative-category"><?= ndEscape($item['typ']) ?></span><?php endif; ?>
 <?php if(ndHas($item['unterkategorie'])): ?><span class="ux-alternative-subcategory"><?= ndEscape($item['unterkategorie']) ?></span><?php endif; ?>
 </article>
-<div class="ux-alternative-options" role="region" aria-label="Alternativen – horizontal scrollbar" tabindex="0">
+<div class="ux-alternative-options" role="region" aria-label="Vorgeschlagene Alternativen" tabindex="0">
 <?php $seen=[]; $relationCount=0; foreach ($item['relations'] as $relation):
 if (!$relation['resolved_name']) continue;
 $href=$relation['resolved_nd_id'] ? 'therapie_detail.php?treatment_id='.(int)$relation['resolved_nd_id'].'#alternativen' : ($relation['resolved_legacy_id'] ? 'therapie_detail.html?treat_id='.(int)$relation['resolved_legacy_id'] : null);

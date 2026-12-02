@@ -2,6 +2,8 @@
 
 Beantworte einfache Fragen direkt. Begrenze bei kleinen Änderungen Dateizugriffe, Tool-Aufrufe und Prüfungen auf den betroffenen Bereich. Führe die für die Änderung ausdrücklich verlangten Prüfungen durch. Halte Zwischenmeldungen und Abschluss knapp.
 
+Verwende für gewöhnliche LCN-Aufgaben GPT‑6.2 Sol auf `low` (Light), auch bei kleinen CSS- und JavaScript-Änderungen mit Desktop- und Mobilprüfung. Probiere GPT‑6 Luna bei klar abgegrenzten Textkorrekturen in einer bekannten Datei. Bearbeite nach Möglichkeit nur einen LCN-Auftrag gleichzeitig und bündle die erforderlichen Desktop- und Mobilprüfungen in einer Browsersitzung.
+
 # Ergebnislisten
 
 Online-Hinweise für Praxen und Therapien stehen in Tabellen und Kacheln direkt unter dem Namen. Die Entfernungsspalte enthält nur Entfernungs- und Ortsangaben. Prüfe die Position bei Änderungen an diesen Ansichten auf Desktop und Mobilgeräten.

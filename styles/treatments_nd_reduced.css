@@ -565,7 +565,7 @@ body.compact-doctor-header .therapy-final-markers .score-average-marker { flex-d
 .ux-question[data-question="access"] .ux-choice:before{display:none}
 .ux-question[data-question="access"] .ux-rows .ux-choice>[data-percent]{grid-column:1;grid-row:2;font-size:14px}
 .ux-question[data-question="access"] .ux-rows .ux-choice>.ux-track{grid-column:1;grid-row:1;display:flex;align-items:flex-end;justify-content:center;width:100%;height:100px;margin:0;background:transparent;border-radius:0;border-bottom:1px solid #d5e5f5;box-shadow:none;overflow:hidden}
-.ux-question[data-question="access"] .ux-track>[data-bar]{width:72%;max-width:140px;background:#75afe8;border-radius:5px 5px 0 0}
+.ux-question[data-question="access"] .ux-track>[data-bar]{width:72%;height:var(--access-share,0%);max-width:140px;background:#75afe8;border-radius:5px 5px 0 0}
 .ux-question[data-question="access"] .ux-rows .ux-choice>span:last-of-type{grid-column:1;grid-row:3;text-align:center;font-size:14px;line-height:1.5}
 .ux-question[data-question="access"] .ux-rows .ux-choice>.ux-selected{display:block;grid-column:1;grid-row:4;margin:0;font-size:11px;visibility:hidden}
 .ux-question[data-question="access"] .ux-choice[aria-pressed=true]>.ux-selected{visibility:visible}
@@ -574,6 +574,24 @@ body.compact-doctor-header .therapy-final-markers .score-average-marker { flex-d
 .ux-dashboard-access-chart strong{font-size:17px;color:#0954b9}.ux-dashboard-access-chart b{font-size:12px;color:#526b80}
 .access-column-track{display:flex;align-items:flex-end;justify-content:center;width:100%;height:100px;border-bottom:1px solid #d5e5f5}
 .access-column-track>span{display:block;width:56%;max-width:60px;background:#75afe8;border-radius:5px 5px 0 0}
-@media(max-width:650px){.ux-question[data-question="access"] .ux-rows,.ux-dashboard-access-chart{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){
+  .ux-dashboard-access-chart{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ux-question[data-question="access"] .ux-rows{grid-template-columns:1fr}
+  .ux-question[data-question="access"] .ux-rows .ux-choice{
+    grid-template-columns:minmax(0,1fr) max-content;grid-template-rows:auto;
+    gap:4px 12px;min-height:44px;padding:8px;
+    align-items:baseline;justify-items:stretch;text-align:left;
+  }
+  .ux-question[data-question="access"] .ux-rows .ux-choice>span:last-of-type{grid-column:1;grid-row:1;text-align:left}
+  .ux-question[data-question="access"] .ux-choice br{display:none}
+  .ux-question[data-question="access"] .ux-rows .ux-choice>[data-percent]{grid-column:2;grid-row:1;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .ux-question[data-question="access"] .ux-rows .ux-choice>.ux-track{
+    grid-column:1/-1;grid-row:3;display:block;height:5px;
+    background:#e5edf4;border:0;border-radius:4px;
+  }
+  .ux-question[data-question="access"] .ux-track>[data-bar]{width:var(--access-share,0%);height:100%;max-width:none;border-radius:4px}
+  .ux-question[data-question="access"] .ux-rows .ux-choice>.ux-selected{display:none;grid-column:1/-1;grid-row:2}
+  .ux-question[data-question="access"] .ux-rows .ux-choice[aria-pressed=true]>.ux-selected{display:block}
+}
 
 .ux-question[data-question="pem"] .ux-segments .ux-choice+.ux-choice{border-left:2px solid #fff}

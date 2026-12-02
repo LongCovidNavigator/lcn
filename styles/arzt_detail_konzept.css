@@ -1623,8 +1623,27 @@ body.doctor-detail-live #wirkung { container-type: inline-size; }
 }
 @container (620px <= width < 900px) {
   .doctor-community-ratings { grid-template-columns: minmax(0, 3fr) minmax(235px, 2fr); }
-  .doctor-gamechanger-chart { grid-template-columns: min(105px, 36%) minmax(0, 1fr); column-gap: 10px; }
+  .doctor-community-ratings .doctor-gamechanger-card .chart-heading {
+    display: flex;
+    flex-wrap: wrap;
+    min-height: 0;
+    margin-bottom: 10px;
+  }
+  .doctor-gamechanger-chart {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto auto;
+    justify-items: center;
+    gap: 6px 12px;
+    width: min(100%, 184px);
+    margin-block: 0;
+    padding-block: 0;
+  }
+  .doctor-gamechanger-chart svg { grid-area: 1 / 1 / 2 / -1; width: 129px; }
+  .doctor-gamechanger-option { flex-direction: column; justify-content: flex-start; gap: 4px; }
+  .doctor-gamechanger-option button { font-size: 14px; }
   .doctor-gamechanger-option strong { font-size: 14px; }
+  .doctor-community-ratings .effect-label { font-size: 13px; white-space: normal; }
+  .doctor-community-ratings .effect-chart .effect-bar { height: 20px; }
 }
 @container (width < 900px) {
   .doctor-community-ratings .effect-chart { grid-template-columns: minmax(0, 1fr); gap: 6px; padding-top: 0; }

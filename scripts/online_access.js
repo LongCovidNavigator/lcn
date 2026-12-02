@@ -121,9 +121,14 @@
  new MutationObserver(queue).observe(document.documentElement,{childList:true,subtree:true});queue();
  if (profileOnly) return;
  const primaryCare=document.documentElement.classList.contains('gp-search-page');
- let onlineRequest=0,lastDemo=window.LCNDummy?.get()??(new URLSearchParams(location.search).get('demo')==='1');
- async function loadOnline(demo){const request=++onlineRequest;try{const response=await fetch('api/doctor_online.php?demo='+(demo?'1':'0')+(primaryCare?'&scope=primary-care':''),{cache:'no-store'});const data=await response.json();if(request!==onlineRequest||!response.ok||!data.ok)return;doctors=data.doctors||{};markers.forEach(paint);queue();window.dispatchEvent(new Event('lcn-online-ready'));}catch{}}
- loadOnline(lastDemo);
+ let onlineRequest=0,lastDemo;
+ const currentDemo=()=>window.LCNDummy?.get()??(new URLSearchParams(location.search).get('demo')==='1');
+ async function loadOnline(demo){const request=++onlineRequest;try{const response=await fetch('api/doctor_online.php?demo='+(demo?'1':'0')+(primaryCare?'&scope=primary-care':''),{cache:'no-store'});const data=await response.json();if(request!==onlineRequest)return;if(!response.ok||!data.ok)throw Error();doctors=data.doctors||{};markers.forEach(paint);queue();window.dispatchEvent(new Event('lcn-online-ready'));}catch{if(request===onlineRequest)lastDemo=undefined;}}
+ window.LCNOnline.loadCatalog = () => {
+   const demo = currentDemo();
+   if (demo !== lastDemo) { lastDemo = demo; loadOnline(demo); }
+ };
+ if (!document.currentScript?.hasAttribute('data-lazy-online')) window.LCNOnline.loadCatalog();
  if(primaryCare)window.addEventListener('lcn-dummy-change',()=>{lastDemo=window.LCNDummy?.get()||false;loadOnline(lastDemo);});
- document.addEventListener('DOMContentLoaded',()=>{const toggle=document.getElementById('nd-demo-header-toggle');if(!toggle)return;new MutationObserver(()=>{const demo=toggle.getAttribute('aria-pressed')==='true';if(demo!==lastDemo){lastDemo=demo;loadOnline(demo);}}).observe(toggle,{attributes:true,attributeFilter:['aria-pressed']});});
+ document.addEventListener('DOMContentLoaded',()=>{const toggle=document.getElementById('nd-demo-header-toggle');if(!toggle)return;new MutationObserver(()=>{const demo=toggle.getAttribute('aria-pressed')==='true';if(onlineRequest && demo!==lastDemo){lastDemo=demo;loadOnline(demo);}}).observe(toggle,{attributes:true,attributeFilter:['aria-pressed']});});
 })();
