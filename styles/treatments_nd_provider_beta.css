@@ -403,3 +403,21 @@
     .nd-provider-list :is(th,td):first-child{width:calc(3ch + 16px)}
     .nd-provider-list :is(th,td):last-child{width:7rem}
 }
+.ux-detail .nd-provider-map .nd-provider-table-wrap { grid-column:1/-1; min-width:0; max-width:100%; overflow-x:auto; }
+.ux-detail .nd-provider-map .nd-provider-table { min-width:560px; }
+.ux-detail .nd-provider-map .nd-provider-table th { white-space:normal; }
+.ux-detail .nd-provider-map .nd-provider-table th button {
+  display:block;
+  white-space:normal;
+  overflow-wrap:normal;
+  hyphens:manual;
+}
+.ux-detail .nd-provider-map .nd-provider-table :is(td:nth-child(2),td:nth-child(3)) {
+  overflow-wrap:break-word!important;
+  hyphens:auto;
+}
+@media (601px <= width <= 1100px) {
+  .ux-detail .nd-provider-map .nd-provider-table :is(th,td) { padding-inline:4px!important; }
+  .ux-detail .nd-provider-map .nd-provider-table td:nth-child(8) > .nd-show-provider { padding-inline:3px!important; }
+  .ux-detail .nd-provider-map .nd-provider-table .catalog-feedback { flex-wrap:wrap; }
+}
