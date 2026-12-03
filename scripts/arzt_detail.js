@@ -192,7 +192,7 @@ function renderAnswerDistribution(value) {
     const yes = Number(value?.yes || 0);
     const no = Number(value?.no || 0);
     const total = yes + no;
-    if (total <= 0) return '<span class="doctor-detail-distribution-empty">Noch keine Angaben</span>';
+    if (total <= 0) return '<span class="doctor-detail-distribution-empty">0 Angaben</span>';
     const yesWins = yes >= no;
     const winningCount = yesWins ? yes : no;
     const winningAnswer = yesWins ? "Ja" : "Nein";

@@ -675,6 +675,10 @@
     line-height: 1.35;
 }
 
+.treatment-search-progress {
+    min-height: 1.35em;
+}
+
 .treatment-alias-smart-suggestions {
     position: absolute;
     top: calc(100% + 6px);

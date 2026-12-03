@@ -106,7 +106,7 @@
   syncDetailViewportClasses();
   function commonLabel(key) {
     const data = question(key);
-    if (!data.total) return state.communityError ? 'Daten nicht verfügbar' : state.community ? 'Noch keine Angaben' : 'Wird geladen …';
+    if (!data.total) return state.communityError ? 'Daten nicht verfügbar' : state.community ? '0 Angaben' : 'Wird geladen …';
     if (!data.mode) return 'Unterschiedliche Erfahrungen';
     return key === 'wait' || key === 'wait-followup' ? scales[key][data.mode - 1] : data.options[data.mode - 1].label;
   }
@@ -128,7 +128,7 @@
   function communityNote(key) {
     const data = question(key);
     if (!state.community) return state.communityError ? 'Community-Daten konnten nicht geladen werden.' : 'Community-Daten werden geladen …';
-    if (!data.total) return 'Noch keine Community-Angaben';
+    if (!data.total) return '0 Angaben';
     return data.total===1?'1 Angabe':`${data.total} Angaben`;
   }
   function needsComparisons() {
@@ -672,7 +672,7 @@
     const index = selected ?? Math.max(0, (question(key).mode ?? 1) - 1);
     const value = accessScaleValue(key, index);
     const cost = key.startsWith('costs-');
-    const count = state.community && !question(key).total ? '0 Angaben' : communityNote(key);
+    const count = communityNote(key);
     return `<p class="community-label">${count}</p>
       <div class="access-scale" data-answer-scale="${key}"${own === undefined ? '' : ' data-guide-own-answer'}${selected === undefined ? ' data-access-scale-idle' : ''}${own !== index ? ' data-access-scale-preview' : ''}>
         <div class="access-scale-readout">
@@ -1061,7 +1061,7 @@
     return `<section class="card appointment-variant" data-variant="${variant}">${blockTitle(variant===3?'Terminform':'Terminform · Variante '+(variant-1),description)}<div class="block-content"><div class="appointment-table" role="table" aria-label="Terminform"><div class="matrix-header" role="row"><span role="columnheader">Termin</span>${appointmentForms.map(f=>`<strong role="columnheader">${f}</strong>`).join('')}</div>${appointmentTypes.map((type,row)=>`<div class="matrix-row" role="row"><strong role="rowheader">${type}</strong>${appointmentForms.map((form,column)=>{
       const key=`appointment-${row}-${column}`,q=question(key),own=state.selections[key];
       const yes=q.options[0]?.count||0,no=q.options[1]?.count||0,total=yes+no;
-      const status=!total?'Noch keine Angaben':yes===no?'Unterschiedlich':yes>no?'Möglich':'Nicht möglich';
+      const status=!total?'0 Angaben':yes===no?'Unterschiedlich':yes>no?'Möglich':'Nicht möglich';
       const tone=!total||yes===no?'unknown':yes>no?'possible':'unlikely';
       if(variant===4) return mergedAppointmentCell(key,type,form,own,total,yes,no,status,tone);
       const buttons=`<div class="thumb-answers" role="group" aria-label="${type}, ${form}: deine Angabe">${[0,1].map(value=>`<button type="button" class="thumb-answer agreement-answer ${value===0?'agreement-yes':'agreement-no'}" data-choice="${key}" data-value="${value}" aria-pressed="${own===value}" aria-label="${type}, ${form}: ${value===0?'Möglich':'Nicht möglich'}" title="${own===value?'Stimme zurücknehmen':value===0?'Möglich':'Nicht möglich'}"><span aria-hidden="true">${value===0?'✓':'✕'}</span></button>`).join('')}</div>`;
@@ -1131,7 +1131,7 @@
         <strong id="${id}">${percentText(share)}</strong>
       </div>`;
     });
-    const count = communityNote('gamechanger').replace('Noch keine Community-Angaben', 'Noch keine\nCommunity-Angaben');
+    const count = communityNote('gamechanger');
     return `<section class="card doctor-gamechanger-card">
       <div class="chart-heading"><div><h3>Gamechanger</h3></div><span>${count}</span></div>
       <div class="doctor-gamechanger-chart" role="group" aria-label="Gamechanger: Community und deine Auswahl">
@@ -1308,7 +1308,7 @@
   }
   function appointmentCountNote(total = appointmentAnswerCount()) {
     if(!state.community)return communityNote('appointment-0-0');
-    return total?total+' Einzelangaben':'Noch keine Community-Angaben';
+    return total === 0 ? '0 Angaben' : total + (total === 1 ? ' Einzelangabe' : ' Einzelangaben');
   }
   function alignCommunityCounters() {
     content.querySelectorAll('.appointment-variant').forEach(card=>{const note=document.createElement('p');note.className='community-label';note.textContent=appointmentCountNote();note.title='Summe über sechs Terminfragen; eine Person kann mehrere Angaben machen.';card.append(note);});
@@ -1373,7 +1373,7 @@
     return '';
   }
   function scoreMissingText(row) {
-    return row?.relativeOffer?(row.rawValue==null?'Keine Therapieeinträge':'Keine Vergleichsdaten'):row?.label==='Persönliche Anreise'?'Standort oder Praxiskoordinaten fehlen':row?.answerCount>0?'Weniger als zehn Angaben ('+row.answerCount+' von 10)':'Keine Angaben';
+    return row?.relativeOffer?(row.rawValue==null?'Keine Therapieeinträge':'Keine Vergleichsdaten'):row?.label==='Persönliche Anreise'?'Standort oder Praxiskoordinaten fehlen':row?.answerCount>0?'Weniger als zehn Angaben ('+row.answerCount+' von 10)':'0 Angaben';
   }
   function dashboardScore(overview = false) {
     const status=scoreDataStatus();

@@ -152,7 +152,7 @@
     if(activeView==='table'){
       if(list.parentElement===navigation)navigation.after(list);
     }else if(list.parentElement!==navigation){
-      navigation.insertBefore(list,navigation.querySelector('.catalog-relation-add'));
+      navigation.append(list);
     }
     list.replaceChildren();
     const [sort,direction]=host.querySelector('[data-provider-sort]').value.split(':');

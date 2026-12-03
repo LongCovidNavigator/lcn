@@ -74,8 +74,8 @@
     card.dataset.realAnswerCount = (serverCounts[key(card)] || (card.dataset.kind === 'cost' ? [] : JSON.parse(card.dataset.counts))).reduce((sum, count) => sum + Number(count), 0);
     const total = counts.reduce((a,b)=>a+b,0), own = draft[key(card)];
     card.dataset.displayAnswerCount = total;
-    const compactCostEntry = card.dataset.kind === 'cost' && compactCosts() && !card.closest('[data-therapy-cost-read-only]');
-    card.querySelector('[data-community-note]').textContent = total || compactCostEntry ? total + (total === 1 ? ' Angabe' : ' Angaben') : card.dataset.question === 'gamechanger' ? 'Noch keine\nCommunity-Angaben' : 'Noch keine Community-Angaben';
+    card.dataset.ownAnswerCount = Number(local);
+    card.querySelector('[data-community-note]').textContent = total + (total === 1 ? ' Angabe' : ' Angaben');
     options.forEach((button,i)=>{
       const percent = total ? counts[Number(button.dataset.option)]*100/total : null;
       const option = card.dataset.kind === 'donut' ? button.parentElement : button;
@@ -303,7 +303,7 @@
       return notice+'<details class="therapy-calculation-help"><summary>Wie wird der Wert ermittelt?</summary>'+(key==='distance'?'<div class="therapy-calculation-cases">'+text+'</div>':'<p>'+escape(text)+requirementSuffix+'</p>')+'</details>';
     }
     const rows=result.rows.map(r=>{
-      const missing=r.key==='distance'?'Standort oder bestätigte Anbieter fehlen':r.total===0?'Keine Angaben':r.total<10?'Weniger als zehn Angaben ('+r.total+' von 10)':'Nicht zuverlässig auswertbar';
+      const missing=r.key==='distance'?'Standort oder bestätigte Anbieter fehlen':r.total===0?'0 Angaben':r.total<10?'Weniger als zehn Angaben ('+r.total+' von 10)':'Nicht zuverlässig auswertbar';
       const value=r.value==null?'—':number(r.value*r.weight);
       const included=r.value!=null;
       return '<tr class="therapy-score-part '+(included?'is-included':'is-excluded')+'"><th scope="row" class="therapy-score-part-name">'+(included?'<strong>'+escape(r.label)+'</strong>':escape(r.label))+'</th><td class="therapy-score-part-status">'+(included?'Aufgenommen':'Nicht aufgenommen')+(included?'':'<small>'+escape(missing)+'</small>')+'</td><td class="therapy-score-stage">'+number(r.weight)+'</td><td class="therapy-score-contribution">'+value+'</td></tr>';
@@ -354,7 +354,7 @@
           return '<tr><th scope="row">'+label(i)+'</th><td><div class="therapy-cost-share"><span class="dashboard-track" aria-hidden="true"><span style="width:'+percentage(i)+'%"></span></span><strong>'+share(i)+'</strong></div></td><td class="therapy-cost-maximum">'+(applicable?number(maximum):'–')+'</td><td class="therapy-cost-contribution">'+(contribution==null?'–':number(contribution))+'</td></tr>';
         }).join('')+'</tbody></table>';
       }
-      return '<section class="card ux-dashboard-card dashboard-shared-card" data-dashboard-question="'+card.dataset.question+'"><div class="assessment-header"><h3>'+escape(card.querySelector('h3').childNodes[0].textContent)+' '+helpMarkup(card.querySelector('h3').childNodes[0].textContent.trim(),help[card.dataset.question]+' Die Übersicht zeigt die Community-Verteilung. Über die Überschrift gelangst du zu den eigenen Angaben.')+'</h3><span class="assessment-count">'+(total?total+(total===1?' Angabe':' Angaben'):'Noch keine Community-Angaben')+'</span></div>'+points+graphic+(scoreRow?'<p class="ux-dashboard-score-note">'+escape(scoreRow.reason||(scoreRow.total<10?'Punktwert ab zehn auswertbaren Angaben.':'Gewichteter Beitrag = Stufenwert × prozentualer Anteil der Antwort. Die Beiträge ergeben zusammen den Teilwert.'))+'</p>':card.dataset.kind==='cost'?'<p class="ux-dashboard-score-note">Nicht zusätzlich gewertet. Kostenbasis im Gesamtscore: '+escape(result.rows.find(r=>r.key===result.costBasis).label)+'.</p>':'')+'<a class="dashboard-detail" href="#'+card.closest('.nd-panel').id+'">Details ansehen →</a></section>';
+      return '<section class="card ux-dashboard-card dashboard-shared-card" data-dashboard-question="'+card.dataset.question+'"><div class="assessment-header"><h3>'+escape(card.querySelector('h3').childNodes[0].textContent)+' '+helpMarkup(card.querySelector('h3').childNodes[0].textContent.trim(),help[card.dataset.question]+' Die Übersicht zeigt die Community-Verteilung. Über die Überschrift gelangst du zu den eigenen Angaben.')+'</h3><span class="assessment-count">'+(total+(total===1?' Angabe':' Angaben'))+'</span></div>'+points+graphic+(scoreRow?'<p class="ux-dashboard-score-note">'+escape(scoreRow.reason||(scoreRow.total<10?'Punktwert ab zehn auswertbaren Angaben.':'Gewichteter Beitrag = Stufenwert × prozentualer Anteil der Antwort. Die Beiträge ergeben zusammen den Teilwert.'))+'</p>':card.dataset.kind==='cost'?'<p class="ux-dashboard-score-note">Nicht zusätzlich gewertet. Kostenbasis im Gesamtscore: '+escape(result.rows.find(r=>r.key===result.costBasis).label)+'.</p>':'')+'<a class="dashboard-detail" href="#'+card.closest('.nd-panel').id+'">Details ansehen →</a></section>';
     }).join('');
     const travel=result.rows.find(r=>r.key==='distance');
     const travelLevels=[
@@ -516,7 +516,7 @@
       ? costAmount(options[shown]) + ' (' + window.LCNCost.amount('0 €') + ')'
       : costAmount(options[shown]);
     input.setAttribute('aria-valuetext', stages[position] === shown ? shownLabel : costAmount(options[stages[position]]));
-    slider.querySelector('.therapy-cost-sr').textContent = total ? share(stages[position]) + ' der Angaben in dieser Stufe' : 'Noch keine Community-Angaben';
+    slider.querySelector('.therapy-cost-sr').textContent = total ? share(stages[position]) + ' der Angaben in dieser Stufe' : '0 Angaben';
     slider.querySelector('output').textContent = shownLabel;
     slider.toggleAttribute('data-cost-not-applicable', shown === 8);
     slider.toggleAttribute('data-cost-idle', selected < 0 && preview === undefined);

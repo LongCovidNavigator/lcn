@@ -15,10 +15,10 @@
         "home-project-mountain": "assets/images/homepage/project_challenge.webp",
         "home-project-vision": "assets/images/homepage/project_vision.webp",
         "home-project-status": "assets/images/homepage/project_status_02.webp",
-        "map-marker-default": "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
-        "map-marker-default-retina": "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
+        "map-marker-default": "assets/vendor/leaflet/images/marker-icon.png",
+        "map-marker-default-retina": "assets/vendor/leaflet/images/marker-icon-2x.png",
         "map-marker-red": "assets/images/icons/map_marker_red.svg",
-        "map-marker-shadow": "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png"
+        "map-marker-shadow": "assets/vendor/leaflet/images/marker-shadow.png"
     });
 
     const urls = Object.freeze(

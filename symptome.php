@@ -1,4 +1,8 @@
 <?php
+if (!filter_var(ini_get('zlib.output_compression'), FILTER_VALIDATE_BOOLEAN)
+    && function_exists('ob_gzhandler')) {
+    ob_start('ob_gzhandler');
+}
 require_once __DIR__.'/api/_symptom_catalog.php';
 require_once __DIR__.'/api/_treatment_symptom_help.php';
 require_once __DIR__.'/api/_doctor_symptom_help.php';

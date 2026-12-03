@@ -81,7 +81,7 @@
     };
 
     function communityRatingOptions(review) {
-      const list = make('ul', '', 'therapy-guide-options');
+      const list = make('ul', '', 'therapy-guide-options therapy-guide-rating-options');
       for (const [label, ending] of communityRating.options) {
         const item = make('li');
         const description = make('span');
@@ -172,12 +172,12 @@
     const doctorTopics = {
       wirkung: [
         {
-          title: 'Genesungsfortschritt', selector: '.effect-chart', answers: 'Angaben',
+          title: 'Genesungsfortschritt', selector: '.effect-chart', trackProgress: true,
           reading: communityRating.readingIntro,
           readingNote: communityRating.readingClosing
         },
         {
-          title: 'Gamechanger', selector: '.doctor-gamechanger-chart', answers: 'Angaben', disclosureKey: 'gamechanger',
+          title: 'Gamechanger', selector: '.doctor-gamechanger-chart', trackProgress: true, disclosureKey: 'gamechanger',
           review: 'Hat die Behandlung bei dieser Praxis deinen Genesungsprozess entscheidend vorangetrieben? Wähle Ja oder Nein. Durch erneutes Anklicken nimmst du deine Antwort zurück.',
           reading: 'Im Ring und neben Ja und Nein siehst du, welcher Anteil der Betroffenen die Behandlung bei dieser Praxis als entscheidend für den Genesungsfortschritt erlebt hat.',
           options: [
@@ -189,7 +189,7 @@
       ],
       termin: [
         {
-          title: 'Long-Covid-gerechter Termin', selector: '.adaptation-matched', answers: 'Angaben',
+          title: 'Long-Covid-gerechter Termin', selector: '.adaptation-matched', trackProgress: true,
           review: 'Hier fasst die Community zusammen, welche Belastung bei einem Termin vor Ort auf Betroffene zukommt. Die fünf Stufen bauen auf den unten nummerierten Kriterien auf. Wähle in der Abbildung die Stufe, die am besten zu deiner Erfahrung passt.',
           reading: 'Unter „Long-Covid-gerechter Termin“ fasst die Community zusammen, wie belastend Patienten ihre Termine vor Ort erlebt haben. So bekommst du einen Eindruck davon, welche Belastung dich bei einem Termin vor Ort erwarten könnte. Die fünf Stufen zeigen, wie viele der vier unten beschriebenen Kriterien jeweils erfüllt waren.',
           options: [
@@ -207,7 +207,7 @@
           ]
         },
         {
-          title: 'Terminform', selector: '.appointment-variant', answers: 'Einzelangaben',
+          title: 'Terminform', selector: '.appointment-variant', trackProgress: true,
           review: 'Unter „Terminform“ sammelt die Community, ob Erst- und Folgetermine vor Ort, per Telefon oder per Video möglich sind. Klicke dazu auf die Zahl für **Möglich** oder **Nicht möglich** links oder rechts neben dem jeweiligen Balken.',
           reviewMobile: 'Unter „Terminform“ sammelt die Community, ob Erst- und Folgetermine vor Ort, per Telefon oder per Video möglich sind. Tippe auf die Zahl bei **Ja** oder **Nein**, um deine Erfahrung zu ergänzen.',
           reviewNote: 'Telefon- und Videotermine können für Long-Covid-Betroffene mit geringer Belastbarkeit eine Erleichterung sein, weil die Anfahrt entfällt.',
@@ -228,7 +228,7 @@
       ],
       zugang: [
         {
-          title: 'Behandlungskosten (Eigenanteil)', selector: '.cost-heading', answers: 'Angaben', insurance: true,
+          title: 'Behandlungskosten (Eigenanteil)', selector: '.cost-heading', trackProgress: true, insurance: true,
           review: 'Unter „Behandlungskosten (Eigenanteil)“ sammelt die Community Angaben dazu, was Patienten für Untersuchungen und Behandlungen in dieser Praxis selbst bezahlt haben.',
           reviewOptionsIntro: 'Gib danach an, wie viel du selbst bezahlt hast. Ziehe vom Gesamtbetrag ab, was deine Krankenversicherung übernommen hat, und wähle die passende Kostenspanne.',
           reviewOptions: [
@@ -248,7 +248,7 @@
           readingNote: 'Die Kosten beziehen sich auf die bisherigen Untersuchungen und Behandlungen. Der Umfang kann von Person zu Person unterschiedlich sein.'
         },
         {
-          title: 'Wartezeit auf den Ersttermin', selector: '[data-choice="wait"], [data-answer-scale="wait"]', answers: 'Angaben',
+          title: 'Wartezeit auf den Ersttermin', selector: '[data-choice="wait"], [data-answer-scale="wait"]', trackProgress: true,
           review: 'Unter „Wartezeit auf den Ersttermin“ sammelt die Community, wie lange Patienten auf ihren ersten Termin gewartet haben. Wähle in der Abbildung die Stufe, die zu deiner Wartezeit passt.',
           reading: 'Unter „Wartezeit auf den Ersttermin“ sammelt die Community, wie lange Patienten auf ihren ersten Termin gewartet haben. Die Balken zeigen, welche Wartezeiten berichtet wurden. Die aktuelle Verfügbarkeit kann davon abweichen.',
           compact: {
@@ -257,7 +257,7 @@
           }
         },
         {
-          title: 'Wartezeit auf Folgetermine', selector: '[data-choice="wait-followup"], [data-answer-scale="wait-followup"]', answers: 'Angaben',
+          title: 'Wartezeit auf Folgetermine', selector: '[data-choice="wait-followup"], [data-answer-scale="wait-followup"]', trackProgress: true,
           review: 'Unter „Wartezeit auf Folgetermine“ sammelt die Community, wie lange Patienten auf einen weiteren Termin gewartet haben. Wähle in der Abbildung die Stufe, die zu deiner Wartezeit passt.',
           reading: 'Unter „Wartezeit auf Folgetermine“ sammelt die Community, wie lange Patienten auf einen weiteren Termin gewartet haben. An den Balken kannst du die gemeldeten Wartezeiten mit denen für den Ersttermin vergleichen.',
           compact: {
@@ -269,7 +269,7 @@
       symptome: [
         {
           title: 'Bei welchen Symptomen hat dir die behandelnde Person geholfen?', readingTitle: 'Symptome', disclosureKey: 'Symptome',
-          selector: '[data-doctor-symptom-help]', answers: 'Symptome',
+          selector: '[data-doctor-symptom-help]', trackProgress: true,
           review: 'Unter „Symptome“ sammelt die Community, bei welchen Beschwerden Patienten während der Behandlung eine Linderung erlebt haben. Du kannst mehrere Symptome angeben.',
           reading: 'Hier sammelt die Community, bei welchen Symptomen Patienten während der Behandlung eine Linderung erlebt haben. Die Zahl neben dem Symptom zeigt, wie oft eine Linderung gemeldet wurde. Eine Person kann mehrere Symptome angeben. Nennungen sind keine Erfolgsquote: Angaben zu ausgebliebener Linderung werden hier nicht erfasst.',
           reviewOptions: [
@@ -394,8 +394,18 @@
     }
     document.addEventListener('lcn-cost-preferences-changed', () => refreshInsuranceHelp());
 
-    function openView(link) {
+    function openView(link, alignGuide = false) {
       if (location.hash !== link.hash || link.getAttribute('aria-current') !== 'page') link.click();
+      if (!alignGuide) {
+        const destination = guide || document.getElementById(link.dataset.view);
+        const heading = destination?.querySelector('h2, h3');
+        if (heading) {
+          heading.tabIndex = -1;
+          heading.focus({preventScroll: true});
+        }
+        window.scrollTo({top: 0, behavior: 'instant'});
+        return;
+      }
       const nav = link.closest('.side-nav');
       const style = getComputedStyle(nav);
       const navOffset = style.position === 'sticky' ? (parseFloat(style.top) || 0) + nav.offsetHeight + 8 : 0;
@@ -414,6 +424,7 @@
       document.body.append(dialog);
       dialog.addEventListener('close', () => dialog.remove(), {once: true});
       dialog.showModal();
+      reserveSpace();
     }
 
     function shareEntry({providers = false, invitation, shareText} = {}) {
@@ -487,7 +498,7 @@
         const countLabel = disclosure?.querySelector('[data-guide-answer-count]');
         if (countLabel) {
           const count = cardCount(card);
-          const label = card.matches('.ux-symptom-help')
+          const label = count > 0 && card.matches('.ux-symptom-help')
             ? '(bis zu ' + count + ' ' + (count === 1 ? 'Angabe' : 'Angaben') + ' je Symptom)'
             : '(' + count + ' ' + (count === 1 ? 'Angabe' : 'Angaben') + ')';
           updateText(countLabel, label);
@@ -594,7 +605,7 @@
       const count = experienceCount();
       scope.querySelectorAll('[data-therapy-experience-availability]').forEach(node => {
         node.hidden = !loaded;
-        updateText(node, !loaded ? '' : count === 0 ? '(Noch keine Angabe vorhanden)' : count < 10 ? 'Bisher wenige Angaben' : 'Zahlreiche Angaben vorhanden');
+        updateText(node, !loaded ? '' : count === 0 ? '(0 Angaben)' : count < 10 ? 'Bisher wenige Angaben' : 'Zahlreiche Angaben vorhanden');
         node.dataset.level = count === 0 ? 'none' : count < 10 ? 'few' : 'many';
       });
     }
@@ -640,7 +651,7 @@
       });
       return (doctorTopics[panel.id] || []).flatMap(defaultTopic => {
         const topic = {...defaultTopic, ...(mode === 'explore' && defaultTopic.explore), ...(compactAccess && defaultTopic.compact)};
-        const {title, disclosureKey, selector, answers, insurance, options, reviewOptions, readingNote, publishedOnly} = topic;
+        const {title, disclosureKey, selector, trackProgress, insurance, options, reviewOptions, readingNote, publishedOnly} = topic;
         if ((review && topic.readingOnly) || !doctorTopicCard(selector) || (publishedOnly && profileParam !== 'id')) return [];
         const disclosure = make('details');
         const summary = make('summary', review ? title : topic.readingTitle || title);
@@ -666,12 +677,6 @@
           }
           disclosure.append(description);
           if (isEffect) disclosure.append(communityRatingOptions(false));
-        }
-        if (answers && !review) {
-          const count = make('span', '', 'therapy-guide-answer-count');
-          count.dataset.guideAnswerCount = '';
-          count.hidden = true;
-          summary.append(' ', count);
         }
         if (insurance) {
           const intro = make('p');
@@ -711,29 +716,9 @@
         }
         const note = review ? topic.reviewNote : readingNote;
         if (note) disclosure.append(make('p', note));
-        if (answers) entries.push({selector, disclosure, answers});
+        if (trackProgress) entries.push({selector, disclosure});
         return [disclosure];
       });
-    }
-
-    function refreshDoctorTopics() {
-      for (const {selector, disclosure, answers} of entries) {
-        const badge = disclosure.querySelector('[data-guide-answer-count]');
-        if (!badge) continue;
-        const rawCount = doctorTopicCard(selector)?.dataset.guideAnswerCount;
-        const count = Number(rawCount);
-        badge.hidden = rawCount === undefined;
-        if (badge.hidden) {
-          updateText(badge, '');
-          continue;
-        }
-        const unit = answers === 'Einzelangaben'
-          ? (count === 1 ? 'Einzelangabe' : 'Einzelangaben')
-          : (count === 1 ? 'Angabe' : 'Angaben');
-        const label = answers === 'Symptome' ? 'bis zu ' + count + ' ' + unit + ' je Symptom' : count + ' ' + unit;
-        updateText(badge, '(' + label + ')');
-      }
-      updateProgress();
     }
 
     function classificationContext(section) {
@@ -825,7 +810,7 @@
       if (doctor && !force && panel?.id === active.id) {
         panel = active;
         if (guide) (welcome || panel).prepend(guide);
-        refreshDoctorTopics();
+        updateProgress();
         return;
       }
       guide?.remove();
@@ -1260,12 +1245,23 @@
         openView(next);
       }, true) : null;
       nextButton?.classList.add('therapy-guide-next');
+      if (nextButton) {
+        nextButton.replaceChildren(
+          make('span', nextLabel, 'therapy-guide-step-label'),
+          make('span', 'Weiter →', 'therapy-guide-step-label-mobile')
+        );
+      }
       const previous = views[views.findIndex(link => link.dataset.view === panel.id) - 1];
       const backButton = previous ? button('← Zurück zu ' + viewName(previous), () => openView(previous)) : null;
       backButton?.classList.add('therapy-guide-back');
-      const changeIntent = button(next ? 'Ich bin hier fertig' : 'Ich bin fertig', finish, !next);
+      if (backButton) {
+        backButton.replaceChildren(
+          make('span', backButton.textContent, 'therapy-guide-step-label'),
+          make('span', '← Zurück', 'therapy-guide-step-label-mobile')
+        );
+      }
+      const changeIntent = button(next ? 'Ich bin hier fertig' : 'Ich bin fertig', finish);
       changeIntent.classList.add('therapy-guide-change-intent');
-      if (!next) changeIntent.classList.add('therapy-guide-finish');
       if (review && entries.length) {
         completion = make('p', '', 'therapy-guide-progress');
         completion.setAttribute('role', 'status');
@@ -1287,7 +1283,7 @@
         guide.querySelector('.experience-guide-copy').prepend(sharing.block);
       }
       panel.prepend(guide);
-      if (doctor) refreshDoctorTopics();
+      if (doctor) updateProgress();
       else refreshTopics();
     }
 
@@ -1317,6 +1313,7 @@
     function addChoices(host, dialog) {
       host.classList.add('therapy-intent-carousel', 'therapy-intent-wheel');
       const isDoctorOverview = doctor && !dialog;
+      const compactDialog = doctor && dialog ? matchMedia('(max-width: 700px)') : null;
       const instance = 'therapy-wheel-' + (++wheelSerial);
       let rowHeight = 52;
       const wrapIndex = index => ((index % choices.length) + choices.length) % choices.length;
@@ -1330,7 +1327,7 @@
       position.setAttribute('aria-live', 'polite');
       const viewport = make('div', '', 'therapy-wheel-viewport');
       const card = make('div', '', 'therapy-intent-focus-card');
-      const header = button('', () => { if (!suppressClick) setExpanded(!expanded); });
+      const header = button('', () => { if (!suppressClick) toggleExplanation(); });
       header.classList.add('therapy-intent-title', 'is-current', 'therapy-intent-card-toggle');
       const reveal = make('div', '', 'therapy-intent-reveal');
       reveal.id = instance + '-detail';
@@ -1377,6 +1374,7 @@
       let expanded = false;
       let scrolling = false;
       let settleTimer;
+      let drag;
       let openAfterScroll = null;
       let suppressClick = false;
       let visualLayout;
@@ -1392,8 +1390,9 @@
         const focusCenter = visualLayout
           ? visualCenter(leadingRow) + (fraction - leadingRow) * (visualCenter(leadingRow + 1) - visualCenter(leadingRow))
           : fraction * rowHeight;
-        if (visualLayout) viewport.style.setProperty('--therapy-wheel-focus-height', visualLayout.heights[current] + 'px');
+        const wheelHeight = viewport.clientHeight;
         const extra = reveal.getBoundingClientRect().height;
+        if (visualLayout) viewport.style.setProperty('--therapy-wheel-focus-height', visualLayout.heights[current] + 'px');
         viewport.style.setProperty('--therapy-reveal-height', extra + 'px');
         viewport.classList.toggle('is-scrolling', scrolling);
         visualRows.forEach((control, index) => {
@@ -1401,17 +1400,22 @@
           const shift = -extra / 2 + extra * Math.max(0, Math.min(1, distance));
           const height = visualLayout ? visualLayout.heights[index] : rowHeight;
           const center = visualLayout ? visualCenter(Math.round(fraction + distance)) : (fraction + distance) * rowHeight;
-          const offset = (viewport.clientHeight - height) / 2 + center - focusCenter + shift;
+          const offset = (wheelHeight - height) / 2 + center - focusCenter + shift;
           const scale = Math.max(.84, 1 - Math.abs(distance) * .045);
           control.style.transform = 'translate3d(0,' + offset + 'px,0) scale(' + scale + ')';
-          control.style.opacity = String(Math.max(.14, 1 - Math.abs(distance) * .34));
+          const opacity = 1 - Math.abs(distance) * .34;
+          // Fade the last row out before it wraps to the opposite edge.
+          const edgeFade = dialog ? Math.min(1, (choices.length / 2 - Math.abs(distance)) * 2) : 1;
+          control.style.opacity = String(Math.max(.14, opacity) * edgeFade);
           control.style.visibility = 'visible';
         });
       }
 
       function settle() {
         clearTimeout(settleTimer);
+        if (drag) return;
         settleTimer = setTimeout(() => {
+
           const row = Math.round(track.scrollTop / rowHeight);
           const target = row * rowHeight;
           if (Math.abs(track.scrollTop - target) > .5) {
@@ -1424,6 +1428,13 @@
             paintWheel();
           }
         }, 140);
+      }
+
+      function toggleExplanation() {
+        if (!expanded && compactDialog?.matches) {
+          track.scrollTop = Math.round(track.scrollTop / rowHeight) * rowHeight;
+        }
+        setExpanded(!expanded);
       }
 
       function setExpanded(value) {
@@ -1496,7 +1507,7 @@
         control.setAttribute('role', 'option');
         control.addEventListener('click', () => {
           if (suppressClick) return;
-          if (index === current && !scrolling) setExpanded(!expanded);
+          if (index === current && !scrolling) toggleExplanation();
           else go(index, true, true);
         });
         rows.push(control);
@@ -1511,14 +1522,19 @@
       }
       track.addEventListener('scroll', () => {
         scrolling = true;
-        update();
+        if (dialog && openAfterScroll === null
+            && wrapIndex(Math.round(track.scrollTop / rowHeight)) === current) {
+          paintWheel();
+        } else {
+          update();
+        }
         settle();
       }, {passive: true});
       track.addEventListener('keydown', event => {
         if (['ArrowUp', 'ArrowDown', 'Home', 'End', 'Enter', ' '].includes(event.key)) {
           event.preventDefault();
           if (event.key === 'Enter' || event.key === ' ') {
-            setExpanded(!expanded);
+            toggleExplanation();
             header.focus({preventScroll: true});
           } else if (event.key === 'Home') go(0);
           else if (event.key === 'End') go(choices.length - 1);
@@ -1552,6 +1568,7 @@
       let measuredWidth = 0;
       function reserveSpace() {
         if (!host.isConnected || !copy.clientWidth) return;
+        measuredWidth = header.clientWidth;
         const spacerHeight = track.firstElementChild.offsetHeight;
         if (spacerHeight && spacerHeight !== rowHeight) {
           rowHeight = spacerHeight;
@@ -1559,7 +1576,9 @@
           update();
         }
         let halfHeight = 2.5 * rowHeight;
-        if (isDoctorOverview) {
+        visualLayout = null;
+        if (compactDialog && !compactDialog.matches) viewport.style.removeProperty('--therapy-wheel-focus-height');
+        if (isDoctorOverview || compactDialog?.matches) {
           const heights = visualRows.map(row => row.offsetHeight);
           const centers = [];
           let cycleHeight = 0;
@@ -1568,12 +1587,13 @@
             cycleHeight += height + 6;
           }
           visualLayout = {heights, centers, cycleHeight};
-          // Keep the overview steady while rotating through differently sized rows.
+          // Keep the wheel steady while rotating through differently sized rows.
           halfHeight = Math.max(...heights.map((_, row) => Math.max(
             visualCenter(row) - visualCenter(row - 2) + heights[wrapIndex(row - 2)] / 2,
             visualCenter(row + 2) - visualCenter(row) + heights[wrapIndex(row + 2)] / 2
           )));
         }
+
         const measure = copy.cloneNode(true);
         measure.setAttribute('aria-hidden', 'true');
         measure.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;box-sizing:border-box;width:' + copy.clientWidth + 'px;height:auto';
@@ -1590,10 +1610,10 @@
       }
       new ResizeObserver(() => {
         if (measuredWidth !== header.clientWidth || rowHeight !== track.firstElementChild.offsetHeight) {
-          measuredWidth = header.clientWidth;
           reserveSpace();
         }
       }).observe(header);
+      if (compactDialog) new ResizeObserver(reserveSpace).observe(track);
       if (isDoctorOverview) {
         const rowsObserver = new ResizeObserver(reserveSpace);
         visualRows.forEach(row => rowsObserver.observe(row));
@@ -1624,14 +1644,23 @@
         openAfterScroll = null;
         const factor = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? viewport.clientHeight : 1;
         const delta = event.deltaY * factor;
-        const maximum = (choices.length * 3 - 1) * rowHeight;
         event.preventDefault();
         if (expanded) setExpanded(false);
-        track.scrollTop = Math.max(0, Math.min(maximum, track.scrollTop + delta * .55));
+        scrollManually(track.scrollTop + delta * .55);
         settle();
       }, {passive: false});
-      let drag;
+      function scrollManually(top) {
+        const maximum = (choices.length * 3 - 1) * rowHeight;
+        if (dialog && (top < 0 || top > maximum)) {
+          track.scrollTop = (choices.length + wrapIndex(top / rowHeight)) * rowHeight;
+        } else {
+          track.scrollTop = Math.max(0, Math.min(maximum, top));
+        }
+      }
+
       function startDrag(id, y, touch = false) {
+        clearTimeout(settleTimer);
+        track.scrollTo({top: track.scrollTop, behavior: 'instant'});
         drag = {id, y, touch, top: track.scrollTop, moved: false};
       }
       function moveDrag(y) {
@@ -1640,7 +1669,7 @@
         drag.moved = true;
         openAfterScroll = null;
         if (expanded) setExpanded(false);
-        track.scrollTop = Math.max(0, Math.min((choices.length * 3 - 1) * rowHeight, drag.top + distance));
+        scrollManually(drag.top + distance);
         return true;
       }
       viewport.addEventListener('pointerdown', event => {
@@ -1656,18 +1685,22 @@
         event.preventDefault();
       });
       function finishDrag() {
-        if (drag.moved) {
+        const moved = drag.moved;
+        drag = null;
+        if (moved) {
           suppressClick = true;
           setTimeout(() => { suppressClick = false; }, 0);
-          settle();
         }
-        drag = null;
+        settle();
       }
       const finishPointerDrag = event => {
         if (drag && !drag.touch && drag.id === event.pointerId) finishDrag();
       };
       viewport.addEventListener('pointerup', finishPointerDrag);
       viewport.addEventListener('pointercancel', finishPointerDrag);
+      viewport.addEventListener('lostpointercapture', event => {
+        if (event.target === viewport) finishPointerDrag(event);
+      });
       if (isDoctorOverview) {
         viewport.addEventListener('touchstart', event => {
           if (event.touches.length !== 1) return;
@@ -1696,6 +1729,7 @@
         track.scrollTop = (choices.length + initial) * rowHeight;
         update();
       });
+      return reserveSpace;
     }
 
     function enableOrientation() {
@@ -1713,8 +1747,11 @@
       const dialog = make('dialog', '', 'therapy-orientation');
       dialog.setAttribute('aria-label', 'Was möchtest du tun?');
       const actions = make('div', '', 'experience-guide-actions therapy-guide-choices');
-      addChoices(actions, dialog);
-      illustrated(dialog, 'Orientierung', make('h2', 'Was möchtest du tun?'),
+      const reserveSpace = addChoices(actions, dialog);
+      const heading = make('h2', 'Was möchtest du tun?');
+      heading.tabIndex = -1;
+      heading.setAttribute('autofocus', '');
+      illustrated(dialog, 'Orientierung', heading,
         make('p', 'Blättere zu deinem Anliegen und öffne die Erklärung.'), actions,
         button('Ich brauche keine Orientierung', () => disableOrientation(dialog)));
       document.body.append(dialog);
@@ -1724,6 +1761,7 @@
       });
       dialog.addEventListener('close', () => dialog.remove(), {once: true});
       dialog.showModal();
+      reserveSpace();
     }
 
     function emptyStateDestination() {
@@ -1803,8 +1841,8 @@
     restore();
     if (doctor) {
       window.addEventListener('lcn-doctor-rendered', () => paint());
-      window.addEventListener('lcn-doctor-symptoms-rendered', refreshDoctorTopics);
-      window.addEventListener('lcn-doctor-appointment-updated', refreshDoctorTopics);
+      window.addEventListener('lcn-doctor-symptoms-rendered', updateProgress);
+      window.addEventListener('lcn-doctor-appointment-updated', updateProgress);
     } else {
       document.addEventListener('lcn-guide-contributed', event => {
         const topic = event.detail?.topic;
@@ -1836,7 +1874,7 @@
       mode = 'review';
       minimized = false;
       save();
-      openView(views.find(link => link.dataset.view === 'ueberblick'));
+      openView(views.find(link => link.dataset.view === 'ueberblick'), true);
     } else inheritOrientation();
     paint();
   }

@@ -1,3 +1,49 @@
+.search-quick-suggestion {
+ margin:24px 0 0;
+ padding:16px;
+ border:1px solid #d7e5f5;
+ border-radius:10px;
+ background:#f7fbfe;
+ color:#17365d;
+}
+.search-quick-suggestion > label {
+ display:block;
+ margin:0 0 8px;
+ font-weight:700;
+}
+.search-quick-suggestion-fields {
+ display:grid;
+ grid-template-columns:minmax(0,1fr) max-content;
+ gap:8px;
+ max-width:38rem;
+}
+.search-quick-suggestion-fields :is(input,button) {
+ box-sizing:border-box;
+ min-width:0;
+ min-height:44px;
+ margin:0;
+ padding:8px 12px;
+ border:1px solid #bdd2eb;
+ border-radius:7px;
+ font:inherit;
+}
+.search-quick-suggestion-fields input { background:#fff; color:#17365d; }
+.search-quick-suggestion-fields button {
+ border-color:#005ca8;
+ background:#005ca8;
+ color:#fff;
+ font-weight:700;
+ cursor:pointer;
+}
+.search-quick-suggestion-fields button:hover { background:#00457e; }
+.search-quick-suggestion-fields :is(input,button):focus-visible {
+ outline:2px solid #005ca8;
+ outline-offset:2px;
+}
+@media(max-width:480px) {
+ .search-quick-suggestion-fields { grid-template-columns:minmax(0,1fr); }
+}
+
 /* One banner layout across recommendations, searches and contribution forms. */
 body.lcn-public-page .destination-photo-banner.destination-photo-banner {
  --banner-color:#78babb; --community-accent:#00676b;
