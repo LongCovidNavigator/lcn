@@ -569,6 +569,13 @@ dialog.therapy-orientation .therapy-intent-track { overflow-anchor: none; }
     #000 calc(50% + (var(--therapy-wheel-focus-height) + var(--therapy-reveal-height, 0px)) / 2),
     #000 84%, transparent);
 }
+/* The visual gap must also let clicks reach the explanation underneath. */
+.doctor-detail-live .therapy-wheel-viewport.is-expanded .therapy-wheel-visual {
+  --reveal-start: calc(50% + (var(--therapy-wheel-focus-height) - var(--therapy-reveal-height, 0px)) / 2);
+  --reveal-end: calc(50% + (var(--therapy-wheel-focus-height) + var(--therapy-reveal-height, 0px)) / 2);
+  clip-path: polygon(0 0, 100% 0, 100% var(--reveal-start), 0 var(--reveal-start),
+    0 var(--reveal-end), 100% var(--reveal-end), 100% 100%, 0 100%);
+}
 /* Personal and inviting typography, matching design proposal 2. */
 .therapy-guide-personal .experience-guide-copy { display: flex; flex-direction: column; padding: 1.4rem 1.2rem; }
 .therapy-guide-personal .experience-guide-eyebrow {

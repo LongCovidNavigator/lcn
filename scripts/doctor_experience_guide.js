@@ -1469,7 +1469,7 @@
         position.textContent = (current + 1) + ' / ' + choices.length;
         previous.disabled = false;
         next.disabled = false;
-        // Start revealing as the clicked option enters the centre, while it is still rolling.
+        // Reveal the chosen option once it reaches the centre.
         if (openAfterScroll !== null && current === openAfterScroll) {
           openAfterScroll = null;
           setExpanded(true);
@@ -1485,8 +1485,8 @@
         const target = visiblePosition
           ? row + wrapIndex(index - row + choices.length / 2) - choices.length / 2
           : Math.round(row) + index - current;
-        track.scrollTo({top: target * rowHeight,
-          behavior: reducedMotion ? 'instant' : 'smooth'});
+        // Firefox can leave the hidden track in place when asked to scroll smoothly.
+        track.scrollTo({top: target * rowHeight, behavior: 'instant'});
         update();
         settle();
       }
