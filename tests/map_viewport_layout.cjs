@@ -11,6 +11,8 @@ async function checkSavedView(browser, width) {
         }));
         await page.route('https://server.arcgisonline.com/**', route => route.abort());
         async function loadMap() {
+            await page.addStyleTag({ path: path.resolve(__dirname, '../assets/vendor/leaflet/leaflet.css') });
+            await page.addStyleTag({ path: path.resolve(__dirname, '../styles/doctor_map_edges.css') });
             await page.addScriptTag({ path: path.resolve(__dirname, '../assets/vendor/leaflet/leaflet.js') });
             await page.addScriptTag({ path: path.resolve(__dirname, '../scripts/map_viewport.js') });
             await page.evaluate(() => {
@@ -85,6 +87,31 @@ async function checkSavedView(browser, width) {
         assert.equal(await page.evaluate(() => localStorage.getItem('lcn_map_view:test')), null);
         assert(await page.evaluate(() => [[51.96, 7.63], [48.14, 11.58]].every(point =>
             testMap.getBounds().contains(point))));
+
+        await page.locator('[data-country-current]').click();
+        const countryZoom = (await readCamera()).zoom;
+        const setRadius = radius => page.evaluate(meters => {
+            window.testRadius?.remove();
+            window.testRadius = L.circle(originMarker.getLatLng(), { radius: meters }).addTo(testMap);
+            testMap._lcnViewport.apply();
+        }, radius);
+        const radiusVisible = () => page.evaluate(() => testMap.getBounds().contains(testRadius.getBounds()));
+        await setRadius(100000);
+        const radiusZoom = (await readCamera()).zoom;
+        assert(radiusZoom > countryZoom, 'setting a radius replaces a saved country view');
+        assert(await radiusVisible());
+        assert.equal(await page.locator('[data-show-all]').getAttribute('aria-pressed'), 'true');
+
+        await page.locator('[data-country-current]').click();
+        assert.equal((await readCamera()).zoom, countryZoom);
+        await setRadius(100000);
+        assert.equal((await readCamera()).zoom, countryZoom, 'redrawing the same radius preserves a deliberate country view');
+        await setRadius(25000);
+        assert((await readCamera()).zoom > radiusZoom, 'a smaller radius zooms in again');
+        assert(await radiusVisible());
+        await setRadius(100000);
+        assert.equal((await readCamera()).zoom, radiusZoom, 'a larger radius zooms back out');
+        assert(await radiusVisible());
     } finally {
         await page.close();
     }
@@ -102,7 +129,7 @@ async function run() {
             await page.addScriptTag({ path: path.resolve(__dirname, '../assets/vendor/leaflet/leaflet.js') });
             await page.addScriptTag({ path: path.resolve(__dirname, '../scripts/map_viewport.js') });
             await page.evaluate(() => {
-                window.testMap = L.map('map', { maxZoom: 19, lcnFitRadius: true }).setView([51, 10], 6);
+                window.testMap = L.map('map', { maxZoom: 19 }).setView([51, 10], 6);
                 window.testPoints = [[50.94, 6.96], [52.52, 13.41]];
                 testPoints.forEach(point => L.marker(point).addTo(testMap));
             });

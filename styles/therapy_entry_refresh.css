@@ -1,6 +1,9 @@
 /* Therapy-specific fields share the provider accordion and banner styles. */
 .therapy-entry-page .therapy-entry-classification{margin:0;padding:8px 24px 24px;border:0;border-radius:0;background:transparent}
 .therapy-entry-page #entry-form select:disabled{background:#f1f4f8;color:#718299}
+.therapy-entry-page #entry-form .therapy-entry-classification select:has(option:checked:disabled),
+.therapy-entry-page #entry-form .therapy-entry-classification option:disabled{color:#65758a}
+.therapy-entry-page #entry-form .therapy-entry-classification option:enabled{color:#17365d}
 .therapy-entry-page #therapy-entry-drug{padding:20px;margin-top:24px;background:#f7fbfe;border:1px solid #e1eafa;border-radius:8px}
 .therapy-entry-page #therapy-entry-drug h3{font-size:17px;margin:0 0 8px}
 .therapy-entry-page #therapy-entry-drug p{font-size:14px;line-height:1.6;color:#536b89;margin:0 0 16px}

@@ -73,7 +73,7 @@
     function initMap() {
         window.LCNImages?.configureLeaflet?.(L);
         map = window.LCNMapViewport.createMap('top-recommendation-map', {
-            viewKey: 'recommendations:' + document.body.dataset.recommendation, lcnFitRadius: true
+            viewKey: 'recommendations:' + document.body.dataset.recommendation
         });
         markerLayer = L.layerGroup().addTo(map);
     }

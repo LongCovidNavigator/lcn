@@ -383,7 +383,6 @@
       const treatmentId = new URLSearchParams(location.search).get('treatment_id');
       entry.map = window.LCNMapViewport.createMap(canvas, {
         viewKey: 'treatment:' + treatmentId + ':' + canvas.parentElement.id,
-        lcnFitRadius: true,
         onTileError: () => { entry.host.querySelector('[data-map-status]').textContent = 'Kartenhintergrund konnte nicht geladen werden. Behandler:innen-Marker und Entfernungsliste bleiben verfügbar.'; }
       });
       render(entry);

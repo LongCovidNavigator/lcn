@@ -267,7 +267,7 @@
         }
         function persistView(origin) {
             if (!storageKey) return;
-            chosenView = { origin, center: [savedView.center.lat, savedView.center.lng], zoom: savedView.zoom, mode };
+            chosenView = { origin, radius: previousRadius, center: [savedView.center.lat, savedView.center.lng], zoom: savedView.zoom, mode };
             try { localStorage.setItem(storageKey, JSON.stringify(chosenView)); } catch (_) {}
         }
         function show(points, radius) {
@@ -279,7 +279,7 @@
             const size = map.getSize();
             const compact = map.options.lcnCompactResultFit;
             const extraPadding = compact ? L.point(0, 0) : L.point(size.x * 0.035, size.y * 0.035);
-            const paddingTopLeft = L.point(radius ? 32 : 18, points.length ? 92 : 56).add(extraPadding);
+            const paddingTopLeft = L.point(radius ? 32 : 18, (radius || points.length) ? 92 : 56).add(extraPadding);
             const paddingBottomRight = L.point(radius ? [32, 28] : [18, 18]).add(extraPadding);
             const maxZoom = map.options.lcnResultLocations ? 14 : 10;
             const fittedZoom = compact ? maxZoom
@@ -321,7 +321,8 @@
             const radius = radiusCircle ? pointKey(radiusCircle.getLatLng()) + ':' + radiusCircle.getRadius() : null;
             const radiusChanged = radius !== previousRadius;
             const originKey = origin ? pointKey(origin) : storedOrigin();
-            if (chosenView && chosenView.origin !== originKey) clearChosenView();
+            if (chosenView && (chosenView.origin !== originKey ||
+                (radiusChanged && (chosenView.radius ?? null) !== radius))) clearChosenView();
             const originChanged = originKey !== previousOrigin || Boolean(origin) !== hadOriginMarker;
             const size = container.clientWidth + 'x' + container.clientHeight;
             const refit = fitOnResize && size !== lastSize;
@@ -332,7 +333,7 @@
                 !previousPoints.has(pointKey(point)) && !savedView.bounds.contains(point));
             const firstResults = !radius && previousPoints === null && points.size > 0;
             if (force) mode = preference;
-            else if ((origin && (originChanged || (radiusCircle && radiusChanged))) || addedOutside) mode = 'all';
+            else if ((radiusCircle && radiusChanged) || (origin && originChanged) || addedOutside) mode = 'all';
             applying = true;
             try {
                 map.invalidateSize({ debounceMoveend: true });
@@ -343,11 +344,10 @@
                         map.setView(chosenView.center, chosenView.zoom, { reset: true });
                     }
                     fitOnResize = false;
-                } else if (!force && radiusCircle && radiusChanged && !origin && map.options.lcnFitRadius) {
-                    show([], radiusCircle);
-                    fitOnResize = false;
                 } else if (force || !savedView || firstResults || addedOutside || compactResultsChanged || radiusChanged || originChanged || refit) {
-                    if (mode === 'all' && (results.length || origin || radiusCircle)) {
+                    if (!force && mode === 'all' && radiusCircle) {
+                        show([], radiusCircle);
+                    } else if (mode === 'all' && (results.length || origin || radiusCircle)) {
                         const includeOrigin = origin && (!map.options.lcnCompactResultFit || !results.length);
                         show(includeOrigin ? [...results, origin] : results, radiusCircle);
                     }
@@ -357,12 +357,12 @@
                     map.setView(savedView.center, savedView.zoom, {animate:false});
                 }
                 rememberView();
+                previousRadius = radius;
                 if (selectedPreset) {
                     persistView(originKey);
                     if (chosenView) fitOnResize = false;
                 }
                 lastSize = size;
-                previousRadius = radius;
                 previousOrigin = originKey;
                 hadOriginMarker = Boolean(origin);
                 if (points.size || previousPoints !== null) previousPoints = points;
