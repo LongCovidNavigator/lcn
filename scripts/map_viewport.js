@@ -8,7 +8,7 @@
     const overviewZoomOffset = 0.5;
     const initialCenter = [51.1657, 10.4515];
     const mapControls = '.leaflet-control, .leaflet-marker-icon, .leaflet-popup, .doctor-map-viewport-tools, button, a';
-    const countries = { de: ['Deutschland', [[47.2, 5.5], [55.1, 15.5]]], at: ['Österreich', [[46.35, 9.4], [49.05, 17.2]]], ch: ['Schweiz', [[45.8, 5.9], [47.85, 10.55]]] };
+    const countries = { de: ['Deutschland', [[47.2, 5.5], [55.1, 15.5]]], at: ['Ã–sterreich', [[46.35, 9.4], [49.05, 17.2]]], ch: ['Schweiz', [[45.8, 5.9], [47.85, 10.55]]] };
     const instances = new Set();
     function read() { try { const value = localStorage.getItem(key); return value === 'all' || countries[value] ? value : 'de'; } catch (_) { return 'de'; } }
     let preference = read();
@@ -170,7 +170,7 @@
             dismiss();
             const query = input.value.trim();
             if (query.length < 2) {
-                showMessage('Mindestens zwei Zeichen für Ort oder PLZ eingeben.');
+                showMessage('Mindestens zwei Zeichen fÃ¼r Ort oder PLZ eingeben.');
                 return;
             }
             const cacheKey = query.toLocaleLowerCase('de');
@@ -178,7 +178,7 @@
                 render(cache.get(cacheKey), query);
                 return;
             }
-            showMessage('Orte werden gesucht …');
+            showMessage('Orte werden gesucht â€¦');
             const requestVersion = version;
             timer = setTimeout(async () => {
                 controller = new AbortController();
@@ -193,7 +193,7 @@
                     render(results, query);
                 } catch (error) {
                     if (error.name !== 'AbortError' && version === requestVersion) {
-                        showMessage('Ortssuche derzeit nicht verfügbar. Bitte erneut versuchen.');
+                        showMessage('Ortssuche derzeit nicht verfÃ¼gbar. Bitte erneut versuchen.');
                     }
                 }
             }, 150);
@@ -220,7 +220,7 @@
     function attach(map) {
         if (map.options.lcnViewport === false || map._lcnViewport || !map._containerId || (typeof map.getPane==='function' && !map.getPane('mapPane'))) return;
         const toolbar = L.DomUtil.create('div', 'doctor-map-viewport-tools', map.getContainer());
-        toolbar.innerHTML = '<div class="map-country-control"><div class="map-country-split"><button type="button" data-country-current>Deutschland</button><button type="button" data-country-toggle aria-label="Land auswählen" aria-expanded="false"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="map-country-options" hidden></div></div><button type="button" data-show-all>Alle Treffer</button>';
+        toolbar.innerHTML = '<div class="map-country-control"><div class="map-country-split"><button type="button" data-country-current>Deutschland</button><button type="button" data-country-toggle aria-label="Land auswÃ¤hlen" aria-expanded="false"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="map-country-options" hidden></div></div><button type="button" data-show-all>Alle Treffer</button>';
         L.DomEvent.disableClickPropagation(toolbar);
         L.DomEvent.disableScrollPropagation(toolbar);
         const current = toolbar.querySelector('[data-country-current]'), toggle = toolbar.querySelector('[data-country-toggle]'), options = toolbar.querySelector('.map-country-options'), all = toolbar.querySelector('[data-show-all]');
@@ -481,7 +481,96 @@
             this.whenReady(() => setTimeout(() => attach(this), 0));
         });
     }
-    window.LCNMapViewport = { install, createMap, originIcon, bindLocationSuggestions, saveLocation, clearLocation };
+    const resultSelections = new WeakMap();
+
+    function bindResultSelection(marker, scope, entries, { table = 'table', cards, card = 'article', panelClass = '', above } = {}) {
+        const getRoot = () => typeof scope === 'string' ? document.querySelector(scope) : scope;
+        marker.on('popupclose', () => {
+            const selection = resultSelections.get(getRoot());
+            if (selection?.marker === marker) queueMicrotask(selection.clear);
+        });
+        marker.on('click', () => {
+            const root = getRoot();
+            if (!root) return;
+            const previous = resultSelections.get(root);
+            previous?.clear();
+            if (previous?.marker === marker) return;
+            const matches = [...new Map(entries().filter(item => item.name).map(item => [item.key || item.href || item.name, item])).values()];
+            const visible = node => node.getClientRects().length > 0;
+            const grid = cards && (root.matches(cards) && visible(root) ? root : [...root.querySelectorAll(cards)].find(visible));
+            const targetTable = [...root.querySelectorAll(table)].find(visible);
+            const tableBlock = above && [...root.querySelectorAll(above)].find(visible);
+            if (!grid && !targetTable && !tableBlock && above !== ':scope') return;
+
+            function matchesResult(node, item) {
+                if (item.key && node.dataset.mapResultKey === String(item.key)) return true;
+                if (!item.href) return false;
+                const target = new URL(item.href, location.href);
+                const id = url => url.searchParams.get('id') || url.searchParams.get('treat_id') || url.searchParams.get('treatment_id');
+                return [...node.querySelectorAll('a[href]')].some(link => {
+                    const url = new URL(link.href);
+                    return url.pathname.replace(/\.(html|php)$/, '') === target.pathname.replace(/\.(html|php)$/, '')
+                        && (id(target) ? id(url) === id(target) : url.search === target.search);
+                });
+            }
+
+            const panel = document.createElement('div');
+            panel.className = ['lcn-map-result-selection', panelClass].filter(Boolean).join(' ');
+            panel.setAttribute('role', 'region');
+            panel.setAttribute('aria-label', 'Auf der Karte ausgewÃ¤hlt');
+            const restored = [];
+            const promoted = [];
+            const cardsAtStart = grid && [...grid.querySelectorAll(card)].filter(visible);
+            for (const item of matches) {
+                const existing = cardsAtStart && cardsAtStart.find(node => matchesResult(node, item));
+                if (existing) {
+                    const place = document.createComment('Kachelposition');
+                    existing.before(place);
+                    existing.classList.add('lcn-map-result-selected');
+                    promoted.push(existing);
+                    restored.push(() => {
+                        existing.classList.remove('lcn-map-result-selected');
+                        place.replaceWith(existing);
+                    });
+                    continue;
+                }
+
+                const rendered = item.render?.();
+                if (typeof rendered === 'string') panel.insertAdjacentHTML('beforeend', rendered);
+                else if (rendered) panel.append(rendered);
+            }
+            if (!panel.childElementCount && !promoted.length) return;
+
+            if (grid) {
+                grid.prepend(...promoted);
+                if (panel.childElementCount) grid.before(panel);
+            } else if (above === ':scope') {
+                root.prepend(panel);
+            } else if (tableBlock) {
+                tableBlock.before(panel);
+            } else {
+                const wrapper = targetTable?.parentElement;
+                const anchor = wrapper?.matches('[class*="table-wrap"], [class*="table-scroll"], [class*="table-frame"], [role="region"]')
+                    ? wrapper : targetTable;
+                anchor?.before(panel);
+            }
+            const selection = {
+                marker,
+                clear() {
+                    if (resultSelections.get(root) !== selection) return;
+                    resultSelections.delete(root);
+                    restored.forEach(restore => restore());
+                    if (panel.previousElementSibling?.classList.contains('recommendation-card-compare-bar')) {
+                        panel.previousElementSibling.remove();
+                    }
+                    panel.remove();
+                }
+            };
+            resultSelections.set(root, selection);
+        });
+    }
+
+    window.LCNMapViewport = { bindResultSelection, install, createMap, originIcon, bindLocationSuggestions, saveLocation, clearLocation };
     document.addEventListener('load', install, true);
     window.addEventListener('storage', event => { if (event.key === key) { preference = read(); instances.forEach(entry => entry.apply(true)); } });
     install();

@@ -138,6 +138,16 @@
             const marker = L.marker(coordinates.split(',').map(Number), options)
                 .bindPopup(() => createPopup(matches), { maxWidth: 320, maxHeight: 190 })
                 .addTo(markers);
+            window.LCNMapViewport.bindResultSelection(marker, '.sym-results', () =>
+                matches.map(({ card }) => {
+                    const link = card.querySelector('h2 a');
+                    return { name: link.textContent.trim(), href: link.href, render: () => {
+                        const copy = card.cloneNode(true);
+                        copy.removeAttribute('id');
+                        copy.hidden = false;
+                        return copy;
+                    } };
+                }), { cards: '#sym-cards' });
             const providerIds = new Set(matches.map(({ provider }) => provider.dr_id));
             window.LCNOnline?.track(marker, [...providerIds], matches.length);
         }

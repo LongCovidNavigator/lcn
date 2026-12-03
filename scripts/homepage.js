@@ -17,6 +17,11 @@ const featuredTreatmentAdditionalCount = 40;
 const featuredTreatmentDataById = new Map();
 let topRecommendationRadius = null;
 let renderTopRecommendationView;
+const topRecommendationCards = new Map();
+
+function renderTopRecommendationCard(id) {
+    return topRecommendationCards.get(String(id))?.();
+}
 const topRecommendationMobileView = window.matchMedia("(max-width: 760px)");
 
 topRecommendationMobileView.addEventListener("change", () => {
@@ -166,11 +171,17 @@ function bindFeaturedTreatmentViewSwitch(list, treatments) {
         if(list.previousElementSibling?.classList.contains('recommendation-card-compare-bar')) list.previousElementSibling.remove();
         list.classList.toggle('recommendation-search-cards', !isTable);
         list.classList.remove('is-comparing');
-        list.innerHTML = renderFeaturedRadiusGroups(treatments, entry => entry.data.nearest_provider, (entries, offset) => isTable
-            ? buildFeaturedTreatmentsTableHtml(entries, offset)
-            : entries.map(function (entry, index) {
-                return document.body.classList.contains('top-search-page') && window.LCNSearchCards ? LCNSearchCards.treatment({...entry.data,treat_id:entry.editorial.id,behandlung:entry.editorial.name},offset + index) : buildFeaturedTreatmentHtml(entry.editorial, entry.data, offset + index);
-            }).join(""), entry => entry.data.online_at_home, "Vor Ort");
+        topRecommendationCards.clear();
+        list.innerHTML = renderFeaturedRadiusGroups(treatments, entry => entry.data.nearest_provider, (entries, offset) => {
+            const renderers = entries.map((entry, index) => {
+                const renderCard = () => document.body.classList.contains('top-search-page') && window.LCNSearchCards
+                    ? LCNSearchCards.treatment({...entry.data, treat_id: entry.editorial.id, behandlung: entry.editorial.name}, offset + index)
+                    : buildFeaturedTreatmentHtml(entry.editorial, entry.data, offset + index);
+                topRecommendationCards.set(String(entry.editorial.id), renderCard);
+                return renderCard;
+            });
+            return isTable ? buildFeaturedTreatmentsTableHtml(entries, offset) : renderers.map(renderCard => renderCard()).join('');
+        }, entry => entry.data.online_at_home, "Vor Ort");
         buttons.forEach(function (button) {
             const active = button.dataset.featuredTreatmentView === (isTable ? "table" : "cards");
             button.classList.toggle("is-active", active);
@@ -533,10 +544,16 @@ function bindFeaturedExpertViewSwitch(list, doctors, hasLocation) {
         if(list.previousElementSibling?.classList.contains('recommendation-card-compare-bar')) list.previousElementSibling.remove();
         list.classList.toggle('recommendation-search-cards', !isTable);
         list.classList.remove('is-comparing');
-        list.innerHTML = renderFeaturedRadiusGroups(orderedDoctors, doctor => doctor, (entries, offset) => isTable
-            ? buildFeaturedExpertsTableOnlyHtml(entries, offset)
-            : window.LCNSearchCards ? entries.map((doctor, index) => LCNSearchCards.doctor(doctor, offset + index)).join('') : buildFeaturedExpertsHtml(entries, offset, false, true),
-            doctor => doctor.online_therapy_available, hasLocation ? "Behandler:innen nach Entfernung" : "Behandler:innen nach Name", LCNOnline.appointmentLabel);
+        topRecommendationCards.clear();
+        list.innerHTML = renderFeaturedRadiusGroups(orderedDoctors, doctor => doctor, (entries, offset) => {
+            const renderers = entries.map((doctor, index) => {
+                const renderCard = () => window.LCNSearchCards ? LCNSearchCards.doctor(doctor, offset + index)
+                    : buildFeaturedExpertsHtml([doctor], offset + index, false, true);
+                topRecommendationCards.set(String(doctor.dr_id), renderCard);
+                return renderCard;
+            });
+            return isTable ? buildFeaturedExpertsTableOnlyHtml(entries, offset) : renderers.map(renderCard => renderCard()).join('');
+        }, doctor => doctor.online_therapy_available, hasLocation ? "Behandler:innen nach Entfernung" : "Behandler:innen nach Name", LCNOnline.appointmentLabel);
         buttons.forEach(function (button) {
             const active = button.dataset.featuredView === (isTable ? "table" : "cards");
             button.classList.toggle("is-active", active);
@@ -1137,6 +1154,18 @@ function renderNearbyGps(location, doctors, hasUserLocation, radiusKm) {
             icon: group.doctors.length > 1 ? buildNearbyGpsCountIcon(group.doctors.length) : nearbyGpsProviderIcon,
             riseOnHover: true
         }).bindPopup(buildNearbyGpsGroupPopup(group)).addTo(nearbyGpsMarkers);
+        const entries = () => group.doctors.map(doctor => ({
+            name: doctor.dr_display_name || 'Hausärztliche Praxis',
+            href: 'arzt_detail.html?id=' + encodeURIComponent(doctor.dr_id),
+            render: () => LCNSearchCards.doctor(doctor, doctors.indexOf(doctor))
+        }));
+        window.LCNMapViewport.bindResultSelection(marker, '#nearby-gps-results', entries,
+            { cards: '#nearby-gps-list', card: '.nearby-gp-card' });
+        if (document.querySelector('.gp-directory')) {
+            window.LCNMapViewport.bindResultSelection(marker, '.gp-directory', entries,
+                { table: '#gp-directory-nearest table, .gp-directory-table:has(#gp-directory-body)',
+                    cards: '#gp-directory-cards', panelClass: 'recommendation-search-cards' });
+        }
         window.LCNOnline?.track(marker, group.doctors.map(doctor => doctor.dr_id), group.doctors.length);
         nearbyGpsMarkersByLocation.set(group.key, marker);
     });

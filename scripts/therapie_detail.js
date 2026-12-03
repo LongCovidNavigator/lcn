@@ -1411,6 +1411,11 @@ function renderTreatmentProviderMap(providers) {
         const marker = L.marker([Number(provider.loc_lat), Number(provider.loc_lng)]);
         marker.bindPopup(buildProviderMapPopupHtml(provider));
         marker.addTo(treatmentProviderMarkerLayer);
+        window.LCNMapViewport.bindResultSelection(marker, '#treatment-detail-provider-card', () => [{
+            name: provider.dr_display_name,
+            href: 'arzt_detail.html?id=' + encodeURIComponent(provider.dr_id),
+            render: () => buildProviderCardHtml(provider)
+        }], { cards: '.treatment-detail-provider-card-grid', panelClass: 'treatment-detail-provider-card-grid' });
         window.LCNOnline?.track(marker, provider.dr_id);
     });
 

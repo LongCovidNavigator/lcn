@@ -30,7 +30,7 @@ function ndSource($url, string $label = 'Quelle ansehen'): string
 function ndStart(string $title, bool $detail = false, bool $reduced = false): void
 {
     ?><!DOCTYPE html>
-<html lang="de"><head><link rel="stylesheet" href="styles/doctor_map_edges.css?v=touch-pan-20261107"><script src="scripts/map_viewport.js?v=wheel-zoom-20261108"<?= $reduced ? ' defer' : '' ?>></script>
+<html lang="de"><head><link rel="stylesheet" href="styles/doctor_map_edges.css?v=map-result-cards-20261203"><script src="scripts/map_viewport.js?v=map-result-popup-20261203"<?= $reduced ? ' defer' : '' ?>></script>
 <script src="scripts/dummy_preferences.js?v=local-only-20261107" defer></script>
 <script src="scripts/online_access.js?v=<?= $reduced ? 'therapie-detail-ladezeit' : 'provider-overview-label-20261108' ?>" defer<?= $reduced ? ' data-lazy-online' : '' ?>></script><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title><?= ndEscape($title) ?> · Long Covid Navigator</title>

@@ -1113,7 +1113,7 @@ function bindTreatmentTableContainerEvents() {
         return;
     }
 
-    tableBody.closest(".lcn-search-table-content").addEventListener("click", function (event) {
+    tableBody.closest("#treatment-table-results-section").addEventListener("click", function (event) {
         const compareButton = event.target.closest(".treatment-compare-add-button");
 
         if (compareButton) {
@@ -1121,7 +1121,7 @@ function bindTreatmentTableContainerEvents() {
             return;
         }
 
-        const voteButton = event.target.closest(".treatment-table-vote-button");
+        const voteButton = event.target.closest(".treatment-table-vote-button, .treatment-card-vote-button");
         if (voteButton) {
             submitTreatmentVote(
                 Number(voteButton.dataset.treatId || 0),
@@ -2622,6 +2622,17 @@ function renderTreatmentMap(treatments, mapData, errorStatus) {
 				? buildAllMatchingProvidersPopupHtml(group)
 				: buildTreatmentMapPopupHtml(group)
 		);
+
+        const treatmentsAtMarker = useAllMatchingProviders
+            ? displayedTreatments.filter(treatment => group.treatmentIds.has(Number(treatment.treat_id)))
+            : group.treatments;
+        window.LCNMapViewport.bindResultSelection(marker,
+            document.getElementById('treatment-table-results-section')?.parentElement,
+            () => treatmentsAtMarker.map(treatment => ({
+                name: treatment.behandlung,
+                href: treatmentDetailUrl(treatment),
+                render: () => buildTreatmentCardHtml(treatment, displayedTreatments.indexOf(treatment))
+            })), { cards: '#treatment-card-results', card: '.treatment-card', panelClass: 'treatment-card-grid', above: '[aria-controls="treatment-table-content"]' });
 
 		treatmentMarkerGroup.addLayer(marker);
 	});

@@ -46,3 +46,14 @@
 .map-country-options[hidden] { display:none; }
 .doctor-map-viewport-tools .map-country-options button { display:block; width:100%; text-align:left; border:0; border-radius:7px; box-shadow:none; white-space:nowrap; }
 @container (max-width:300px) { .doctor-map-viewport-tools .map-country-split [data-country-toggle] { width:28px; padding:0 8px; } }
+.lcn-map-result-selection {
+    display: grid;
+    grid-column: 1 / -1;
+    gap: .65rem;
+    min-width: 0;
+    margin-block: .5rem 1rem;
+}
+.lcn-map-result-selected {
+    outline: 2px solid #27669a;
+    outline-offset: -2px;
+}

@@ -76,10 +76,10 @@ $title = symptomDetailEscape($symptom['sym_name'] ?? 'Symptomdetails');
     <script src="scripts/access-nav.js?v=copy-fragment-20261116" defer></script>
     <script src="assets/vendor/leaflet/leaflet.js" defer></script>
     <script src="scripts/image-registry.js" defer></script>
-    <script src="scripts/map_viewport.js?v=direct-providers" defer></script>
+    <script src="scripts/map_viewport.js?v=map-result-popup-20261203" defer></script>
     <script src="scripts/online_access.js?v=symptom-detail" defer></script>
     <script src="scripts/symptom_locations.js?v=direct-providers" defer></script>
-    <script src="scripts/symptom_detail.js?v=direct-providers" defer></script>
+    <script src="scripts/symptom_detail.js?v=map-result-cards-20261203" defer></script>
 </head>
 <body class="lcn-public-page sym-page symptom-detail">
 <div id="header-placeholder"><?php readfile(__DIR__.'/components/header.html'); ?></div>

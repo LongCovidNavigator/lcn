@@ -189,6 +189,7 @@
     function pendingNote(point){const note=document.createElement('small');note.className='catalog-pending-note';note.textContent='Prüfung ausstehend';if(point.own)note.title='Dein Vorschlag · Prüfung ausstehend';return note;}
     function showButton(point){const button=document.createElement('button');button.type='button';button.className='nd-show-provider';button.textContent=valid(point)?'Auf Karte zeigen':'Standort nicht verfügbar';button.title=button.textContent;button.disabled=!valid(point);button.addEventListener('click',()=>{if(!map)return;host.querySelector('.top-map-content').classList.remove('is-collapsed');map.invalidateSize();if(origin)map.fitBounds([[origin.lat,origin.lng],[point.lat,point.lng]],{padding:[64,64],maxZoom:12});else map.setView([point.lat,point.lng],12);entry.markers.get(point)?.openPopup();host.querySelector('.nd-map-canvas').scrollIntoView({block:'center'});});return button;}
     const km=p=>origin&&valid(p)?Math.round(distance(p)).toLocaleString('de-DE')+' km':'';
+    entry.renderProviderCard = renderProviderCard;
     if(activeView==='table'){
       list.className='nd-map-results nd-provider-list-results';
       const table=document.createElement('table');
@@ -215,6 +216,7 @@
       rows.forEach(point=>{
         const row=body.insertRow();
         row.insertCell().textContent=String(numbers.get(point));
+        row.dataset.mapResultKey=point.dr_id||'s:'+point.submission_id;
         const nameCell=row.insertCell();
         nameCell.append(nameNode(point));
         if(point.pending)nameCell.append(pendingNote(point));
@@ -225,8 +227,10 @@
       list.append(table);
     }else{
       list.className='nd-map-results doctor-card-grid';
-      rows.forEach(point=>{
-        const card=document.createElement('article');card.className='doctor-card';if(point.pending){card.classList.add('catalog-pending-provider-card');card.append(pendingNote(point));}
+      rows.forEach(point=>list.append(entry.renderProviderCard(point)));
+    }
+    function renderProviderCard(point){
+        const card=document.createElement('article');card.dataset.mapResultKey=point.dr_id||'s:'+point.submission_id;card.className='doctor-card';if(point.pending){card.classList.add('catalog-pending-provider-card');card.append(pendingNote(point));}
         const header=document.createElement('div');header.className='nd-provider-heading';
         const heading=document.createElement('h4');heading.append(nameNode(point));
         const distanceLabel=document.createElement('span');distanceLabel.className='nd-provider-distance';distanceLabel.textContent=km(point);
@@ -234,8 +238,8 @@
         const place=document.createElement('p');place.className='nd-provider-place';place.textContent=point.place||'Keine Ortsangabe';card.append(place);
         const footer=document.createElement('div');footer.className='nd-provider-footer';
         const status=document.createElement('span');status.className='nd-provider-status';status.textContent=point.status;
-        card.append(positiveNode(point));footer.append(showButton(point));card.append(footer);list.append(card);
-      });
+        card.append(positiveNode(point));footer.append(showButton(point));card.append(footer);
+        return card;
     }
   }
   function render(entry) {
@@ -364,7 +368,11 @@
         const popup=document.createElement('div'),heading=document.createElement('strong');heading.textContent=points.length>1?points.length+' Einträge':points[0].name;popup.append(heading);
         const list=document.createElement('ul');list.className='top-map-popup-list';points.forEach(point=>{const li=document.createElement('li');li.textContent=point.name;const small=document.createElement('small');small.textContent=point.place+(point.approximate?' · Ungefährer Standort (Ort)':'')+(point.pending?' · Prüfung ausstehend':'');li.append(small);list.append(li);});popup.append(list);
         let icon=markerIcon();if(points.length>1)icon=window.LCNImages.countMarkerIcon(points.length);
-        const marker=L.marker([points[0].lat,points[0].lng],{icon,riseOnHover:true}).bindPopup(popup,{autoPan:false}).addTo(entry.map);window.LCNOnline?.track(marker,points.map(p=>p.dr_id));points.forEach(point=>entry.markers.set(point,marker));
+        const marker=L.marker([points[0].lat,points[0].lng],{icon,riseOnHover:true}).bindPopup(popup,{autoPan:false}).addTo(entry.map);window.LCNMapViewport.bindResultSelection(marker, entry.host, () => points.map(point => ({
+          name: point.name, href: point.href, key: point.dr_id || 's:' + point.submission_id,
+          render: () => entry.renderProviderCard?.(point)
+        })), { table: '.nd-provider-list', cards: '.nd-map-results.doctor-card-grid', panelClass: 'nd-map-results doctor-card-grid' });
+        window.LCNOnline?.track(marker,points.map(p=>p.dr_id));points.forEach(point=>entry.markers.set(point,marker));
       });
   }
   async function init(){

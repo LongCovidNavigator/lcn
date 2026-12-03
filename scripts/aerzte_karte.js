@@ -440,7 +440,7 @@ function setupDoctorResultEventDelegation() {
     }
 
     if (tableResultsBody) {
-        const tableContent = tableResultsBody.closest(".lcn-search-table-content");
+        const tableContent = tableResultsBody.closest("#doctor-table-results-section");
         tableContent.addEventListener("click", handleDoctorCompareClick);
         tableContent.addEventListener("click", handleDoctorCardVote);
     }
@@ -1464,6 +1464,7 @@ function renderDoctorMarkers(doctors) {
         const marker=L.marker([lat, lng])
             .bindPopup(buildDoctorPopupHtml(doctor))
             .addTo(doctorMarkerGroup);
+        bindDoctorMarkerSelection(marker, [doctor]);
         window.LCNOnline?.track(marker,doctor.dr_id);
     });
 
@@ -1520,6 +1521,7 @@ function renderDoctorClusters() {
         if (points.length === 1) {
             const p = points[0];
             const marker = L.marker([p.lat, p.lng]).bindPopup(buildDoctorPopupHtml(p.doctor)).addTo(doctorMarkerGroup);
+            bindDoctorMarkerSelection(marker, [p.doctor]);
             window.LCNOnline?.track(marker, p.doctor.dr_id);
             return;
         }
@@ -1535,6 +1537,7 @@ function renderDoctorClusters() {
                 marker.bindPopup('<div class="doctor-cluster-results">'+points.map(p => buildDoctorPopupHtml(p.doctor)).join('<hr>')+'</div>', {maxHeight:300}).openPopup();
             } else map.setView(center, nextZoom);
         });
+        bindDoctorMarkerSelection(marker, points.map(point => point.doctor));
     });
 }
 
@@ -2221,6 +2224,16 @@ function getDoctorVoteStats(doctor) {
         neutralRatio: totalVotes > 0 ? Math.round((neutral / totalVotes) * 100) : 0,
         contraRatio: totalVotes > 0 ? Math.round((contra / totalVotes) * 100) : 0
     };
+}
+
+function bindDoctorMarkerSelection(marker, doctors) {
+    window.LCNMapViewport.bindResultSelection(marker, document.getElementById('doctor-table-results-section')?.parentElement, () =>
+        doctors.map(doctor => ({
+            name: doctor.dr_display_name,
+            href: 'arzt_detail.html?id=' + encodeURIComponent(doctor.dr_id),
+            detail: [doctor.loc_plz, doctor.loc_city].filter(Boolean).join(' '),
+            render: () => buildDoctorCardHtml(doctor, getDisplayedDoctors().findIndex(item => item.dr_id === doctor.dr_id))
+        })), { cards: '#doctor-card-results', card: '.doctor-card', panelClass: 'doctor-card-grid', above: '[aria-controls="doctor-table-content"]' });
 }
 
 function buildDoctorPopupHtml(doctor) {

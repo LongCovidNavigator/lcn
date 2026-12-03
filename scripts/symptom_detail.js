@@ -32,12 +32,12 @@
             if (origin && nearest) {
                 const distance = nearestDistance.toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' km';
                 const place = [nearest.loc_plz, nearest.loc_city].filter(Boolean).join(' ');
-                row.querySelector('[data-symptom-provider-location]').textContent = [distance, place].filter(Boolean).join(' · ');
+                row.querySelector('[data-symptom-provider-location]').textContent = [distance, place].filter(Boolean).join(' Â· ');
             }
         }
         const status = document.getElementById('symptom-provider-map-status');
         if (!groups.size || !window.L) {
-            status.textContent = groups.size ? 'Die Karte ist gerade nicht verfügbar.' : 'Für diese Behandler sind keine Kartenstandorte hinterlegt.';
+            status.textContent = groups.size ? 'Die Karte ist gerade nicht verfÃ¼gbar.' : 'FÃ¼r diese Behandler sind keine Kartenstandorte hinterlegt.';
         } else {
             providerMap.hidden = false;
             window.LCNImages?.configureLeaflet(L);
@@ -55,6 +55,29 @@
                     ? { icon: window.LCNImages.countMarkerIcon(providers.size) } : {};
                 const marker = L.marker(coordinates.split(',').map(Number), options)
                     .bindPopup(list, { maxHeight: 220 }).addTo(map);
+                window.LCNMapViewport.bindResultSelection(marker, main, () =>
+                    [...providers.values()].map(link => ({
+                        name: link.textContent.trim(), href: link.href,
+                        render: () => {
+                            const card = document.createElement('article');
+                            card.className = 'fb-card';
+                            const content = document.createElement('div');
+                            content.className = 'fb-card-content';
+                            const heading = document.createElement('h3');
+                            heading.append(...[...link.parentElement.children].map(node => node.cloneNode(true)));
+                            content.append(heading);
+                            const row = link.closest('tr');
+                            const experience = document.createElement('p');
+                            experience.textContent = row.cells[1].textContent + ' hilfreiche Erfahrungen';
+                            const place = document.createElement('p');
+                            place.className = 'fb-muted';
+                            place.textContent = row.cells[2].textContent;
+                            content.append(experience, place);
+                            card.append(content);
+                            return card;
+                        }
+                    })),
+                    { table: '#symptom-provider-table' });
                 window.LCNOnline?.track(marker, [...providers.keys()], providers.size);
             }
             if (origin) {
@@ -86,7 +109,7 @@
                 if (!response.ok || !data.ok) throw new Error(data.error);
                 location.reload();
             } catch (failure) {
-                error.textContent = failure.message || 'Die Verknüpfung konnte nicht gespeichert werden.';
+                error.textContent = failure.message || 'Die VerknÃ¼pfung konnte nicht gespeichert werden.';
                 error.hidden = false;
                 button.disabled = false;
             }
@@ -113,7 +136,7 @@
             const provider = card.querySelector('[data-provider]');
             row.insertCell().append(provider.cloneNode(true));
             const place = card.querySelector('[data-provider-location]').textContent;
-            row.insertCell().textContent = place || '–';
+            row.insertCell().textContent = place || 'â€“';
         }
         tableBody.replaceChildren(rows);
     }
@@ -162,6 +185,17 @@
                 ? { icon: window.LCNImages.countMarkerIcon(items.length) } : {};
             const marker = L.marker(coordinates.split(',').map(Number), options)
                 .bindPopup(list, { maxHeight: 220 }).addTo(markers);
+            window.LCNMapViewport.bindResultSelection(marker, main.querySelector('[aria-labelledby="symptom-list-heading"]'), () =>
+                items.map(({ therapy }) => ({
+                    name: therapy.textContent.trim(), href: therapy.href,
+                    render: () => {
+                        const list = document.createElement('ul');
+                        list.className = cardList.className;
+                        list.append(therapy.closest('[data-treatment-id]').cloneNode(true));
+                        return list;
+                    }
+                })),
+                { cards: '#symptom-treatment-cards', card: '[data-treatment-id]', table: '#symptom-treatment-table' });
             window.LCNOnline?.track(marker, items.map(item => item.provider.dataset.providerId), items.length);
         }
         if (origin) {
@@ -202,7 +236,7 @@
             const location = card.querySelector('[data-provider-location]');
             const place = [provider.loc_plz, provider.loc_city].filter(Boolean).join(' ');
             const distance = origin ? Number(provider.distance_km).toLocaleString('de-DE') + ' km Luftlinie' : '';
-            location.textContent = [place, distance].filter(Boolean).join(' · ');
+            location.textContent = [place, distance].filter(Boolean).join(' Â· ');
             location.hidden = !location.textContent;
 
         }
@@ -219,10 +253,10 @@
         }
         updateOnlineBadges();
         status.textContent = groups.size
-            ? 'Die Karte zeigt die hinterlegten Standorte der Behandler, die eine der verknüpften Therapien anbieten.'
-            : 'Für diese Behandlungen sind keine Standorte mit Kartenkoordinaten hinterlegt.';
+            ? 'Die Karte zeigt die hinterlegten Standorte der Behandler, die eine der verknÃ¼pften Therapien anbieten.'
+            : 'FÃ¼r diese Behandlungen sind keine Standorte mit Kartenkoordinaten hinterlegt.';
         if (groups.size && !window.L) {
-            status.textContent = 'Die Karte ist gerade nicht verfügbar. Die Behandler stehen in der Liste.';
+            status.textContent = 'Die Karte ist gerade nicht verfÃ¼gbar. Die Behandler stehen in der Liste.';
             return;
         }
         renderMap(groups, origin);
