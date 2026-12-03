@@ -60,8 +60,15 @@ try {
         throw new Exception("GEOAPIFY_API_KEY fehlt in der .env-Datei.");
     }
 
-    $country = strtolower((string)($_GET['country'] ?? 'de'));
-    if(!in_array($country,['de','at','ch'],true))$country='de';
+    $countries = ['deutschland' => 'de', 'österreich' => 'at', 'schweiz' => 'ch'];
+    $countryParameter = $_GET['country'] ?? '';
+    $country = is_string($countryParameter) ? strtolower($countryParameter) : '';
+    if (!in_array($country, $countries, true)) {
+        $country = implode(',', $countries);
+        if (preg_match('/[\s,](Deutschland|Österreich|Schweiz)$/iu', $query, $matches)) {
+            $country = $countries[mb_strtolower($matches[1])];
+        }
+    }
     $suggestions = ($_GET['suggest'] ?? '') === '1';
     $type = '';
     if ($suggestions) {
@@ -76,6 +83,7 @@ try {
         '&format=json' .
         '&limit=5' .
         '&filter=countrycode:' . $country .
+        '&bias=countrycode:none' .
         '&lang=de' .
         '&apiKey=' . urlencode($apiKey);
 
