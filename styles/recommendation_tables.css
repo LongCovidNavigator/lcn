@@ -79,6 +79,8 @@ body.lcn-public-page .recommendation-page .featured-treatments-table :is(th,td):
 body.lcn-public-page .recommendation-page .featured-treatments-table tbody tr, body.lcn-public-page .recommendation-page .featured-treatments-table tbody tr:nth-child(even) {background:transparent;}
 body.lcn-public-page .recommendation-page .featured-treatments-table tbody tr td:nth-child(2) a {font-size:11.84px;font-weight:400;font-family:Arial, Helvetica, sans-serif;line-height:13.616px;padding:0px;color:rgb(8, 103, 188);background-color:rgba(0, 0, 0, 0);border-collapse:collapse;border-spacing:2px;border:0px none rgb(8, 103, 188);text-align:left;border-radius:0px;}
 body.lcn-public-page .recommendation-page .featured-treatments-table th button {display:inline-flex;justify-content:center;width:100%;font:inherit;color:inherit;padding:0;background:transparent;border:0;}
+body.lcn-public-page .recommendation-page th .lcn-recommendation-sort { cursor:pointer; text-align:inherit; }
+.lcn-recommendation-sort:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
 body.lcn-public-page .recommendation-page .featured-treatments-table td .lcn-experience {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;width:100%;}
 body.lcn-public-page .recommendation-page :is(.featured-experts-table-wrap,.featured-treatments-table-wrap,.gp-directory-scroll){overflow:visible;border:1px solid #e1eafa;border-radius:8px;background:#fff}
 /* Match the search table's entire frame, including the transparent outer surface. */
