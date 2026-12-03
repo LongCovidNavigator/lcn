@@ -4,7 +4,7 @@
 // Online environments accept ONLINE_* profiles only.
 return [
     'profiles' => [
-        'local' => 'LOCAL_HYBRID',
+        'local' => 'ONLINE_HYBRID',
         'dev' => 'ONLINE_HYBRID',
         'beta' => 'ONLINE_HYBRID',
         'production' => 'ONLINE_HYBRID',

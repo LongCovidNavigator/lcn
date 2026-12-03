@@ -273,11 +273,12 @@ try {
 
             LEFT JOIN (
                 SELECT dr_id,
-                       SUM(vote = 'pro') AS vote_improved,
-                       SUM(vote = 'neutral') AS vote_neutral,
-                       SUM(vote = 'contra') AS vote_worsened
+                       SUM(CONVERT(vote USING utf8mb4) COLLATE utf8mb4_general_ci = 'pro') AS vote_improved,
+                       SUM(CONVERT(vote USING utf8mb4) COLLATE utf8mb4_general_ci = 'neutral') AS vote_neutral,
+                       SUM(CONVERT(vote USING utf8mb4) COLLATE utf8mb4_general_ci = 'contra') AS vote_worsened
                 FROM v_lcn_doctor_votes
-                WHERE dr_id = :votes_id AND review_status IN ('active', 'approved')
+                WHERE dr_id = :votes_id
+                  AND CONVERT(review_status USING utf8mb4) COLLATE utf8mb4_general_ci IN ('active', 'approved')
                 GROUP BY dr_id
             ) wv ON d.dr_id = wv.dr_id
 
