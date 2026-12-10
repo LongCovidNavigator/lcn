@@ -15,13 +15,13 @@ Aktuelle Zuordnung:
 | Umgebung | Profil |
 | --- | --- |
 | lokal | LOCAL_LTN |
-| Dev | ONLINE_BETA |
-| Beta | ONLINE_HYBRID |
+| Dev | ONLINE_HYBRID |
+| Beta | ONLINE_BETA |
 | Hauptseite | ONLINE_HYBRID |
 
-Die Online-Zuordnungen sind unabhängig einstellbar. Dev nutzt das Profil
-`ONLINE_BETA` für die separate Datenbank `d0478861`. Beta und Hauptseite nutzen
-beide `ONLINE_HYBRID` und teilen sich damit auch ihre Schreibzugriffe.
+Die Online-Zuordnungen sind unabhängig einstellbar. Beta nutzt das Profil
+`ONLINE_BETA` für `d0478861`. Dev und Hauptseite nutzen `ONLINE_HYBRID`
+und teilen sich damit ihre Schreibzugriffe.
 
 Erlaubte Profile: LOCAL_MAIN, LOCAL_TEST, LOCAL_DUMMY, LOCAL_HYBRID, LOCAL_LTN,
 ONLINE_TEST, ONLINE_BETA, ONLINE_DUMMY, ONLINE_HYBRID. Online sind nur ONLINE-Profile erlaubt.
@@ -34,7 +34,7 @@ LCN_DB_ONLINE_HYBRID_). Für LOCAL_HYBRID gilt entsprechend
 LCN_DB_LOCAL_HYBRID_. Der Port wird gemeinsam über LCN_DB_PORT gesetzt.
 Die jeweilige geschützte Datei auf dem Zielserver muss die ausgewählten Profile
 enthalten. Der Code enthält keine Passwörter und kopiert keine Zugangsdaten.
-Für Dev werden `LCN_DB_ONLINE_BETA_HOST`, `LCN_DB_ONLINE_BETA_DATABASE`
+Für Beta werden `LCN_DB_ONLINE_BETA_HOST`, `LCN_DB_ONLINE_BETA_DATABASE`
 (`d0478861`), `LCN_DB_ONLINE_BETA_USERNAME` und `LCN_DB_ONLINE_BETA_PASSWORD`
 in dieser Datei gesetzt.
 

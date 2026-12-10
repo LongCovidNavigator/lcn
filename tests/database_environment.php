@@ -6,8 +6,8 @@ foreach ([
     ['localhost:8080', false, 'LOCAL_LTN'],
     ['127.0.0.1', false, 'LOCAL_LTN'],
     ['[::1]:80', false, 'LOCAL_LTN'],
-    ['DEV.LCNAVI.DE:443', false, 'ONLINE_BETA'],
-    ['beta.lcnavi.de', false, 'ONLINE_HYBRID'],
+    ['DEV.LCNAVI.DE:443', false, 'ONLINE_HYBRID'],
+    ['beta.lcnavi.de', false, 'ONLINE_BETA'],
     ['lcnavi.de', false, 'ONLINE_HYBRID'],
     ['www.lcnavi.de', false, 'ONLINE_HYBRID'],
     ['', true, 'LOCAL_LTN'],
@@ -18,7 +18,7 @@ foreach ([
 }
 $config['profiles']['dev'] = 'ONLINE_DUMMY';
 if (lcnProfileForEnvironment($config, 'dev.lcnavi.de') !== 'ONLINE_DUMMY'
-    || lcnProfileForEnvironment($config, 'beta.lcnavi.de') !== 'ONLINE_HYBRID'
+    || lcnProfileForEnvironment($config, 'beta.lcnavi.de') !== 'ONLINE_BETA'
     || lcnProfileForEnvironment($config, 'lcnavi.de') !== 'ONLINE_HYBRID') {
     throw new RuntimeException('Environment switches are not independent.');
 }
