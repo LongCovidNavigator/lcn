@@ -4,6 +4,7 @@
 .therapy-entry-page #entry-form .therapy-entry-classification select:has(option:checked:disabled),
 .therapy-entry-page #entry-form .therapy-entry-classification option:disabled{color:#65758a}
 .therapy-entry-page #entry-form .therapy-entry-classification option:enabled{color:#17365d}
+.therapy-entry-page #entry-form .therapy-entry-grid label[hidden]{display:none}
 .therapy-entry-page #therapy-entry-drug{padding:20px;margin-top:24px;background:#f7fbfe;border:1px solid #e1eafa;border-radius:8px}
 .therapy-entry-page #therapy-entry-drug h3{font-size:17px;margin:0 0 8px}
 .therapy-entry-page #therapy-entry-drug p{font-size:14px;line-height:1.6;color:#536b89;margin:0 0 16px}
