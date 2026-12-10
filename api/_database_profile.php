@@ -5,7 +5,7 @@
 return [
     'profiles' => [
         'local' => 'LOCAL_LTN',
-        'dev' => 'ONLINE_HYBRID',
+        'dev' => 'ONLINE_BETA',
         'beta' => 'ONLINE_HYBRID',
         'production' => 'ONLINE_HYBRID',
     ],

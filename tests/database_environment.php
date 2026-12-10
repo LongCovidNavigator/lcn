@@ -6,7 +6,7 @@ foreach ([
     ['localhost:8080', false, 'LOCAL_LTN'],
     ['127.0.0.1', false, 'LOCAL_LTN'],
     ['[::1]:80', false, 'LOCAL_LTN'],
-    ['DEV.LCNAVI.DE:443', false, 'ONLINE_HYBRID'],
+    ['DEV.LCNAVI.DE:443', false, 'ONLINE_BETA'],
     ['beta.lcnavi.de', false, 'ONLINE_HYBRID'],
     ['lcnavi.de', false, 'ONLINE_HYBRID'],
     ['www.lcnavi.de', false, 'ONLINE_HYBRID'],

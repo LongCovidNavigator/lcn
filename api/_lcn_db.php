@@ -139,6 +139,7 @@ function lcnDatabaseProfile(): ?string
         'LOCAL_HYBRID',
         'LOCAL_LTN',
         'ONLINE_TEST',
+        'ONLINE_BETA',
         'ONLINE_DUMMY',
         'ONLINE_HYBRID',
     ];

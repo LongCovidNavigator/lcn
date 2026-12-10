@@ -14,18 +14,17 @@ Aktuelle Zuordnung:
 
 | Umgebung | Profil |
 | --- | --- |
-| lokal | LOCAL_HYBRID |
-| Dev | ONLINE_HYBRID |
+| lokal | LOCAL_LTN |
+| Dev | ONLINE_BETA |
 | Beta | ONLINE_HYBRID |
 | Hauptseite | ONLINE_HYBRID |
 
-Die drei Online-Zuordnungen übernehmen zunächst das bisher gewählte Profil.
-Sie sind unabhängig einstellbar: Eine Änderung an `dev` verändert weder `beta`
-noch `production`. Gleiche Profile bedeuten dieselbe Datenbank einschließlich
-aller Schreibzugriffe; sie erzeugen keine getrennten Datenbestände.
+Die Online-Zuordnungen sind unabhängig einstellbar. Dev nutzt das Profil
+`ONLINE_BETA` für die separate Datenbank `d0478861`. Beta und Hauptseite nutzen
+beide `ONLINE_HYBRID` und teilen sich damit auch ihre Schreibzugriffe.
 
-Erlaubte Profile: LOCAL_MAIN, LOCAL_TEST, LOCAL_DUMMY, LOCAL_HYBRID,
-ONLINE_TEST, ONLINE_DUMMY, ONLINE_HYBRID. Online sind nur ONLINE-Profile erlaubt.
+Erlaubte Profile: LOCAL_MAIN, LOCAL_TEST, LOCAL_DUMMY, LOCAL_HYBRID, LOCAL_LTN,
+ONLINE_TEST, ONLINE_BETA, ONLINE_DUMMY, ONLINE_HYBRID. Online sind nur ONLINE-Profile erlaubt.
 Lokal können auch Online-Profile gewählt werden, sofern die Verbindung besteht
 (zum Beispiel über VPN).
 
@@ -35,6 +34,9 @@ LCN_DB_ONLINE_HYBRID_). Für LOCAL_HYBRID gilt entsprechend
 LCN_DB_LOCAL_HYBRID_. Der Port wird gemeinsam über LCN_DB_PORT gesetzt.
 Die jeweilige geschützte Datei auf dem Zielserver muss die ausgewählten Profile
 enthalten. Der Code enthält keine Passwörter und kopiert keine Zugangsdaten.
+Für Dev werden `LCN_DB_ONLINE_BETA_HOST`, `LCN_DB_ONLINE_BETA_DATABASE`
+(`d0478861`), `LCN_DB_ONLINE_BETA_USERNAME` und `LCN_DB_ONLINE_BETA_PASSWORD`
+in dieser Datei gesetzt.
 
 Alle APIs teilen dieselbe zentrale PDO-Verbindung. LCN_DOCTORS_DB_* ist obsolet.
 LCN_DB_ACTIVE_PROFILE wird bei dieser Vier-Umgebungs-Konfiguration nicht mehr
