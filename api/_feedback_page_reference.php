@@ -5,7 +5,7 @@ const FB_REFERENCE_PAGES=[
  'hausarzt_suche.html'=>'Hausärzt:innen','behandler_suche.html'=>'Behandler:innen-Suche','therapien_suche.html'=>'Therapie-Suche',
  'behandler_vorschlagen.html'=>'Behandler:in vorschlagen','behandlung_vorschlagen.html'=>'Therapie vorschlagen',
  'mitgestalten.html'=>'Mitgestalten','symptome.php'=>'Symptomübersicht','impressum.html'=>'Impressum','datenschutz.html'=>'Datenschutz',
- 'arzt_detail.html'=>'Behandler-Detailseite','therapie_detail.php'=>'Therapie-Detailseite','therapie_detail.html'=>'Therapie-Detailseite'
+ 'arzt_detail.html'=>'Behandler-Detailseite','therapie_detail.php'=>'Therapie-Detailseite'
 ];
 const FB_REFERENCE_ALIASES=[
  'top_behandler.html'=>'community_empfehlung_behandlerinnen.html',
@@ -17,7 +17,7 @@ function fbReferencePath(array $in): string {
  $parts=parse_url($path);if(!$parts||isset($parts['scheme'])||isset($parts['host'])||preg_match('/[\x00-\x20\\\\]/',$path))throw new InvalidArgumentException('Bitte eine Seite aus der Auswahl verwenden.');
  $file=$parts['path']??'';$file=FB_REFERENCE_ALIASES[$file]??$file;if(!isset(FB_REFERENCE_PAGES[$file]))throw new InvalidArgumentException('Unbekannte Seite im Seitenbezug.');
  parse_str($parts['query']??'',$query);$allowed=[];
- $type=$file==='arzt_detail.html'?'doctor':(in_array($file,['therapie_detail.php','therapie_detail.html'],true)?'treatment':null);
+ $type=$file==='arzt_detail.html'?'doctor':($file==='therapie_detail.php'?'treatment':null);
  if($type){$key=$type==='doctor'?'id':($file==='therapie_detail.php'?'treatment_id':(isset($query['nd_id'])?'nd_id':'treat_id'));$id=fbId($query[$key]??null);if(($in['entity_type']??null)!==$type||fbId($in['entity_id']??null)!==$id)throw new InvalidArgumentException('Seite und ausgewählter Eintrag passen nicht zusammen.');$allowed[$key]=$id;}
  elseif(!empty($in['entity_type'])&&$in['entity_type']!=='symptom')throw new InvalidArgumentException('Bitte eine passende Detailseite für den Eintrag wählen.');
  $hash=$parts['fragment']??'';if($hash!==''&&!preg_match('/^[a-z][a-z0-9_-]{0,63}$/i',$hash))throw new InvalidArgumentException('Ungültiger Seitenabschnitt.');

@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/_lcn_db.php';
+
 function lcnDoctorSocialProfiles($profiles): array {
     if (!is_array($profiles) || array_values($profiles) !== $profiles || count($profiles) > 10) {
         throw new InvalidArgumentException('Bitte gib höchstens zehn Social-Media-Profile an.');
@@ -26,14 +28,15 @@ function lcnDoctorSocialProfilesFromPayload(string $payload): array {
 }
 
 function lcnApprovedDoctorSocialProfiles(PDO $pdo, int $doctorId): array {
-    // Keep approved links available when the original catalog profile was merged.
-    $query = $pdo->prepare("
-        WITH RECURSIVE doctor_ids (id) AS (
+    // Databases with merge history can also resolve links on former profiles.
+    $doctorIds = lcnHasTable($pdo, 'catalog_merges') ? "
             SELECT CAST(? AS SIGNED)
             UNION DISTINCT
             SELECT m.source_id FROM catalog_merges m JOIN doctor_ids d ON m.target_id=d.id
             WHERE m.entity_type='doctor' AND m.source_id>0
-        )
+        " : 'SELECT CAST(? AS SIGNED)';
+    $query = $pdo->prepare("
+        WITH RECURSIVE doctor_ids (id) AS ($doctorIds)
         SELECT s.payload FROM community_submissions s JOIN doctor_ids d ON s.approved_target_id=d.id
         WHERE s.entity_type='doctor' AND s.review_status='approved'
           AND JSON_CONTAINS_PATH(s.payload, 'one', '$.social_profiles')

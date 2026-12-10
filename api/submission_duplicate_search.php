@@ -60,6 +60,6 @@ try {
         $stmt->execute([':normalized_query'=>'%'.$normalizedQuery.'%',':normalized_exact'=>$normalizedQuery]);
     }
     $items=$stmt->fetchAll();
-    foreach($items as &$item){$item['id']=(int)$item['id'];$item['detail_url']=$type==='doctor'?'arzt_detail.html?id='.$item['id']:'therapie_detail.html?treat_id='.$item['id'];}
+    foreach($items as &$item){$item['id']=(int)$item['id'];$item['detail_url']=$type==='doctor'?'arzt_detail.html?id='.$item['id']:'therapie_detail.php?treatment_id='.$item['id'];}
     echo json_encode(['ok'=>true,'items'=>$items],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
 }catch(Throwable $error){lcnLogApiError('submission_duplicate_search',$error);http_response_code(500);echo json_encode(['ok'=>false,'error'=>'Dublettenprüfung derzeit nicht verfügbar.'],JSON_UNESCAPED_UNICODE);}

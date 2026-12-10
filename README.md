@@ -32,7 +32,7 @@ C:\python\lcn_data
 
 - `index.html`: Startseite
 - `therapien_karte.html`: Therapiesuche
-- `therapie_detail.html`: Therapiedetails
+- `therapie_detail.php`: Therapiedetails
 - `aerzte_karte.html`: Ärzt:innensuche
 - `arzt_detail.html`: Ärzt:innendetails
 - `impressum.html` und `datenschutz.html`: Rechtliche Seiten

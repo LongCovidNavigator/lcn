@@ -3,14 +3,14 @@ declare(strict_types=1);
 require_once __DIR__ . '/../api/_lcn_db.php';
 $config = require __DIR__ . '/../api/_database_profile.php';
 foreach ([
-    ['localhost:8080', false, 'LOCAL_HYBRID'],
-    ['127.0.0.1', false, 'LOCAL_HYBRID'],
-    ['[::1]:80', false, 'LOCAL_HYBRID'],
+    ['localhost:8080', false, 'LOCAL_LTN'],
+    ['127.0.0.1', false, 'LOCAL_LTN'],
+    ['[::1]:80', false, 'LOCAL_LTN'],
     ['DEV.LCNAVI.DE:443', false, 'ONLINE_HYBRID'],
     ['beta.lcnavi.de', false, 'ONLINE_HYBRID'],
     ['lcnavi.de', false, 'ONLINE_HYBRID'],
     ['www.lcnavi.de', false, 'ONLINE_HYBRID'],
-    ['', true, 'LOCAL_HYBRID'],
+    ['', true, 'LOCAL_LTN'],
 ] as [$host, $cli, $expected]) {
     if (lcnProfileForEnvironment($config, $host, $cli) !== $expected) {
         throw new RuntimeException('Wrong profile for ' . $host);

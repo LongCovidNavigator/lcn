@@ -132,8 +132,10 @@ function lcnNdDetail(PDO $pdo, int $id): ?array
         ORDER BY s.sym_category, s.sym_name", [$id]);
     $item['studies'] = lcnNdRows($pdo, 'SELECT studienname, studienlink, quellentyp, pruefdatum, review_status
         FROM tbl_treatment_studies_nd WHERE treat_nd_id = ? ORDER BY study_id', [$id]);
-    $item['field_sources'] = lcnNdRows($pdo, 'SELECT datenpunkt, unterpunkt, recherchierter_wert, sicherheit, quellentyp, quelle_url, pruefdatum, recherchekontext
-        FROM tbl_treatment_field_sources_nd WHERE treat_nd_id = ? ORDER BY field_source_id', [$id]);
+    $item['field_sources'] = lcnHasTable($pdo, 'tbl_treatment_field_sources_nd')
+        ? lcnNdRows($pdo, 'SELECT datenpunkt, unterpunkt, recherchierter_wert, sicherheit, quellentyp, quelle_url, pruefdatum, recherchekontext
+            FROM tbl_treatment_field_sources_nd WHERE treat_nd_id = ? ORDER BY field_source_id', [$id])
+        : [];
     return $item;
 }
 

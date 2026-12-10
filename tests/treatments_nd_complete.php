@@ -24,7 +24,7 @@ foreach ($items as $item) {
     completeCheck($a === $b, 'Symptom status filter failed: ' . $id);
     foreach ($detail['providers'] as $provider) completeCheck(in_array($provider['relation_status'], ['bestand','belegt','kandidat'], true), 'Provider status failed.');
     foreach ($detail['community'] as $row) completeCheck(!isset($row['respondent_key']), 'Community identity exposed.');
-    $html = file_get_contents('http://localhost/lcn/treatment_nd_test.php?id=' . $id);
+    $html = file_get_contents('http://localhost/lcn/therapie_detail.php?treatment_id=' . $id);
     completeCheck(str_contains($http_response_header[0], '200') && !preg_match('/>\s*NULL\s*</', $html), 'Detail failed: ' . $id);
     if ($detail['studies']) completeCheck(str_contains($html, 'id="studien"'), 'Studies missing: ' . $id);
     completeCheck(!str_contains($html, 'class="nd-evidence"'), 'Editorial sources exposed: ' . $id);
@@ -36,7 +36,7 @@ $sleep = lcnNdDetail($pdo, 20);
 completeCheck($sleep['legacy_treat_id'] === null && count($sleep['symptoms']) > 0 && count($sleep['providers']) > 0, 'ND relationships still depend on legacy ID.');
 $ldn = lcnNdDetail($pdo, 2);
 completeCheck(count($ldn['studies']) > 0 && count($ldn['pharmacies']) === 2 && count($ldn['costs']) > 0, 'LDN incomplete.');
-$pacing = file_get_contents('http://localhost/lcn/treatment_nd_test.php?id=1');
+$pacing = file_get_contents('http://localhost/lcn/therapie_detail.php?treatment_id=2');
 completeCheck(!str_contains($pacing, '<h3>Anwendung des Medikaments</h3>'), 'Empty Pacing medication block.');
 $hbot = lcnNdDetail($pdo, 11);
 completeCheck(count($hbot['studies']) > 0 && count($hbot['costs']) > 0 && str_contains(ndCommunityReadout($hbot), 'prüfbedürftig'), 'HBOT/community failed.');

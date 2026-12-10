@@ -240,7 +240,7 @@ function buildFeaturedTreatmentTableRowsHtml(treatments, rankOffset, isExtra) {
     return treatments.map(function (entry, index) {
         const treatment = entry.data || {};
         const name = escapeHomepageHtml(entry.editorial.name || treatment.behandlung || "Therapie");
-        const href = `therapie_detail.html?treat_id=${encodeURIComponent(entry.editorial.id)}`;
+        const href = `therapie_detail.php?treatment_id=${encodeURIComponent(entry.editorial.id)}`;
         const category = String(treatment.typ || "").trim();
         const providerCount = Number(treatment.provider_count || 0);
         const distance = treatment.nearest_provider_distance_km;
@@ -282,7 +282,7 @@ function formatFeaturedTreatmentDistance(value) {
 
 function buildFeaturedTreatmentHtml(editorialTreatment, treatment, index) {
     const type = escapeHomepageHtml(treatment.typ || "Typ nicht angegeben");
-    const detailHref = `therapie_detail.html?treat_id=${encodeURIComponent(editorialTreatment.id)}`;
+    const detailHref = `therapie_detail.php?treatment_id=${encodeURIComponent(editorialTreatment.id)}`;
     const providerCount = Number(treatment.provider_count || 0);
     const distance = treatment.nearest_provider_distance_km;
     const city = treatment.nearest_provider?.loc_city || "";
@@ -1107,7 +1107,7 @@ function renderNearbyGps(location, doctors, hasUserLocation, radiusKm) {
     }
     list.innerHTML = doctors.length ? doctors.map(function (doctor, index) { return buildNearbyGpCard(doctor, hasUserLocation, index + 1); }).join("")
         : '<p class="nearby-gps-status">Versuche alternativ die vollständige Behandler:innen-Suche.</p>';
-    allLink.href = `therapie_detail.html?treat_id=${window.LCNPrimaryCare.treatmentId}`;
+    allLink.href = `therapie_detail.php?treatment_id=${window.LCNPrimaryCare.treatmentId}`;
 
     if (typeof L === "undefined") return;
     if (!nearbyGpsMap) {

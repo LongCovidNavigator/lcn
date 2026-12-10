@@ -322,7 +322,7 @@ function getTreatmentSearchKey(url, statusFilter) {
 
 
 function treatmentDetailUrl(treatment) {
-    return treatment.nd_id ? 'therapie_detail.php?treatment_id='+encodeURIComponent(treatment.nd_id) : 'therapie_detail.html?treat_id='+encodeURIComponent(treatment.treat_id)+'&source=priority';
+    return treatment.nd_id ? 'therapie_detail.php?treatment_id='+encodeURIComponent(treatment.nd_id) : 'therapie_detail.php?treatment_id='+encodeURIComponent(treatment.treat_id)+'&source=priority';
 }
 function normalizeTreatment(treatment) {
     return {

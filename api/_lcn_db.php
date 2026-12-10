@@ -137,6 +137,7 @@ function lcnDatabaseProfile(): ?string
         'LOCAL_TEST',
         'LOCAL_DUMMY',
         'LOCAL_HYBRID',
+        'LOCAL_LTN',
         'ONLINE_TEST',
         'ONLINE_DUMMY',
         'ONLINE_HYBRID',
@@ -211,6 +212,13 @@ function lcnDatabaseConfig(): array
         'username' => $username,
         'password' => $password,
     ];
+}
+
+function lcnHasTable(PDO $pdo, string $table): bool
+{
+    $query = $pdo->prepare('SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?');
+    $query->execute([$table]);
+    return (bool) $query->fetchColumn();
 }
 
 function lcnDatabase(): PDO

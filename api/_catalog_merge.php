@@ -25,6 +25,7 @@ function lcnMergePlan(PDO $p,string $type,int $source,int $target,array $overlay
  $operations=[];
  $localOnlyTables = ['doctor_community_dummy_answers', 'tbl_treatment_dummy_counts_nd', 'treatment_experience_dummy_counts'];
  if (!lcnDummyDataAllowed()) $d['refs'] = array_diff_key($d['refs'], array_flip($localOnlyTables));
+ if ($type === 'treatment' && !lcnHasTable($p, 'tbl_treatment_field_sources_nd')) unset($d['refs']['tbl_treatment_field_sources_nd']);
  foreach($d['refs'] as $table=>$refs){
   $columns=lcnNdRows($p,"SHOW COLUMNS FROM `$table`");$auto=[];foreach($columns as $column)if(str_contains($column['Extra'],'auto_increment'))$auto[]=$column['Field'];
   $indexes=[];foreach(lcnNdRows($p,"SHOW INDEX FROM `$table`") as $index)if(!$index['Non_unique'])$indexes[$index['Key_name']][]=$index['Column_name'];
@@ -60,8 +61,14 @@ function lcnApplyCatalogMerge(PDO $p,array $plan,array $choices,int $sid): int {
   else{$new=array_diff_key($op['new'],array_flip($op['auto']));$columns=implode(',',array_map(fn($key)=>"`$key`",array_keys($new)));$p->prepare("INSERT INTO `$table` ($columns) VALUES (".implode(',',array_fill(0,count($new),'?')).')')->execute(array_values($new));}
  }
  foreach(array_reverse($plan['operations'],true) as $opIndex=>$op){if(isset($moved[$opIndex]))continue;[$where,$params]=lcnMergeRowWhere($op,$op['old']);$p->prepare("DELETE FROM `{$op['table']}` WHERE $where")->execute($params);}
- // Keep an immutable snapshot and an explicit redirect; never discard the old record.
- $p->prepare('INSERT INTO catalog_merges(entity_type,source_id,target_id,submission_id,snapshot) VALUES(?,?,?,?,?)')->execute([$plan['type'],$source,$target,$sid,json_encode(['plan'=>$plan,'choices'=>$choices],JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]);
+ if (lcnHasTable($p, 'catalog_merges')) {
+  $p->prepare('INSERT INTO catalog_merges(entity_type,source_id,target_id,submission_id,snapshot) VALUES(?,?,?,?,?)')->execute([$plan['type'],$source,$target,$sid,json_encode(['plan'=>$plan,'choices'=>$choices],JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]);
+ } elseif ($source > 0) {
+  foreach (['existing_target_id', 'duplicate_target_id', 'approved_target_id'] as $column) {
+   $p->prepare("UPDATE community_submissions SET `$column`=? WHERE entity_type=? AND `$column`=?")->execute([$target,$plan['type'],$source]);
+  }
+  $p->prepare('UPDATE community_submission_votes SET migrated_target_id=? WHERE migrated_entity_type=? AND migrated_target_id=?')->execute([$target,$plan['type'],$source]);
+ }
  if($plan['type']==='treatment'){
   foreach(lcnNdRows($p,"SELECT alias_id,alias_type FROM tbl_aliases_03 WHERE alias=? AND alias_type IN ('umbrella_term','application_form','substance_variant','detailed_method','combination_definition','combination_component','trade_name','generic_name')",[$plan['source_name']]) as $oldAlias){
    $newAlias=lcnTreatmentProposalAlias($p,$plan['target_name'],$oldAlias['alias_type']);if($newAlias===(int)$oldAlias['alias_id'])continue;

@@ -11,7 +11,7 @@ window.LCNSearchCards=(()=>{
  const getDoctorVoteStats=()=>({});
  const buildTreatmentCategoryHtml=()=>'';
  const buildTreatmentProviderHtml=t=>`<span class="treatment-provider-bubble">${Number(t.provider_count || 0)}</span>`;
- const treatmentDetailUrl=t=>`therapie_detail.html?treat_id=${encodeURIComponent(t.treat_id)}`;
+ const treatmentDetailUrl=t=>`therapie_detail.php?treatment_id=${encodeURIComponent(t.treat_id)}`;
  const formatDistanceKm=value=>Number(value).toLocaleString('de-DE',{maximumFractionDigits:2})+' km';
 function buildDoctorCardHtml(doctor, index) {
     const name = escapeHtml(LCNDoctorNames.compact(doctor.dr_display_name || "Unbekannte behandelnde Person"));

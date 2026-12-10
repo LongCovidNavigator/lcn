@@ -68,7 +68,7 @@
           const list=document.createElement('ul');
           for(const item of data.items){
             const url=new URL(item.detail_url,location.href);
-            if(url.origin!==location.origin||!['arzt_detail.html','therapie_detail.html','therapie_detail.php'].includes(url.pathname.split('/').pop()))continue;
+            if(url.origin!==location.origin||!['arzt_detail.html','therapie_detail.php'].includes(url.pathname.split('/').pop()))continue;
             const row=document.createElement('li'),link=document.createElement('a'),name=document.createElement('strong');
             link.href=url.href;name.dataset.detailUrl=item.detail_url;name.dataset.label=item.label;const rank=rankFor(item);name.textContent=(rank?'Nr. '+rank+' · ':'')+item.label;link.append(name);
             if(item.meta){const meta=document.createElement('small');meta.textContent=item.meta;link.append(meta);}

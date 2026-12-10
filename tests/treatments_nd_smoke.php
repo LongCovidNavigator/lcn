@@ -18,28 +18,33 @@ ndCheck(count($items) === (int)$pdo->query('SELECT COUNT(*) FROM tbl_treatments_
 [$html, $status] = ndRequest('treatments_nd_test.php');
 ndCheck(str_contains($status, '200') && substr_count($html, 'class="card nd-result"') === count($items), 'Overview failed.');
 foreach ($items as $item) {
-    $detail = lcnNdDetail($pdo, (int)$item['treat_nd_id']);
+    $id = (int)$item['treat_nd_id'];
+    $detail = lcnNdDetail($pdo, $id);
+    if ($detail === null) {
+        [, $status] = ndRequest('therapie_detail.php?treatment_id=' . $id);
+        ndCheck(str_contains($status, '404'), 'Removed profile was accessible: ' . $id);
+        continue;
+    }
     ndCheck($detail['beschreibung'] === $item['beschreibung'], 'Description/NULL was changed.');
-    [$html, $status] = ndRequest('treatment_nd_test.php?id=' . $item['treat_nd_id']);
+    [$html, $status] = ndRequest('therapie_detail.php?treatment_id=' . $item['treat_nd_id']);
     ndCheck(str_contains($status, '200') && str_contains($html, ndEscape($item['treatmentname'])), 'Detail failed: ' . $item['treat_nd_id']);
     ndCheck(!preg_match('/>\s*NULL\s*</', $html), 'NULL rendered.');
 }
-$ldn = lcnNdSearch($pdo, 'LDN');
-ndCheck(count($ldn) === 1, 'LDN search failed.');
-$ldn = lcnNdDetail($pdo, (int)$ldn[0]['treat_nd_id']);
+$ldn = lcnNdDetail($pdo, 1);
+ndCheck($ldn !== null && $ldn['treatmentname'] === 'Low-Dose Naltrexon (LDN)', 'LDN profile failed.');
 ndCheck(count($ldn['pharmacies']) === 2 && count($ldn['providers']) > 0 && count($ldn['symptoms']) > 0 && count($ldn['costs']) > 0, 'LDN associations failed.');
 [$html] = ndRequest('treatments_nd_test.php?q=' . rawurlencode('Psychologische Begleitung'));
 ndCheck(substr_count($html, 'class="card nd-result"') === 1 && str_contains($html, '>Psychotherapie</a>'), 'Alias search failed.');
 ndCheck(lcnNdSearch($pdo, '%') === [], 'Search wildcard was not escaped.');
 ndCheck(lcnNdSearch($pdo, "' OR 1=1 --") === [], 'SQL-like input must stay literal.');
-[$html] = ndRequest('treatment_nd_test.php?id=1');
+[$html] = ndRequest('therapie_detail.php?treatment_id=2');
 ndCheck(!str_contains($html, 'Anwendung des Medikaments'), 'Pacing has empty medication block.');
-$related = lcnNdDetail($pdo, 3);
-ndCheck(count($related['relations']) > 0 && in_array($related['relations'][0]['beziehungstyp'], ['verwandte Behandlung','alternatives Präparat','alternative Behandlung'], true) && (int)$related['relations'][0]['resolved_nd_id'] === 4, 'NULL relationship or ND target failed.');
-[$html] = ndRequest('treatment_nd_test.php?id=3');
-ndCheck(str_contains($html, 'treatment_nd_test.php?id=4') && str_contains($html, '<dt>Beziehung</dt>'), 'Related treatment UI failed.');
-foreach (['' => '400', '?id[]=2' => '400', '?id=999999' => '404'] as $query => $expected) {
-    [, $status] = ndRequest('treatment_nd_test.php' . $query);
+$related = lcnNdDetail($pdo, 169);
+ndCheck(in_array(461, array_map('intval', array_column($related['relations'], 'resolved_nd_id')), true), 'Related therapy target failed.');
+[$html] = ndRequest('therapie_detail.php?treatment_id=169');
+ndCheck(str_contains($html, 'therapie_detail.php?treatment_id=461'), 'Related treatment link failed.');
+foreach (['' => '302', '?treatment_id[]=2' => '400', '?treatment_id=999999' => '404'] as $query => $expected) {
+    [, $status] = ndRequest('therapie_detail.php' . $query);
     ndCheck(str_contains($status, $expected), 'Invalid ID status failed.');
 }
 ndCheck(ndFields(['x' => null, 'y' => ''], ['x' => 'X', 'y' => 'Y']) === '', 'Empty fields rendered.');

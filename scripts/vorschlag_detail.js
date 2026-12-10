@@ -50,7 +50,7 @@ function enhanceDirectChoices(form){
 }
 function setDirectChoiceValue(form,name,value){const group=form.querySelector(`[data-choice-name="${name}"]`);if(!group)return;group.querySelector('input[type="hidden"]').value=value;group.querySelectorAll('button').forEach(button=>button.classList.toggle('is-active',button.dataset.value===value));}
 function enhanceEuroInputs(form){form.querySelectorAll('[data-euro-input]').forEach(input=>{input.addEventListener('input',()=>{input.value=input.value.replace(/[^0-9.,]/g,'');});input.addEventListener('blur',()=>{const raw=input.value.trim();if(!raw)return;const normalized=raw.includes(',')?raw.replace(/\./g,'').replace(',','.'):raw;const amount=Number(normalized);if(!Number.isFinite(amount)||amount<0){input.setCustomValidity('Bitte gib einen gültigen Eurobetrag ein.');return;}input.setCustomValidity('');input.value=amount.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});});input.addEventListener('focus',()=>input.setCustomValidity(''));});}
-function detailUrl(type,id){return `${type==='doctor'?'arzt_detail.html?id=':'therapie_detail.html?treat_id='}${Number(id)}`;}
+function detailUrl(type,id){return `${type==='doctor'?'arzt_detail.html?id=':'therapie_detail.php?treatment_id='}${Number(id)}`;}
 function enhanceEntryPage(form){
     const type=form.elements.type.value;
     form.setAttribute('autocomplete','off');form.querySelectorAll('input,textarea').forEach(field=>{if(!['checkbox','radio','hidden'].includes(field.type)){field.setAttribute('autocomplete','off');field.setAttribute('data-1p-ignore','true');field.setAttribute('data-lpignore','true');field.setAttribute('data-bwignore','true');}});

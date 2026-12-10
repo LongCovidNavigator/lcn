@@ -4,7 +4,11 @@ require_once __DIR__ . '/api/_treatments_nd.php';
 require_once __DIR__ . '/api/_treatment_discovery.php';
 require_once __DIR__ . '/api/_treatment_id_migration.php';
 require_once __DIR__ . '/api/_site_auth.php';
-if (isset($_GET['nd_id']) && !isset($_GET['treatment_id'])) {
+$allowLegacyTreatmentIds = lcnDatabaseProfile() !== 'LOCAL_LTN';
+if (!isset($_GET['treatment_id']) && (!$allowLegacyTreatmentIds || !isset($_GET['nd_id']) && !isset($_GET['treat_id']))) {
+    header('Location: therapien_suche.html', true, 302); exit;
+}
+if ($allowLegacyTreatmentIds && isset($_GET['nd_id']) && !isset($_GET['treatment_id'])) {
     $previous = filter_var($_GET['nd_id'], FILTER_VALIDATE_INT);
     $target = LCN_PREVIOUS_ND_IDS[$previous] ?? null;
     if (!$target) {
@@ -23,13 +27,17 @@ require_once __DIR__ . '/components/treatment_relationship_stages.php';
 require_once __DIR__ . '/components/treatment_combinations.php';
 require_once __DIR__ . '/components/treatments_nd_map.php';
 $id = filter_var($_GET['treatment_id'] ?? null, FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
-$legacyId = filter_var($_GET['treat_id'] ?? null, FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
+$legacyId = $allowLegacyTreatmentIds
+    ? filter_var($_GET['treat_id'] ?? null, FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]])
+    : null;
 $item = null; $error = null;
 try {
     if (!$id && $legacyId) {
-        $mapped = lcnNdRows(lcnTreatmentsNdDatabase(), 'SELECT treat_nd_id FROM tbl_treatments_nd WHERE treat_nd_id = ?', [$legacyId]);
-        if (!$mapped) { header('Location: therapie_detail.html?treat_id='.$legacyId.'&source=priority'); exit; }
-        $id = (int)$mapped[0]['treat_nd_id'];
+        $mapped = lcnNdRows(lcnTreatmentsNdDatabase(), 'SELECT treat_nd_id FROM tbl_treatments_nd WHERE treat_nd_id = ? OR legacy_treat_id = ? ORDER BY (treat_nd_id = ?) DESC, treat_nd_id LIMIT 1', [$legacyId, $legacyId, $legacyId]);
+        if (!$mapped) { header('Location: therapien_suche.html', true, 302); exit; }
+        $params = ['treatment_id' => (int)$mapped[0]['treat_nd_id']];
+        if (isset($_GET['demo'])) $params['demo'] = $_GET['demo'] === '1' ? '1' : '0';
+        header('Location: therapie_detail.php?' . http_build_query($params), true, 302); exit;
     }
     if (!$id) { http_response_code(400); $error = 'Bitte wähle eine Therapie aus der Suche aus.'; }
     else {
@@ -112,7 +120,7 @@ if ($isAdmin) $views['dashboard'] = 'Dashboard';
 <div class="ux-alternative-options" role="region" aria-label="Vorgeschlagene Alternativen" tabindex="0">
 <?php $seen=[]; $relationCount=0; foreach ($item['relations'] as $relation):
 if (!$relation['resolved_name']) continue;
-$href=$relation['resolved_nd_id'] ? 'therapie_detail.php?treatment_id='.(int)$relation['resolved_nd_id'].'#alternativen' : ($relation['resolved_legacy_id'] ? 'therapie_detail.html?treat_id='.(int)$relation['resolved_legacy_id'] : null);
+$href=$relation['resolved_nd_id'] ? 'therapie_detail.php?treatment_id='.(int)$relation['resolved_nd_id'].'#alternativen' : ($allowLegacyTreatmentIds && $relation['resolved_legacy_id'] ? 'therapie_detail.php?treat_id='.(int)$relation['resolved_legacy_id'] : null);
 $key=$href ?? $relation['resolved_name']; if(isset($seen[$key]))continue; $seen[$key]=true; $relationCount++;
 ?><article class="ux-alternative-tile ux-feedback-relation">
 <small class="ux-alternative-role">Alternative Therapie</small>

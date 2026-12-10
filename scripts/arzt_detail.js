@@ -1906,7 +1906,7 @@ function buildTreatmentDetailUrl(treatment) {
         return "";
     }
 
-    return `therapie_detail.html?treat_id=${encodeURIComponent(treatId)}${currentDoctorResearch ? "&source=priority" : ""}`;
+    return `therapie_detail.php?treatment_id=${encodeURIComponent(treatId)}${currentDoctorResearch ? "&source=priority" : ""}`;
 }
 
 function buildTreatmentRatingCompactHtml(treatment) {

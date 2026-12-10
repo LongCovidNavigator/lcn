@@ -22,7 +22,7 @@
  const text=node=>node?.textContent?.replace(/\s+/g,' ').trim().slice(0,180)||'';
  function capture(){
   const query=new URLSearchParams(location.search),file=location.pathname.split('/').pop();let type,id;
-  if(file==='arzt_detail.html'){type='doctor';id=query.get('id');}else if(file==='therapie_detail.php'||file==='therapie_detail.html'){type='treatment';id=query.get('treatment_id')||query.get('nd_id')||query.get('treat_id');}
+  if(file==='arzt_detail.html'){type='doctor';id=query.get('id');}else if(file==='therapie_detail.php'){type='treatment';id=query.get('treatment_id')||query.get('nd_id')||query.get('treat_id');}
   const active=document.querySelector('[data-view][aria-current="page"],[data-view].is-active,[data-view].active');
   const rawTab=active?.dataset.view||location.hash.slice(1),tab=/^[a-z][a-z0-9_-]{0,63}$/i.test(rawTab)?rawTab:'',label=text(active?.querySelector('strong')||active)||tab;
   let area=lastArea;const visible=n=>{if(!n?.isConnected)return false;const r=n.getBoundingClientRect();return r.height>0&&r.bottom>100&&r.top<innerHeight&&!n.closest('[hidden]');};

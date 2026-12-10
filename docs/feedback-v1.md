@@ -18,7 +18,7 @@ Produktfeedback ist ein eigenständiges System. Vorhandene Behandler-/Therapieko
 
 Kern: `api/_feedback.php`, `api/feedback.php`, `mitgestalten.html`, `feedback_admin.php`, `scripts/feedback.js`, `styles/feedback.css`.
 
-Integration: `components/header.html`, `components/treatments_nd_view.php`, `index.html`, `freigaben.php`, `arzt_detail.html`, `therapie_detail.html`, `therapie_detail.php`, `scripts/feedback_context.js`. Zusatz: `symptome.php`.
+Integration: `components/header.html`, `components/treatments_nd_view.php`, `index.html`, `freigaben.php`, `arzt_detail.html`, `therapie_detail.php`, `scripts/feedback_context.js`. Zusatz: `symptome.php`.
 
 Migration: `migrations/20261106_feedback.sql`; ausschließlich neue InnoDB/utf8mb4-Tabellen:
 

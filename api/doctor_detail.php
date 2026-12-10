@@ -238,27 +238,13 @@ try {
                     ELSE 0
                 END AS has_coordinates,
 
-                (
-                    COALESCE(rv.pro, 0)
-                    + COALESCE(wv.vote_improved, 0)
-                ) AS pro,
+                COALESCE(wv.vote_improved, 0) AS pro,
+                COALESCE(wv.vote_neutral, 0) AS neutral,
+                COALESCE(wv.vote_worsened, 0) AS contra,
 
                 (
-                    COALESCE(rv.neutral, 0)
+                    COALESCE(wv.vote_improved, 0)
                     + COALESCE(wv.vote_neutral, 0)
-                ) AS neutral,
-
-                (
-                    COALESCE(rv.contra, 0)
-                    + COALESCE(wv.vote_worsened, 0)
-                ) AS contra,
-
-                (
-                    COALESCE(rv.pro, 0)
-                    + COALESCE(wv.vote_improved, 0)
-                    + COALESCE(rv.neutral, 0)
-                    + COALESCE(wv.vote_neutral, 0)
-                    + COALESCE(rv.contra, 0)
                     + COALESCE(wv.vote_worsened, 0)
                 ) AS total_votes
 
@@ -267,9 +253,6 @@ try {
             LEFT JOIN tbl_drs_locations_03 l
                 ON d.dr_id = l.dr_id
                AND l.loc_id = (SELECT ll.loc_id FROM tbl_drs_locations_03 ll WHERE ll.dr_id = d.dr_id ORDER BY ll.loc_is_primary DESC, ll.loc_id LIMIT 1)
-
-            LEFT JOIN v_lcn_empty_doctor_votes rv
-                ON d.dr_id = rv.dr_id
 
             LEFT JOIN (
                 SELECT dr_id,
