@@ -126,7 +126,7 @@
         'Die Frage lautet: Hat die Therapie den Genesungsprozess entscheidend vorangetrieben? Im Ring und neben den Antworten siehst du den Anteil von Ja und Nein. Ein Ja steht für einen entscheidenden Fortschritt, nicht zwingend für Heilung. Ein Nein bedeutet umgekehrt nicht automatisch, dass die Therapie gar nicht geholfen hat. Vergleiche diese Angabe deshalb mit den Angaben zum Genesungsfortschritt.'
       ],
       symptoms: [
-        {"intro": "Hier sammelt die Community, welche Symptome durch die ausgewählte Therapie gelindert wurden. Du hast folgende Möglichkeiten:", "options": ["Symptome auswählen: Klicke auf die passenden Symptome in der Auflistung unten, um deine Erfahrung zu ergänzen.", "Weitere Symptome ergänzen: Ergänze Symptome, die durch die Therapie gelindert wurden und noch nicht aufgelistet sind."], "closing": "Damit hilfst du Patienten mit ähnlichen Symptomen, die Therapie besser einzuschätzen."},
+        {"intro": "Unter „Symptome“ sammelt die Community, bei welchen Beschwerden Patienten durch diese Therapie eine Linderung erlebt haben. Du kannst mehrere Symptome angeben.", "options": ["Vorhandene Symptome auswählen: Wähle die passenden Symptome in der Liste. Durch erneutes Auswählen nimmst du deine Angabe zurück.", "Weitere Symptome ergänzen: Suche unter „Weiteres Symptom auswählen“ nach einem passenden Eintrag."]},
         'Die Liste zeigt, bei welchen Symptomen die Community eine Linderung durch die Therapie berichtet. Die Zahl neben einem Symptom zählt die entsprechenden Nennungen. Eine Person kann mehrere Symptome auswählen; die Zahlen lassen sich deshalb nicht zu einer Zahl behandelter Personen addieren. Viele Nennungen sind keine Erfolgsquote: Hier wird nicht erfasst, wie viele Menschen das jeweilige Symptom hatten, ohne eine Linderung zu erleben. Ein Symptom ohne Stimmen bedeutet, dass bisher keine entsprechende Linderung eingetragen wurde.'
       ],
       setting: [
@@ -308,8 +308,10 @@
     let providerContributed = false;
     let relationshipContributions = {};
     let finishedSections = {};
+    let reviewedCommunityTopics = {};
     let panel;
     let guide;
+    let standaloneDestination;
     let entries = [];
     let completion;
     let sharing;
@@ -340,10 +342,11 @@
       providerContributed = state?.providerContributed === true;
       relationshipContributions = state?.relationshipContributions || {};
       finishedSections = state?.finishedSections || {};
+      reviewedCommunityTopics = state?.reviewedCommunityTopics || {};
     }
 
     function save() {
-      try { sessionStorage.setItem(storagePrefix + entryId, JSON.stringify({mode, minimized, providerContributed, relationshipContributions, finishedSections})); } catch {}
+      try { sessionStorage.setItem(storagePrefix + entryId, JSON.stringify({mode, minimized, providerContributed, relationshipContributions, finishedSections, reviewedCommunityTopics})); } catch {}
     }
 
     function chooseMode(value) {
@@ -399,7 +402,8 @@
     }
     document.addEventListener('lcn-cost-preferences-changed', () => refreshInsuranceHelp());
 
-    function openView(link, alignGuide = false) {
+    function openView(link, alignGuide = false, standalone = false) {
+      if (standalone) standaloneDestination = link.dataset.view;
       if (location.hash !== link.hash || link.getAttribute('aria-current') !== 'page') link.click();
       if (!alignGuide) {
         const destination = guide || document.getElementById(link.dataset.view);
@@ -498,6 +502,7 @@
     }
 
     function refreshTopics() {
+      mountLocalHelp();
       refreshEntryAvailability();
       entries.forEach(({card, disclosure, example}) => {
         const countLabel = disclosure?.querySelector('[data-guide-answer-count]');
@@ -552,11 +557,15 @@
     }
 
     function updateProgress() {
-      const doneEntries = entries.map(({card, selector, disclosure}) => {
+      const doneEntries = entries.map(({card, selector, disclosure, checkbox, key}) => {
         const done = answered(doctor ? doctorTopicCard(selector) : card);
-        disclosure?.classList.toggle('is-complete', mode === 'review' && done);
+        if (checkbox) {
+          checkbox.checked = done || reviewedCommunityTopics[key] === true;
+          checkbox.disabled = done;
+        }
+        if (!checkbox) disclosure?.classList.toggle('is-complete', mode === 'review' && done);
         const summary = disclosure?.querySelector('summary');
-        if (summary) summary.setAttribute('aria-label', summary.textContent + (mode === 'review' ? (done ? ' – Angabe gespeichert' : ' – noch offen') : ''));
+        if (summary && !checkbox) summary.setAttribute('aria-label', summary.textContent + (mode === 'review' ? (done ? ' – Angabe gespeichert' : ' – noch offen') : ''));
         return done;
       });
       views.forEach(link => {
@@ -637,6 +646,15 @@
     function viewName(link) {
       if (doctor && link.hasAttribute('aria-label')) return link.getAttribute('aria-label');
       return link.querySelector('strong').textContent.replaceAll('­', '');
+    }
+
+    function advanceView(link, standalone = false) {
+      if (panel.id !== 'ueberblick' && mode === 'review' && !orientationIsOff() && link === nextView()) {
+        finishedSections[panel.id] = true;
+        save();
+        updateProgress();
+      }
+      openView(link, false, standalone);
     }
 
     function doctorTopicCard(selector) {
@@ -771,11 +789,7 @@
       const disclosure = make('details');
       disclosure.append(make('summary', title ?? card.querySelector('h3')?.firstChild?.textContent.trim()));
       if (description) disclosure.append(make('p', description));
-      body.push(disclosure);
-
-      const entry = {card, disclosure};
-      entries.push(entry);
-      return entry;
+      return addLocalHelp(body, disclosure, {card});
     }
 
     function renderAlternativesTopics(body, copy) {
@@ -809,9 +823,55 @@
       entry?.refreshClassification();
     }
 
+    function addLocalHelp(body, disclosure, entry) {
+      const summary = disclosure.querySelector('summary');
+      const title = summary.firstChild?.textContent.trim() || 'Hinweise';
+      const topicKey = disclosure.dataset.disclosureKey || title;
+      const key = panel.id === 'wirkung' && doctor ? topicKey : panel.id + ':' + topicKey;
+      const checkbox = make('input');
+      checkbox.type = 'checkbox';
+      checkbox.addEventListener('change', () => {
+        reviewedCommunityTopics[key] = checkbox.checked;
+        save();
+      });
+
+      const row = make('label', '', 'detail-guide-check');
+      row.append(checkbox, make('span', title));
+      body.push(row);
+
+      const caption = make('span', 'Weiterführung der Erklärung');
+      summary.firstChild?.remove();
+      caption.append(...summary.childNodes);
+      summary.append(caption);
+      summary.setAttribute('aria-label', 'Weiterführung der Erklärung zu ' + title);
+      disclosure.dataset.disclosureKey = topicKey;
+      const help = make('div', '', 'therapy-guide-note detail-guide-help');
+      help.dataset.guidePanel = panel.id;
+      help.append(disclosure);
+      entries.push(Object.assign(entry, {disclosure, help, checkbox, key}));
+      return entry;
+    }
+
+    function mountLocalHelp() {
+      let precedingResult = panel?.id === 'anreise' ? panel.querySelector('.nd-map-results') : null;
+      for (const {card, selector, help} of entries) {
+        if (!help) continue;
+        if (precedingResult) {
+          if (precedingResult.nextElementSibling !== help) precedingResult.after(help);
+          precedingResult = help;
+        } else {
+          const target = card || (doctor ? doctorTopicCard(selector) : panel.querySelector(selector));
+          if (target && help.parentElement !== target) target.append(help);
+        }
+      }
+    }
+
     function paint(force = false) {
       const active = content.querySelector(doctor ? '.nd-panel[data-profile-loaded]' : '.nd-panel:not([hidden])');
       if (!active) return;
+      const standalone = active.id === standaloneDestination;
+      if (standalone) standaloneDestination = null;
+      window.LCNDetailTabNavigation(active, link => openView(link, false, true), link => advanceView(link, true));
       if (!doctor && active.id === 'zugang') {
         const readOnly = !orientationIsOff() && Boolean(mode && mode !== 'review');
         if (active.hasAttribute('data-therapy-cost-read-only') !== readOnly) {
@@ -831,6 +891,7 @@
         return;
       }
       guide?.remove();
+      entries.forEach(({help}) => help?.remove());
       panel = active;
       entries = [];
       completion = sharing = null;
@@ -869,7 +930,7 @@
       }
       if (panel.id === 'dashboard' || (panel.id !== 'ueberblick' && !mode)) {
         guide = null;
-        if (panel.id !== 'dashboard') showOrientation();
+        if (panel.id !== 'dashboard' && !standalone) showOrientation();
         return;
       }
 
@@ -963,7 +1024,7 @@
             description.replaceChildren(document.createTextNode(before), make('u', 'für diese Therapie'), document.createTextNode(after));
           }
           disclosure.append(make('summary', title), description);
-          body.push(disclosure);
+          addLocalHelp(body, disclosure, {selector: '.doctor-results-panel'});
         });
         body.push(feedbackNote('Die Zahlen neben Zustimmen (✓) und Widersprechen (×) zeigen, wie die Community die Angabe einschätzt, dass die jeweilige Behandler:in diese Therapie tatsächlich anbietet. Sie helfen dir einzuordnen, wie gesichert diese Information ist. Sie bewerten weder die Qualität der Behandlung noch ihre Wirksamkeit.'));
         sharing = shareEntry({providers: true});
@@ -972,7 +1033,7 @@
       cards.forEach(card => {
         const topic = topics[card.dataset.question || 'symptoms'];
         if (!topic) return;
-        const compactSymptoms = mode === 'explore' && card.matches('.ux-symptom-help, [data-question="symptoms"]');
+        const symptomCard = card.matches('.ux-symptom-help, [data-question="symptoms"]');
         const readingTopics = {
           effect: {
             intro: communityRating.readingIntro,
@@ -1022,15 +1083,6 @@
               'Nur im Rahmen einer Studie möglich: Du kannst die Behandlung nur erhalten, wenn du zur Teilnahme an einer entsprechenden Studie zugelassen wirst. Der Zugang ist mit sehr hohem Aufwand verbunden.'
             ],
             closing: 'Ein berichteter Zugangsweg bestätigt weder die aktuelle Verfügbarkeit noch eine Kostenübernahme.'
-          },
-          symptoms: {
-            intro: 'Hier sammelt die Community, welche Symptome durch die ausgewählte Therapie gelindert wurden. So kannst du sehen, für welche deiner Beschwerden Erfahrungen vorliegen. Die Liste liest du so:',
-            options: [
-              'Symptome: Die aufgelisteten Beschwerden zeigen, zu welchen Symptomen Angaben gesammelt werden.',
-              'Nennungen: Die Zahl bei einem Symptom zeigt, wie viele Angaben zu einer Linderung vorliegen. Eine Person kann mehrere Symptome angeben.',
-              'Keine Nennungen: Bisher ist keine entsprechende Linderung eingetragen. Daraus lässt sich nicht ableiten, dass die Therapie bei diesem Symptom nicht hilft.'
-            ],
-            closing: 'Nennungen sind keine Erfolgsquote: Angaben zu ausgebliebener Linderung werden hier nicht erfasst. Mehrfachnennungen lassen sich nicht zu einer Gesamtzahl behandelter Personen addieren.'
           }
         });
         for (const key of ['unit_cost', 'total_cost']) {
@@ -1062,7 +1114,7 @@
           countLabel.dataset.guideAnswerCount = '';
           disclosure.querySelector('summary').append(document.createTextNode(' '), countLabel);
         }
-        if (compactSymptoms) {
+        if (symptomCard && !review) {
           disclosure.append(make('p', 'Hier sammelt die Community, bei welchen Symptomen Patienten eine Linderung durch diese Therapie erlebt haben. Die Zahl neben dem Symptom zeigt, wie oft eine Linderung gemeldet wurde. Eine Person kann mehrere Symptome angeben. Nennungen sind keine Erfolgsquote: Angaben zu ausgebliebener Linderung werden hier nicht erfasst.'));
         } else if (instructions === communityRating) {
           appendCommunityRating(disclosure);
@@ -1120,12 +1172,12 @@
             disclosure.append(insuranceIntro, insuranceList, make('p', instructions.optionsIntro));
             refreshInsuranceHelp(disclosure);
           }
-          disclosure.append(list, make('p', instructions.closing));
+          disclosure.append(list);
+          if (instructions.closing) disclosure.append(make('p', instructions.closing));
         } else disclosure.append(make('p', topic[1]));
-        const example = review || compactSymptoms ? null : make('p');
+        const example = review || symptomCard ? null : make('p');
         if (example) disclosure.append(example);
-        body.push(disclosure);
-        entries.push({card, example, disclosure});
+        addLocalHelp(body, disclosure, {card, example});
       });
       if (!doctor && panel.id === 'alternativen') {
         const createAlternativesContent = review ? window.LCNTherapyAlternativesContribution : window.LCNTherapyAlternativesReading;
@@ -1277,10 +1329,7 @@
         thanks.addEventListener('close', () => thanks.remove(), {once:true});
         thanks.showModal();
       };
-      const nextButton = next ? button(nextLabel, () => {
-        if(review){finishedSections[panel.id] = true;save();updateProgress();}
-        openView(next);
-      }, true) : null;
+      const nextButton = next ? button(nextLabel, () => advanceView(next), true) : null;
       nextButton?.classList.add('therapy-guide-next');
       if (nextButton) {
         nextButton.replaceChildren(
@@ -1320,6 +1369,7 @@
         guide.querySelector('.experience-guide-copy').prepend(sharing.block);
       }
       panel.prepend(guide);
+      mountLocalHelp();
       if (doctor) refreshDoctorTopics();
       else refreshTopics();
     }
@@ -1890,6 +1940,7 @@
         if(event.detail?.contributed){providerContributed=true;save();updateProgress();}
       });
       document.addEventListener('lcn-treatment-view-changed', () => paint());
+      document.addEventListener('lcn-treatment-provider-layout-changed', mountLocalHelp);
       document.addEventListener('lcn-combination-diagrams-changed', refreshClassificationGuide);
       window.addEventListener('lcn-relation-feedback', () => queueMicrotask(refreshClassificationGuide));
       // Refresh the counts in place to preserve any text selection in the guide.
@@ -1934,7 +1985,7 @@
       const summary = details.querySelector(':scope > summary');
       const title = summary?.cloneNode(true);
       title?.querySelectorAll('[data-guide-answer-count]').forEach(node => node.remove());
-      const prefix = (section?.id || 'page') + ':';
+      const prefix = (details.closest('[data-guide-panel]')?.dataset.guidePanel || section?.id || 'page') + ':';
       const disclosureKey = details.dataset.disclosureKey;
       const key = prefix + (details.id || disclosureKey || title?.textContent.trim());
       const wasOpen = saved[key] ?? (disclosureKey === 'effect' ? saved[prefix + 'Community-Bewertung'] : undefined);

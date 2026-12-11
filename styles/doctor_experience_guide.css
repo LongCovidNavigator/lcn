@@ -6,8 +6,8 @@
 }
 
 .experience-guide {
-  --experience-surface: #dcd1ec;
   --experience-ink: #362649;
+  --experience-surface: #dcd1ec;
   --experience-accent: #614584;
   --experience-button: #f4eefb;
   box-sizing: border-box;
@@ -256,6 +256,28 @@ dialog.therapy-empty-state[open]::backdrop {
 .therapy-guide-dismiss { margin-top: .5rem; border: 0!important; padding: .25rem 0!important; background: transparent!important; font-size: .8rem!important; font-weight: 400!important; text-decoration: underline; }
 .therapy-orientation-fab { box-sizing: border-box; padding: 0 .5rem; min-height: 0; }
 .therapy-guide-note { display: block; border-radius: 14px; }
+
+@media (max-width: 900px) {
+  .doctor-community-ratings .detail-guide-help details .therapy-guide-options {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: .4rem;
+    overflow-wrap: anywhere;
+  }
+}
+@container (min-width: 620px) {
+  .doctor-community-ratings:has(> .card > .detail-guide-help) {
+    row-gap: 0;
+  }
+  .doctor-community-ratings > .card:has(> .detail-guide-help) {
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+  }
+  .doctor-community-ratings > .card:has(> .detail-guide-help) > .chart-heading { grid-row: 1; }
+  .doctor-community-ratings > .card:has(> .detail-guide-help) > :is(.effect-chart, .doctor-gamechanger-chart) { grid-row: 2; }
+  .doctor-community-ratings > .card:has(> .detail-guide-help) > .score-comparison { grid-row: 3; }
+  .doctor-community-ratings > .card > .detail-guide-help { grid-row: 4; }
+}
 .therapy-guide-note .experience-guide-art { display: none; }
 .therapy-guide-note .experience-guide-copy { padding: 1rem 1.25rem; }
 .therapy-guide-note h2 { font-size: 1.25rem; margin-bottom: .35rem; }

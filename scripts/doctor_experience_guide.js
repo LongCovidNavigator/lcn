@@ -303,8 +303,10 @@
     let providerContributed = false;
     let relationshipContributions = {};
     let finishedSections = {};
+    let reviewedCommunityTopics = {};
     let panel;
     let guide;
+    let standaloneDestination;
     let entries = [];
     let completion;
     let sharing;
@@ -335,10 +337,11 @@
       providerContributed = state?.providerContributed === true;
       relationshipContributions = state?.relationshipContributions || {};
       finishedSections = state?.finishedSections || {};
+      reviewedCommunityTopics = state?.reviewedCommunityTopics || {};
     }
 
     function save() {
-      try { sessionStorage.setItem(storagePrefix + entryId, JSON.stringify({mode, minimized, providerContributed, relationshipContributions, finishedSections})); } catch {}
+      try { sessionStorage.setItem(storagePrefix + entryId, JSON.stringify({mode, minimized, providerContributed, relationshipContributions, finishedSections, reviewedCommunityTopics})); } catch {}
     }
 
     function chooseMode(value) {
@@ -394,7 +397,8 @@
     }
     document.addEventListener('lcn-cost-preferences-changed', () => refreshInsuranceHelp());
 
-    function openView(link, alignGuide = false) {
+    function openView(link, alignGuide = false, standalone = false) {
+      if (standalone) standaloneDestination = link.dataset.view;
       if (location.hash !== link.hash || link.getAttribute('aria-current') !== 'page') link.click();
       if (!alignGuide) {
         const destination = guide || document.getElementById(link.dataset.view);
@@ -547,13 +551,17 @@
     }
 
     function updateProgress() {
-      const doneEntries = entries.map(({card, selector, disclosure}) => {
+      const doneEntries = entries.map(({card, selector, disclosure, checkbox, key, trackProgress}) => {
         const done = answered(doctor ? doctorTopicCard(selector) : card);
-        disclosure?.classList.toggle('is-complete', mode === 'review' && done);
+        if (checkbox) {
+          checkbox.checked = done || reviewedCommunityTopics[key] === true;
+          checkbox.disabled = done;
+        }
+        if (!checkbox) disclosure?.classList.toggle('is-complete', mode === 'review' && done);
         const summary = disclosure?.querySelector('summary');
-        if (summary) summary.setAttribute('aria-label', summary.textContent + (mode === 'review' ? (done ? ' – Angabe gespeichert' : ' – noch offen') : ''));
-        return done;
-      });
+        if (summary && !checkbox) summary.setAttribute('aria-label', summary.textContent + (mode === 'review' ? (done ? ' – Angabe gespeichert' : ' – noch offen') : ''));
+        return trackProgress === false ? null : done;
+      }).filter(done => done !== null);
       views.forEach(link => {
         const view = link.dataset.view;
         const useOwnAnswers = doctor && link.hasAttribute('data-own-answers');
@@ -569,9 +577,9 @@
       });
       if (completion) {
         const count = doneEntries.filter(Boolean).length;
-        updateText(completion, count === entries.length
-          ? 'Danke! Deine Angaben sind gespeichert.' : count + ' von ' + entries.length + ' Themen ausgefüllt');
-        completion.classList.toggle('is-complete', count === entries.length);
+        updateText(completion, count === doneEntries.length
+          ? 'Danke! Deine Angaben sind gespeichert.' : count + ' von ' + doneEntries.length + ' Themen ausgefüllt');
+        completion.classList.toggle('is-complete', count === doneEntries.length);
       }
     }
 
@@ -639,6 +647,15 @@
       return link.querySelector('strong').textContent.replaceAll('­', '');
     }
 
+    function advanceView(link, standalone = false) {
+      if (panel.id !== 'ueberblick' && mode === 'review' && !orientationIsOff() && link === nextView()) {
+        finishedSections[panel.id] = true;
+        save();
+        updateProgress();
+      }
+      openView(link, false, standalone);
+    }
+
     function doctorTopicCard(selector) {
       return panel?.querySelector(selector)?.closest('.card');
     }
@@ -649,10 +666,11 @@
         if (i % 2 === 0) return part;
         return part.startsWith('**') ? make('strong', part.slice(2, -2)) : make('u', part.slice(1, -1));
       });
-      return (doctorTopics[panel.id] || []).flatMap(defaultTopic => {
+      const rows = [];
+      (doctorTopics[panel.id] || []).forEach(defaultTopic => {
         const topic = {...defaultTopic, ...(mode === 'explore' && defaultTopic.explore), ...(compactAccess && defaultTopic.compact)};
         const {title, disclosureKey, selector, trackProgress, insurance, options, reviewOptions, readingNote, publishedOnly} = topic;
-        if ((review && topic.readingOnly) || !doctorTopicCard(selector) || (publishedOnly && profileParam !== 'id')) return [];
+        if ((review && topic.readingOnly) || !doctorTopicCard(selector) || (publishedOnly && profileParam !== 'id')) return;
         const disclosure = make('details');
         const summary = make('summary', review ? title : topic.readingTitle || title);
         const isEffect = selector === '.effect-chart';
@@ -716,9 +734,9 @@
         }
         const note = review ? topic.reviewNote : readingNote;
         if (note) disclosure.append(make('p', note));
-        if (trackProgress) entries.push({selector, disclosure});
-        return [disclosure];
+        addLocalHelp(rows, disclosure, {selector, trackProgress: Boolean(trackProgress)});
       });
+      return rows;
     }
 
     function classificationContext(section) {
@@ -796,13 +814,63 @@
       entry?.refreshClassification();
     }
 
+    function addLocalHelp(body, disclosure, entry) {
+      const summary = disclosure.querySelector('summary');
+      const title = summary.firstChild?.textContent.trim() || 'Hinweise';
+      const topicKey = disclosure.dataset.disclosureKey || title;
+      const key = panel.id === 'wirkung' && doctor ? topicKey : panel.id + ':' + topicKey;
+      const checkbox = make('input');
+      checkbox.type = 'checkbox';
+      checkbox.addEventListener('change', () => {
+        reviewedCommunityTopics[key] = checkbox.checked;
+        save();
+      });
+
+      const row = make('label', '', 'detail-guide-check');
+      row.append(checkbox, make('span', title));
+      body.push(row);
+
+      const caption = make('span', 'Weiterführung der Erklärung');
+      summary.firstChild?.remove();
+      caption.append(...summary.childNodes);
+      summary.append(caption);
+      summary.setAttribute('aria-label', 'Weiterführung der Erklärung zu ' + title);
+      disclosure.dataset.disclosureKey = topicKey;
+      const help = make('div', '', 'therapy-guide-note detail-guide-help');
+      help.dataset.guidePanel = panel.id;
+      help.append(disclosure);
+      entries.push(Object.assign(entry, {disclosure, help, checkbox, key}));
+      return entry;
+    }
+
+    function mountLocalHelp() {
+      for (const {card, selector, help, placement} of entries) {
+        if (!help) continue;
+        const target = card || (doctor ? doctorTopicCard(selector) : panel.querySelector(selector));
+        const separateResults = target?.matches('#treatment-section')
+          ? target.parentElement.querySelector(':scope > #treatment-results.treatment-list-card')
+          : null;
+        if (separateResults) {
+          if (separateResults.nextElementSibling !== help) separateResults.after(help);
+        } else if (placement === 'after' && target) {
+          if (target.nextElementSibling !== help) target.after(help);
+        } else if (target && help.parentElement !== target) {
+          target.append(help);
+        }
+      }
+    }
+
     function paint(force = false) {
       const active = content.querySelector(doctor ? '.nd-panel[data-profile-loaded]' : '.nd-panel:not([hidden])');
       if (!active) return;
+      const standalone = active.id === standaloneDestination;
+      if (standalone) standaloneDestination = null;
+      window.LCNDetailTabNavigation(active, link => openView(link, false, true), link => advanceView(link, true));
       if (doctor && active.id === 'zugang') {
         active.toggleAttribute('data-access-scale-read-only', !orientationIsOff() && Boolean(mode && mode !== 'review'));
       }
       if (!force && panel === active) {
+        mountLocalHelp();
         if (doctor) updateProgress();
         return;
       }
@@ -810,10 +878,12 @@
       if (doctor && !force && panel?.id === active.id) {
         panel = active;
         if (guide) (welcome || panel).prepend(guide);
+        mountLocalHelp();
         updateProgress();
         return;
       }
       guide?.remove();
+      entries.forEach(({help}) => help?.remove());
       panel = active;
       panel.style.removeProperty('--guide-minimum-height');
       entries = [];
@@ -841,7 +911,7 @@
       }
       if (panel.id === 'dashboard' || (panel.id !== 'ueberblick' && !mode)) {
         guide = null;
-        if (panel.id !== 'dashboard') showOrientation();
+        if (panel.id !== 'dashboard' && !standalone) showOrientation();
         return;
       }
 
@@ -1240,10 +1310,7 @@
         thanks.addEventListener('close', () => thanks.remove(), {once:true});
         thanks.showModal();
       };
-      const nextButton = next ? button(nextLabel, () => {
-        if(review){finishedSections[panel.id] = true;save();updateProgress();}
-        openView(next);
-      }, true) : null;
+      const nextButton = next ? button(nextLabel, () => advanceView(next), true) : null;
       nextButton?.classList.add('therapy-guide-next');
       if (nextButton) {
         nextButton.replaceChildren(
@@ -1262,7 +1329,7 @@
       }
       const changeIntent = button(next ? 'Ich bin hier fertig' : 'Ich bin fertig', finish);
       changeIntent.classList.add('therapy-guide-change-intent');
-      if (review && entries.length) {
+      if (review && entries.some(({trackProgress}) => trackProgress)) {
         completion = make('p', '', 'therapy-guide-progress');
         completion.setAttribute('role', 'status');
         body.push(completion);
@@ -1283,6 +1350,7 @@
         guide.querySelector('.experience-guide-copy').prepend(sharing.block);
       }
       panel.prepend(guide);
+      mountLocalHelp();
       if (doctor) updateProgress();
       else refreshTopics();
     }
@@ -1841,6 +1909,7 @@
     restore();
     if (doctor) {
       window.addEventListener('lcn-doctor-rendered', () => paint());
+      window.addEventListener('lcn-doctor-treatment-list-rendered', mountLocalHelp);
       window.addEventListener('lcn-doctor-symptoms-rendered', updateProgress);
       window.addEventListener('lcn-doctor-appointment-updated', updateProgress);
     } else {
@@ -1903,7 +1972,7 @@
       const summary = details.querySelector(':scope > summary');
       const title = summary?.cloneNode(true);
       title?.querySelectorAll('[data-guide-answer-count]').forEach(node => node.remove());
-      const prefix = (section?.id || 'page') + ':';
+      const prefix = (details.closest('[data-guide-panel]')?.dataset.guidePanel || section?.id || 'page') + ':';
       const disclosureKey = details.dataset.disclosureKey;
       const key = prefix + (details.id || disclosureKey || title?.textContent.trim());
       const wasOpen = saved[key] ?? (disclosureKey === 'effect' ? saved[prefix + 'Community-Bewertung'] : undefined);

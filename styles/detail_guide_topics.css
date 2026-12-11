@@ -1,0 +1,101 @@
+.detail-guide-check {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  min-height: 44px;
+  margin: .35rem 0;
+  padding: .5rem .85rem;
+  border-radius: 10px;
+  background: #f4eefb;
+  font-size: .9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.detail-guide-check input {
+  position: absolute;
+  inset-inline-start: .85rem;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.detail-guide-check:has(input:disabled) { cursor: default; }
+.detail-guide-check:has(input:focus-visible) {
+  outline: 2px solid #614584;
+  outline-offset: 2px;
+}
+.detail-guide-help {
+  padding-block-start: .75rem;
+  color: #362649;
+}
+.detail-guide-help > details {
+  border: 1px solid #baabcc;
+  border-radius: 10px;
+  background: #f4eefb;
+}
+.detail-guide-help > details > p {
+  color: inherit;
+  font-size: .9rem;
+  line-height: 1.55;
+}
+.detail-guide-help > details > summary {
+  justify-content: space-between;
+  min-height: 44px;
+  padding-inline: .85rem;
+}
+.detail-guide-help > details > summary::before { display: none; }
+.detail-guide-help > details > summary::after {
+  content: '';
+  flex-shrink: 0;
+  width: .55rem;
+  height: .55rem;
+  margin-inline-end: .2rem;
+  border: solid #5b427d;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.detail-guide-help > details[open] > summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+/* Keep the viewport anchored to its scroll position as explanations grow downward. */
+html:has(.detail-guide-help) {
+  overflow-anchor: none;
+}
+@supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+  @media (prefers-reduced-motion: no-preference) {
+    .detail-guide-help > details::details-content {
+      interpolate-size: allow-keywords;
+      block-size: 0;
+      overflow: clip;
+      transition: block-size 240ms ease-in-out, content-visibility 240ms allow-discrete;
+    }
+    .detail-guide-help > details[open]::details-content {
+      block-size: auto;
+    }
+  }
+}
+.detail-guide-check::before {
+  content: ''; display: inline-flex; align-items: center; justify-content: center;
+  box-sizing: border-box; flex: 0 0 16px; width: 16px; height: 16px;
+  border: 0; border-radius: 50%; background: #bda8d0; color: #fff;
+  font: 700 11px/16px Arial, sans-serif; box-shadow: none;
+}
+.detail-guide-check:has(input:checked)::before { content: '\2713'; background: #34805a; box-shadow: none; }
+@media (forced-colors: active) {
+  .detail-guide-check::before { outline: 1px solid CanvasText; }
+}
+
+@media (max-width: 700px) {
+  .detail-guide-help details .therapy-guide-options {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: .4rem;
+  }
+  .detail-guide-help .therapy-guide-options {
+    overflow-wrap: anywhere;
+  }
+  .detail-guide-help :is(.therapy-guide-access-options, .therapy-guide-criteria) li > span:not(.therapy-guide-access-number) {
+    grid-column: 1 / -1;
+  }
+}

@@ -1372,7 +1372,7 @@ function updateUserLocationMarker() {
 }
 
 const doctorMobileResults = window.matchMedia("(max-width: 760px)");
-const doctorOnlineGroupLabels = ["Behandler:innen mit Online-Angebot", "Weitere Behandler:innen"];
+const doctorOnlineGroupLabels = ["Behandler:innen mit Online-Angebot (ortsunabhängig)", "Weitere Behandler:innen"];
 
 function setResultsView(viewName, remember = false) {
     if (remember) {

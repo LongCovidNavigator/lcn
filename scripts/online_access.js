@@ -6,7 +6,7 @@
  const get=id=>doctors[Number(id)]||{first:false,follow:false,complete:false};
  const appointmentLabel=document.documentElement.classList.contains('gp-search-page') || document.body.matches('.doctor-map-page,.nd-detail,.symptom-detail,.symptom-overview,[data-recommendation="doctors"]')
    ? 'Erst- und Folgetermin online'
-   : 'Online-Behandlung';
+   : 'Online-Behandlung (ortsunabhängig)';
  const appointmentHint='Online-Behandlung ohne Präsenz möglich, da die behandelnde Person sowohl den Erst- als auch den Folgetermin per Video oder Telefon anbietet.';
  const therapyRemoteCondition='Eine Behandlung ohne Präsenz kommt infrage, falls die Therapie aus der Ferne durchführbar ist.';
  const therapyHint=canTreatAtHome=>'Für diese Therapie gibt es eine behandelnde Person, die Erst- und Folgetermine per Video oder Telefon anbietet. '
@@ -77,6 +77,10 @@
  document.addEventListener('pointermove',updatePointer,true);
  document.addEventListener('pointerdown',event=>{pressType=event.pointerType;updatePointer(event);},true);
  document.addEventListener('pointercancel',()=>{pressType='';},true);
+ document.addEventListener('pointerup',event=>{
+   // A tap on plain text or empty space may not dispatch a click in WebKit.
+   if(event.pointerType==='touch'&&!tooltip.contains(event.target)&&!event.target.closest(touchHintSelector))hideTooltip();
+ },true);
  function showHoverHint(event){
    if(touchInput)return;
    if(tooltip.contains(event.target)){clearTimeout(tooltipHideTimer);return;}
@@ -96,7 +100,8 @@
    }else hideTooltip();
  });
  document.addEventListener('click',event=>{
-   const isTouch=(event.pointerType||(event.detail>0&&pressType))==='touch';
+   // WebKit can label the click after a touch press as a mouse event.
+   const isTouch=(event.detail>0&&pressType||event.pointerType)==='touch';
    pressType='';
    if(!isTouch){hideTooltip();return;}
    if(tooltip.contains(event.target))return;

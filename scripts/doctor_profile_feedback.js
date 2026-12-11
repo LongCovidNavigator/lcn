@@ -17,7 +17,7 @@
   const typeValues=value=>[...new Set(String(value||'').split('\n').map(normalizeType).filter(Boolean))].sort();
   const typeLabel=value=>typeValues(value).map(v=>entryTypes[v]||v).join(' · ');
   window.LCNDoctorEntryTypes={labels:entryTypes,normalize:normalizeType,format:typeLabel};
-  let profile, id, own = {}, loadedId, totals = {}, options = {}, proposals = [], countryCodes = [], itemVotes = {}, fieldVotes = {}, busy = false;
+  let profile, id, own = {}, loadedId, options = {}, proposals = [], countryCodes = [], itemVotes = {}, fieldVotes = {}, busy = false;
   const countryNames=new Intl.DisplayNames(['de'],{type:'region'});
   const countryLabel=value=>{const text=String(value||'').trim();return /^[A-Za-z]{2}$/.test(text)?countryNames.of(text.toUpperCase()):text;};
   window.LCNDoctorCountryLabel=countryLabel;
@@ -34,52 +34,39 @@
   async function request(body) {
     const response=await fetch('api/doctor_profile_feedback.php'+(body?'':'?id='+id),body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,...body})}:{});
     const data=await response.json();if(!response.ok||!data.ok)throw Error(data.error||'Rückmeldung konnte nicht geladen werden.');
-    own=data.own||{};totals=data.totals||{};options=data.options||{};proposals=data.proposals||[];countryCodes=data.country_codes||[];fieldVotes=data.field_votes||{};itemVotes=data.item_votes||{};paint();return data;
+    own=data.own||{};options=data.options||{};proposals=data.proposals||[];countryCodes=data.country_codes||[];fieldVotes=data.field_votes||{};itemVotes=data.item_votes||{};return data;
   }
   function paint() {
     document.querySelectorAll('[data-profile-feedback]').forEach(el=>{
-      const key=el.dataset.profileFeedback, vote=own[key]?.stance;
-      const title=groups()[key].title;
-      el.innerHTML=`<div class="catalog-feedback catalog-feedback-standard" role="group" aria-label="${esc(title)} prüfen">${[1,-1].map(stance=>{
-        const selected=vote===stance, count=totals[key]?.[stance===1?'confirm':'oppose']||0;
-        const action=stance===1?(selected?'Zustimmung zurücknehmen':'Zustimmen'):(vote===-1?'Widerspruch zurücknehmen':'Widersprechen');
-        const subject=stance===1?`Die Angaben im Bereich „${title}“ sind korrekt.`:`Die Angaben im Bereich „${title}“ sind nicht korrekt oder unvollständig. Du kannst sie korrigieren und ergänzen.`;
-        return `<button type="button" data-profile-${stance===1?'confirm':'oppose'}="${key}" data-stance="${stance}" aria-pressed="${selected}" data-feedback-action="${esc(action)}" data-feedback-subject="${esc(subject)}" data-feedback-tone="${selected?'neutral':stance===1?'confirm':'oppose'}" data-lcn-tooltip="${esc(action+': '+subject)}" aria-label="${esc(action+': '+subject)} · ${count} Stimmen" ${busy?'disabled':''}>${stance===1?'✓':'×'} ${count}</button>`;
-      }).join('')}</div>`;
-      el.querySelectorAll('button').forEach(button=>{button.lcnTooltipAction={label:'Vorschläge ansehen',onClick:()=>showProposals(key)};});
+      el.querySelector('button').disabled=busy;
     });
   }
   function notify(message, error=false, tone='neutral', dialog) {
     if(window.LCNCatalogRelations?.showFeedbackNotice){window.LCNCatalogRelations.showFeedbackNotice(message,error,tone,dialog);return;}
     const el=document.getElementById('feedback');if(el){el.textContent=message;el.classList.add('show');}
   }
-  async function showProposals(key, field) {
+  async function showProposals(key, field, openedWithPointer=false) {
     if(busy)return;
     busy=true;paint();
-    try{await request();open(key, field);}catch(err){notify(err.message,true);}finally{busy=false;paint();}
+    try{await request();open(key, field, openedWithPointer);}catch(err){notify(err.message,true);}finally{busy=false;paint();}
   }
   function confirmWithdrawal(key,field) {
     return new Promise(resolve=>{
       const dialog=document.createElement('dialog');dialog.className='catalog-report-dialog ux-taxonomy-withdraw';
       const title=document.createElement('h3');title.id='profile-withdraw-title';title.textContent='Wirklich zurücknehmen?';dialog.setAttribute('aria-labelledby',title.id);
       const text=document.createElement('p');
-      text.textContent=field?`Nur dein Änderungsvorschlag für „${groups()[key].fields.find(f=>f[0]===field)[1]}“ wird zurückgenommen. Deine Stimmen und Änderungen bei den anderen Feldern bleiben erhalten.`:own[key]?.stance===1?`Deine Bestätigung für „${groups()[key].title}“ wird zurückgenommen.`:`Dein Widerspruch und alle deine Änderungsvorschläge für „${groups()[key].title}“ werden gestrichen. Die anderen Bereiche bleiben erhalten.`;
-      const actions=document.createElement('div');actions.className='ux-taxonomy-withdraw-actions';let confirmed=false,viewRequested=false;
-      for(const [label,action] of [['Änderungen ansehen','view'],['Änderungen behalten','keep'],['Ja, zurücknehmen','remove']]){
+      text.textContent=`Dein Änderungsvorschlag für „${groups()[key].fields.find(f=>f[0]===field)[1]}“ wird zurückgenommen.`;
+      const actions=document.createElement('div');actions.className='ux-taxonomy-withdraw-actions';let confirmed=false;
+      for(const [label,action] of [['Vorschlag behalten','keep'],['Ja, zurücknehmen','remove']]){
         const button=document.createElement('button');button.type='button';button.textContent=label;
         if(action==='remove')button.className='ux-taxonomy-withdraw-confirm';if(action==='keep')button.autofocus=true;
-        button.onclick=()=>{confirmed=action==='remove';viewRequested=action==='view';dialog.close();};actions.append(button);
+        button.onclick=()=>{confirmed=action==='remove';dialog.close();};actions.append(button);
       }
-      dialog.append(title,text,actions);document.body.append(dialog);dialog.onclose=()=>{dialog.remove();resolve(confirmed);if(viewRequested&&!document.querySelector('.doctor-profile-dialog[open]'))showProposals(key);};dialog.showModal();
+      dialog.append(title,text,actions);document.body.append(dialog);dialog.onclose=()=>{dialog.remove();resolve(confirmed);};dialog.showModal();
     });
   }
-  async function saveStance(key,stance) {
-    busy=true;paint();
-    try{await request({section:key,stance});notify(stance===1?'Bestätige: Die Angaben im Bereich „'+groups()[key].title+'“ sind korrekt.':'Zurückgenommen: Deine Rückmeldung für „'+groups()[key].title+'“ wurde zurückgenommen.',false,stance===1?'confirm':'neutral');}
-    catch(err){notify(err.message,true);}finally{busy=false;paint();}
-  }
   const lines=value=>[...new Set(String(value||'').split('\n').map(v=>v.trim()).filter(Boolean))];
-  function open(key, field) {
+  function open(key, field, openedWithPointer) {
     const group=groups()[key],dialog=document.createElement('dialog');
     const mobile=window.matchMedia('(max-width: 600px)').matches;
     const drafts=new Map();
@@ -87,7 +74,8 @@
     dialog.className='catalog-report-dialog ux-taxonomy-dialog ux-taxonomy-community doctor-profile-dialog';
     dialog.classList.toggle('ux-correction-mobile',mobile);
     dialog.setAttribute('aria-labelledby','profile-correction-title');
-    dialog.innerHTML=`<h3 id="profile-correction-title">${esc(group.title)} korrigieren</h3><p>Schlage eine Änderung vor oder unterstütze einen Vorschlag der Community.</p><div class="ux-taxonomy-community-fields"></div><p role="status" aria-live="polite"></p><div class="ux-taxonomy-dialog-footer"><small>Änderungen und Stimmen werden direkt gespeichert. Mit Enter oder Zustimmen (✓) bestätigen.</small><button type="button" data-close>Schließen</button></div>`;
+    const dialogTitle=`Änderung vorschlagen · ${group.title}`;
+    dialog.innerHTML=`<h3 id="profile-correction-title">${esc(dialogTitle)}</h3><p>Welche Angabe möchtest du ändern oder ergänzen? Du kannst auch einen Vorschlag der Community unterstützen.</p><div class="ux-taxonomy-community-fields"></div><p role="status" aria-live="polite"></p><div class="ux-taxonomy-dialog-footer"><small>Dein Vorschlag wird zur Prüfung gespeichert.</small><button type="button" data-close>Schließen</button></div>`;
     const content=dialog.querySelector('.ux-taxonomy-community-fields'),status=dialog.querySelector('[role="status"]');
     const title=dialog.querySelector('h3'),intro=title.nextElementSibling;
     const footer=dialog.querySelector('.ux-taxonomy-dialog-footer'),closeButton=footer.querySelector('[data-close]');
@@ -177,7 +165,7 @@
         await request({section:key,field,stance,...(stance===-1?{corrections:{[field]:value}}:{})});
         if(!dialog.open)return true;
         render();status.textContent=supporting?'Deine Bestätigung für den Vorschlag wurde gespeichert.':stance===-1?'Dein Vorschlag wurde zur Prüfung gespeichert.':stance===1?'Deine Bestätigung wurde gespeichert.':'Deine Stimme wurde zurückgenommen.';
-        notify((stance===1||supporting?'Bestätige: ':stance===-1?'Widerspreche: ':'Zurückgenommen: ')+group.fields.find(f=>f[0]===field)[1],false,stance===1||supporting?'confirm':stance===-1?'oppose':'neutral',dialog);
+        notify(status.textContent,false,stance===1||supporting?'confirm':'neutral',dialog);
         return true;
       }catch(err){status.textContent=err.message;return false;}
       finally{setSaving(false);}
@@ -207,8 +195,8 @@
       if(mobile){
         const choice=group.fields.find(([field])=>field===selectedField);
         dialog.classList.toggle('ux-correction-picker',!choice);
-        title.textContent=choice?.[1]||group.title+' korrigieren';
-        intro.textContent='Welche Angabe möchtest du korrigieren?';
+        title.textContent=choice?.[1]||dialogTitle;
+        intro.textContent='Welche Angabe möchtest du ändern oder ergänzen?';
         intro.hidden=Boolean(choice);
         otherFields.hidden=!choice;
         if(!choice){
@@ -279,7 +267,7 @@
               if(mobile){updateTerms(next);render();return true;}
               return next.join('\n')===lines(current).join('\n')&&correction!==undefined?save(field,0):save(field,-1,next.join('\n'));
             };
-            for(const term of values){const row=document.createElement('div');row.className='profile-term';const name=document.createElement('span');name.textContent=term;const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label',term+': als falsch markieren');remove.onclick=()=>{if(mobile){updateTerms(values.filter(v=>v!==term),editor.querySelector('input').value);render();}else saveTerms(values.filter(v=>v!==term));};row.append(name,remove);terms.append(row);}editor.append(terms);
+            for(const term of values){const row=document.createElement('div');row.className='profile-term';const name=document.createElement('span');name.textContent=term;const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label',term+': Entfernung vorschlagen');remove.onclick=()=>{if(mobile){updateTerms(values.filter(v=>v!==term),editor.querySelector('input').value);render();}else saveTerms(values.filter(v=>v!==term));};row.append(name,remove);terms.append(row);}editor.append(terms);
             const picker=document.createElement('div');picker.className='doctor-profile-inline-add';appendPicker(editor,picker,field,label);
             const choices=()=>((options[field]||[]).filter(v=>!values.some(x=>x.toLocaleLowerCase('de')===v.toLocaleLowerCase('de'))).map((name,id)=>({id:id+1,name})));
             const add=term=>{term=term.trim();if(term.length<2){status.textContent='Bitte mindestens zwei Zeichen eingeben.';return false;}return saveTerms([...values,term]);};
@@ -348,7 +336,7 @@
           }else if(mobile&&field==='additional')form.innerHTML=`<label><textarea aria-label="${esc(label)}" maxlength="2000" rows="2">${esc(initial)}</textarea></label>`;
           else form.innerHTML=`<label><input type="text" aria-label="${esc(label)}" maxlength="2000" value="${esc(initial)}"></label>`;
           const apply=mobile?draftButton(field,label,'submit'):document.createElement('button');
-          if(!mobile){apply.type='submit';apply.textContent='✓';apply.setAttribute('aria-label',label+': Korrektur übernehmen');}
+          if(!mobile){apply.type='submit';apply.textContent='✓';apply.setAttribute('aria-label',label+': Vorschlag speichern');}
           form.append(apply);
           const input=form.querySelector('input,textarea');
           function readForm(){
@@ -428,27 +416,33 @@
         }
       }
     }
-    const trigger=document.activeElement;document.body.append(dialog);closeButton.onclick=()=>dialog.close();
+    const trigger=document.activeElement;
+    let closedWithPointer=false;
+    document.body.append(dialog);
+    closeButton.onclick=event=>{
+      closedWithPointer=event.detail>0;
+      dialog.close();
+    };
     dialog.addEventListener('cancel',e=>{if(saving)e.preventDefault();});
-    dialog.onclose=()=>{dialog.remove();const active=document.querySelector(`[data-profile-oppose="${key}"]`);(trigger?.isConnected?trigger:active)?.focus();};
+    dialog.onclose=()=>{
+      dialog.remove();
+      const active=trigger?.isConnected&&trigger!==document.body
+        ? trigger
+        : document.querySelector(`[data-profile-suggest="${key}"]`);
+      if((openedWithPointer||closedWithPointer)&&active?.matches('[data-profile-suggest]')){
+        active.classList.add('profile-suggest-pointer-focus');
+        active.addEventListener('blur',()=>active.classList.remove('profile-suggest-pointer-focus'),{once:true});
+      }
+      active?.focus({preventScroll:true});
+    };
     render();dialog.showModal();dialog.scrollTop=0;
     if(!mobile&&field){const section=dialog.querySelector(`[data-profile-field="${field}"]`);section?.querySelector('.ux-taxonomy-edit')?.click();section?.scrollIntoView({block:'nearest'});}
   }
   document.addEventListener('click',async e=>{
     const editType=e.target.closest('[data-profile-edit-type]');
     if(editType){if(profile&&!busy)await showProposals('identity','type');return;}
-    const oppose=e.target.closest('[data-profile-oppose]');
-    if(oppose&&!busy){
-      const key=oppose.dataset.profileOppose;
-      if(own[key]?.stance===-1){if(await confirmWithdrawal(key))await saveStance(key,0);}
-      else await showProposals(key);
-      return;
-    }
-    const confirm=e.target.closest('[data-profile-confirm]');if(!confirm||busy)return;
-    const key=confirm.dataset.profileConfirm;
-    if(own[key]?.stance===1){await saveStance(key,0);return;}
-    if(own[key]?.stance===-1&&!await confirmWithdrawal(key))return;
-    await saveStance(key,1);
+    const suggest=e.target.closest('[data-profile-suggest]');
+    if(suggest&&!busy)await showProposals(suggest.dataset.profileSuggest,undefined,e.detail>0);
   });
   window.addEventListener('lcn-doctor-rendered',async e=>{
     if(!e.detail?.data||e.detail.submission)return;profile=e.detail.data;id=e.detail.id;
@@ -458,8 +452,9 @@
       const el = document.createElement('div');
       el.className = 'profile-feedback';
       el.dataset.profileFeedback = card.dataset.overviewGroup || 'identity';
-      if (card.dataset.overviewGroup) card.append(el);
-      else card.prepend(el);
+      const key=el.dataset.profileFeedback;
+      el.innerHTML=`<button type="button" data-profile-suggest="${key}" aria-label="Änderung vorschlagen · ${esc(groups()[key].title)}">Änderung vorschlagen</button>`;
+      (card.querySelector('.overview-group-content') || card).append(el);
     });
     paint();if(loadedId!==id){loadedId=id;try{await request();}catch{loadedId=null;}}
   });

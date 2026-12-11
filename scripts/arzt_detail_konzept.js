@@ -258,7 +258,7 @@
         if (!refreshAppointmentCell(payload.question) && ['dashboard', 'ueberblick', 'anreise'].includes(state.view)) renderAfterSelection();
         updateOwnAnswerProgress();
         window.dispatchEvent(new Event('lcn-doctor-appointment-updated'));
-      } else {
+      } else if (state.view !== 'wirkung' || !refreshExperienceRatings()) {
         render();
       }
       notify(payload.action === 'move_cost_context' ? 'Deine Angabe wurde gespeichert.' : payload.action === 'reset' ? 'Deine Angaben zu dieser Praxis wurden gelöscht.' : payload.action === 'clear' ? 'Deine Stimme wurde zurückgenommen.' : 'Deine Angabe wurde gespeichert.');return true;
@@ -1006,7 +1006,7 @@
       return {count, selected, leading: count > counts[1 - value], label: `${label}: ${text}, ${count} Stimmen`,
         hint: text + (selected ? ' – deine Auswahl; erneut klicken zum Zurücknehmen' : '')};
     });
-    return {choices, label, total, fill: total ? 100 * yes / total : 50, point: total ? 100 * no / total : 50,
+    return {choices, label, total, point: total ? 100 * no / total : 50,
       meterLabel: `${yes} Stimmen möglich, ${no} Stimmen nicht möglich`};
   }
 
@@ -1029,8 +1029,7 @@
     const desktopMeter = card.querySelector(`.appointment-table [data-choice="${key}"]`)
       .closest('.inline-vote-meter').querySelector('.vote-meter');
     desktopMeter.setAttribute('aria-label', meter.meterLabel);
-    desktopMeter.querySelector('.vote-meter-fill').style.width = meter.fill + '%';
-    desktopMeter.querySelector('.vote-meter-point').style.left = meter.point + '%';
+    desktopMeter.style.setProperty('--appointment-boundary', meter.point + '%');
     const total = appointmentAnswerCount();
     const note = card.querySelector('.community-label');
     if (note) note.textContent = appointmentCountNote(total - question(key).total + meter.total);
@@ -1068,7 +1067,7 @@
       const ownControl=variant===2&&Number.isInteger(own)?`<button type="button" class="appointment-status agreement-answer own-result ${own===0?'possible':'unlikely'}" data-choice="${key}" data-value="${own}" aria-pressed="true" aria-label="${type}, ${form}: ${own===0?'Möglich':'Nicht möglich'}, Stimme zurücknehmen" title="Erneut klicken: Stimme zurücknehmen">${own===0?'✓ Möglich':'✕ Nicht möglich'}</button>`:buttons;
       const meter = appointmentMeter(key);
       const countButton = value => appointmentCountButton(key, value, meter.choices[value]);
-      const community=variant===2?`<span class="appointment-status ${tone}" title="${escape(communityNote(key))}">${status}</span>`:`<div class="inline-vote-meter" role="group" aria-label="${meter.label}: eigene Angabe">${countButton(1)}<div class="vote-meter" role="img" aria-label="${meter.meterLabel}"><span class="vote-meter-fill" style="width:${meter.fill}%"></span><span class="vote-meter-point" style="left:${meter.point}%"></span></div>${countButton(0)}</div>`;
+      const community=variant===2?`<span class="appointment-status ${tone}" title="${escape(communityNote(key))}">${status}</span>`:`<div class="inline-vote-meter" role="group" aria-label="${meter.label}: eigene Angabe">${countButton(1)}<div class="vote-meter" role="img" aria-label="${meter.meterLabel}" style="--appointment-boundary:${meter.point}%"><span class="vote-meter-point"></span></div>${countButton(0)}</div>`;
 
       return `<div class="matrix-cell variant-cell variant-cell-${variant}" role="cell"><span class="mobile-form">${form}</span><div class="variant-community">${variant===2?'<span class="variant-label">Community</span>':''}${community}</div>${variant===2?`<div class="variant-own"><span class="variant-label">Deine Angabe</span>${ownControl}</div>`:''}</div>`;
     }).join('')}</div>`).join('')}</div>${livePage && variant===3 ? appointmentMobileTables() : ''}${emptyAppointmentDemo?'<p class="field-note">Testansicht: Die Terminformen starten bei 0 / 0. Deine Klicks gelten nur hier und werden beim Neuladen zurückgesetzt.</p>':''}</div></section>`;
@@ -1144,6 +1143,49 @@
         ${choices.join('')}
       </div>
     </section>`;
+  }
+  function refreshExperienceRatings() {
+    const effect = content.querySelector('.effect-chart')?.closest('.card');
+    const gamechanger = content.querySelector('.doctor-gamechanger-card');
+    if (!effect || (livePage && !gamechanger)) return false;
+
+    // Keep the panel and answer buttons connected while updating their data.
+    const updated = document.createElement('template');
+    updated.innerHTML = communityRating() + (gamechanger ? gamechangerRating() : '');
+    const refreshCard = (card, replacement, key) => {
+      card.querySelector('.chart-heading .assessment-count').textContent = communityNote(key);
+      if (livePage) card.dataset.guideAnswerCount = Number(question(key).total) || 0;
+      replacement.querySelectorAll('[data-choice]').forEach(next => {
+        const button = card.querySelector(`[data-choice="${next.dataset.choice}"][data-value="${next.dataset.value}"]`);
+        button.setAttribute('aria-pressed', next.getAttribute('aria-pressed'));
+        if (next.hasAttribute('aria-label')) button.setAttribute('aria-label', next.getAttribute('aria-label'));
+      });
+    };
+    const nextEffect = updated.content.firstElementChild;
+    refreshCard(effect, nextEffect, 'effect');
+    const nextBars = nextEffect.querySelectorAll('.bar-area');
+    effect.querySelectorAll('.bar-area').forEach((bar, index) => {
+      const next = nextBars[index];
+      bar.querySelector('strong').textContent = next.querySelector('strong').textContent;
+      bar.querySelector('.effect-bar').setAttribute('style', next.querySelector('.effect-bar').getAttribute('style'));
+    });
+    const comparison = effect.querySelector('.score-comparison');
+    if (comparison) {
+      const next = nextEffect.querySelector('.score-comparison');
+      next.querySelector('details').open = comparison.querySelector('details').open;
+      comparison.replaceWith(next);
+    }
+    if (gamechanger) {
+      const next = nextEffect.nextElementSibling;
+      refreshCard(gamechanger, next, 'gamechanger');
+      gamechanger.querySelector('svg').replaceWith(next.querySelector('svg'));
+      next.querySelectorAll('.doctor-gamechanger-option strong').forEach(share => {
+        gamechanger.querySelector(`#${share.id}`).textContent = share.textContent;
+      });
+    }
+    updateOwnAnswerProgress();
+    window.dispatchEvent(new CustomEvent('lcn-doctor-rendered', {detail:{data:state.data,id:doctorId,submission:isSubmission}}));
+    return true;
   }
   function symptoms() {
     if (!state.data) return '<section class="card"><h3>Symptome</h3>' + dataStatus() + '</section>';
@@ -1457,7 +1499,7 @@
     ];
     const travelLevel=result.remoteComplete?0:km===null?-1:travelLevels.findIndex((level,i)=>i>0&&km<=level[0]);
     const travelGraphic='<ol class="doctor-dashboard-travel-scale" aria-label="Anreisestufen und Punkte">'+travelLevels.map((level,i)=>'<li'+(i===travelLevel?' class="is-current" aria-current="true"':'')+'><i style="background:'+level[4]+'" aria-hidden="true"></i><strong>'+level[1]+'</strong><span>'+level[2]+'</span><b>'+number(travelRow.oneOffTravel&&i>0?18-(18-level[3])/2:level[3])+' P.</b></li>').join('')+'</ol>';
-    const travel='<section class="card dashboard-shared-card dashboard-card doctor-dashboard-travel" data-dashboard-question="distance"><h3><a class="doctor-dashboard-title-link" href="#anreise">Persönliche Anreise</a></h3>'+points(travelRow)+'<p class="doctor-dashboard-travel-result">'+(result.remoteComplete?'Online-Behandlung · keine Anreise':km===null?(savedLocation()?'Für diese Praxis fehlen Koordinaten.':'Standort für die Entfernung ergänzen'):distanceText())+'</p>'+travelGraphic+'<p class="dashboard-score-reason">'+(result.remoteComplete?'Keine Anreise: 18 von 18 Anreisepunkten. Für den gesamten Belastungsbereich gelten volle 30 Punkte.':travelRow.oneOffTravel?'Einmalige Anreise zum Ersttermin angenommen · halber Entfernungsabzug. Markiert ist deine Entfernung als Luftlinie.':'Markiert ist deine Entfernung als Luftlinie. Die Zeitangaben dienen zur groben Orientierung.')+'</p>'+'<details class="doctor-calculation-help"><summary>Wie wird der Wert ermittelt?</summary><div class="doctor-calculation-box"><p>Für die Anreise unterscheiden wir mehrere Fälle. Dafür berücksichtigen wir, ob <u>Ersttermin</u> und <u>Folgetermine</u> aus der Ferne möglich sind:</p><ol class="dashboard-travel-cases"><li><strong>Ersttermin und Folgetermine aus der Ferne möglich.</strong><br>Es ist keine Anreise erforderlich. Für die persönliche Anreise werden alle 18 Punkte vergeben.</li><li><strong>Nur der Ersttermin vor Ort, Folgetermine aus der Ferne möglich.</strong><br>Wir nehmen eine einmalige Anreise an und halbieren deshalb den entfernungsabhängigen Abzug von den maximal 18 Punkten.</li><li><strong>Erst- und Folgetermin vor Ort bzw. noch keine ausreichenden Angaben zur Terminform.</strong><br>Wir berücksichtigen die Entfernung mit dem vollen Abzug. Je weiter die Praxis entfernt ist, desto weniger Punkte gibt es. Die Stufenwerte stehen in der Grafik.</li></ol><p>Die Entfernung ist die Luftlinie von deinem Standort zu dieser Praxis. Ob Telefon- oder Videotermine möglich sind, ergibt sich aus den Angaben unter „Terminform“.</p><p><strong>Achtung:</strong> Ist eine Anreise nötig und kein Standort angegeben, wird dieser Teilwert nicht berechnet und nicht in die Gesamtwertung einbezogen. Das gilt auch, wenn die Praxiskoordinaten fehlen.</p></div></details>'+'</section>';
+    const travel='<section class="card dashboard-shared-card dashboard-card doctor-dashboard-travel" data-dashboard-question="distance"><h3><a class="doctor-dashboard-title-link" href="#anreise">Persönliche Anreise</a></h3>'+points(travelRow)+'<p class="doctor-dashboard-travel-result">'+(result.remoteComplete?'Online-Behandlung (ortsunabhängig) · keine Anreise':km===null?(savedLocation()?'Für diese Praxis fehlen Koordinaten.':'Standort für die Entfernung ergänzen'):distanceText())+'</p>'+travelGraphic+'<p class="dashboard-score-reason">'+(result.remoteComplete?'Keine Anreise: 18 von 18 Anreisepunkten. Für den gesamten Belastungsbereich gelten volle 30 Punkte.':travelRow.oneOffTravel?'Einmalige Anreise zum Ersttermin angenommen · halber Entfernungsabzug. Markiert ist deine Entfernung als Luftlinie.':'Markiert ist deine Entfernung als Luftlinie. Die Zeitangaben dienen zur groben Orientierung.')+'</p>'+'<details class="doctor-calculation-help"><summary>Wie wird der Wert ermittelt?</summary><div class="doctor-calculation-box"><p>Für die Anreise unterscheiden wir mehrere Fälle. Dafür berücksichtigen wir, ob <u>Ersttermin</u> und <u>Folgetermine</u> aus der Ferne möglich sind:</p><ol class="dashboard-travel-cases"><li><strong>Ersttermin und Folgetermine aus der Ferne möglich.</strong><br>Es ist keine Anreise erforderlich. Für die persönliche Anreise werden alle 18 Punkte vergeben.</li><li><strong>Nur der Ersttermin vor Ort, Folgetermine aus der Ferne möglich.</strong><br>Wir nehmen eine einmalige Anreise an und halbieren deshalb den entfernungsabhängigen Abzug von den maximal 18 Punkten.</li><li><strong>Erst- und Folgetermin vor Ort bzw. noch keine ausreichenden Angaben zur Terminform.</strong><br>Wir berücksichtigen die Entfernung mit dem vollen Abzug. Je weiter die Praxis entfernt ist, desto weniger Punkte gibt es. Die Stufenwerte stehen in der Grafik.</li></ol><p>Die Entfernung ist die Luftlinie von deinem Standort zu dieser Praxis. Ob Telefon- oder Videotermine möglich sind, ergibt sich aus den Angaben unter „Terminform“.</p><p><strong>Achtung:</strong> Ist eine Anreise nötig und kein Standort angegeben, wird dieser Teilwert nicht berechnet und nicht in die Gesamtwertung einbezogen. Das gilt auch, wenn die Praxiskoordinaten fehlen.</p></div></details>'+'</section>';
 
     const group=(sectionNumber,title,maximum,body)=>{
       const labels=sectionNumber===2?['Termin-Anpassung','Ersttermin aus der Ferne','Folgetermin aus der Ferne','Persönliche Anreise']:sectionNumber===3?['Eigene Behandlungskosten','Wartezeit auf Ersttermin','Wartezeit auf Folgetermine']:['Genesungsfortschritt','Anzahl Therapien','Vielfalt der Kategorien'];
@@ -1514,6 +1556,9 @@
     });
   }
   function render(focus = false) {
+    const currentPanel = content.firstElementChild;
+    // WebKit can reset the viewport when the current panel is replaced.
+    const previousScroll = !focus && currentPanel?.id === state.view ? window.scrollY : null;
     overviewLayoutObserver.disconnect();
     detailMap?.remove();
     detailMap = null;
@@ -1532,7 +1577,6 @@
     panel.id = state.view;
     panel.setAttribute('aria-label', activeLink.getAttribute('aria-label') || activeLink.querySelector('strong').textContent);
     panel.innerHTML = views[state.view]();
-    const currentPanel = content.firstElementChild;
     const welcome = livePage && state.data && state.view === 'ueberblick' && currentPanel?.matches('#ueberblick[data-profile-loaded]')
       ? currentPanel.querySelector(':scope > [data-doctor-welcome]:has(.therapy-guide-personal, .therapy-guide-collapsed)') : null;
     if (welcome) {
@@ -1634,6 +1678,9 @@
 
     if (focus) { content.focus({preventScroll: true}); window.scrollTo({top: 0, behavior: 'instant'}); }
     window.dispatchEvent(new CustomEvent('lcn-doctor-rendered', {detail:{data:state.data,id:doctorId,submission:isSubmission}}));
+    if (previousScroll !== null && window.scrollY !== previousScroll) {
+      window.scrollTo({top: previousScroll, behavior: 'instant'});
+    }
   }
   window.addEventListener('lcn-exchange-rates', () => {
     if (state.data && ['zugang', 'dashboard'].includes(state.view)) renderAfterSelection();
@@ -1757,6 +1804,7 @@
     const target=focusId?document.getElementById(focusId):null;
     target?.focus({preventScroll:true});
     if(caret!==null&&target?.id==='treatment-query')target.setSelectionRange(caret,caret);
+    if(section) window.dispatchEvent(new Event('lcn-doctor-treatment-list-rendered'));
   }
   document.addEventListener('keydown',event=>{
     if(event.key==='Escape')document.querySelectorAll('.adaptation-heading-help').forEach(el=>{el.classList.add('help-dismissed');el.classList.remove('help-open');el.querySelector('.heading-help-trigger')?.setAttribute('aria-expanded','false');});

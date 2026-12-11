@@ -33,7 +33,7 @@ window.addEventListener("top-recommendations:radius-changed", event => {
     renderTopRecommendationView?.(getSavedHomepageResultView());
 });
 
-function renderFeaturedRadiusGroups(entries, getLocation, renderGroup, isOnline = () => false, distanceHeading = "", onlineHeading = LCNOnline.appointmentLabel) {
+function renderFeaturedRadiusGroups(entries, getLocation, renderGroup, isOnline = () => false, distanceHeading = "", onlineHeading = "Online-Behandlung (ortsunabhängig)") {
     if (!topRecommendationRadius && !distanceHeading) return renderGroup(entries, 0);
 
     const { km, contains } = topRecommendationRadius || {};
@@ -553,7 +553,7 @@ function bindFeaturedExpertViewSwitch(list, doctors, hasLocation) {
                 return renderCard;
             });
             return isTable ? buildFeaturedExpertsTableOnlyHtml(entries, offset) : renderers.map(renderCard => renderCard()).join('');
-        }, doctor => doctor.online_therapy_available, hasLocation ? "Behandler:innen nach Entfernung" : "Behandler:innen nach Name", LCNOnline.appointmentLabel);
+        }, doctor => doctor.online_therapy_available, hasLocation ? "Behandler:innen nach Entfernung" : "Behandler:innen nach Name", "Behandler:innen mit Online-Angebot (ortsunabhängig)");
         buttons.forEach(function (button) {
             const active = button.dataset.featuredView === (isTable ? "table" : "cards");
             button.classList.toggle("is-active", active);
@@ -689,7 +689,7 @@ function buildFeaturedExpertTableRowsHtml(doctors, rankOffset, isLonglist) {
         const contact = document.body.classList.contains('top-search-page') ? buildRecommendationContact(doctor) : buildFeaturedExpertContactHtml(doctor);
         if (document.body.classList.contains('top-search-page')) {
             const onlineBadge = doctor.online_therapy_available
-                ? `<span class="lcn-online-badge">${LCNOnline.appointmentLabel}</span>`
+                ? `<span class="lcn-online-badge">Erst- und Folgetermin online</span>`
                 : '';
             return `<tr data-doctor-online-managed><td>${rank}</td><td><span class="featured-expert-table-name"><a href="${profileHref}">${name}</a>${onlineBadge}</span></td><td>${buildRecommendationSpecialtyBadges(doctor)}</td><td>${votes}</td><td>${buildRecommendationDistance(doctor)}</td><td>${doctor.treatment_count == null ? '–' : Number(doctor.treatment_count)}</td><td>${doctor.category_count == null || (Number(doctor.treatment_count) > 0 && Number(doctor.category_count) === 0) ? '–' : Number(doctor.category_count)}</td><td>${contact}</td></tr>`;
         }

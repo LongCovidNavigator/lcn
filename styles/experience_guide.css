@@ -256,6 +256,30 @@ dialog.therapy-empty-state[open]::backdrop {
 .therapy-guide-dismiss { margin-top: .5rem; border: 0!important; padding: .25rem 0!important; background: transparent!important; font-size: .8rem!important; font-weight: 400!important; text-decoration: underline; }
 .therapy-orientation-fab { box-sizing: border-box; padding: 0 .5rem; min-height: 0; }
 .therapy-guide-note { display: block; border-radius: 14px; }
+
+.detail-guide-help > details p {
+  color: inherit;
+  font-size: .9rem;
+  line-height: 1.55;
+}
+
+@container (min-width: 620px) {
+  .ux-community-ratings:has(.detail-guide-help) {
+    row-gap: 0;
+  }
+  .ux-community-ratings:has(.detail-guide-help) > #community-bewertung,
+  .ux-community-ratings #community-bewertung > .ux-question:has(> .detail-guide-help),
+  .ux-community-ratings > .ux-question[data-question="gamechanger"]:has(> .detail-guide-help) {
+    display: grid;
+    grid-row: span 5;
+    grid-template-rows: subgrid;
+  }
+  .ux-community-ratings .ux-question:has(> .detail-guide-help) > .ux-question-heading { grid-row: 1; }
+  .ux-community-ratings .ux-question:has(> .detail-guide-help) > :is(.effect-chart, .ux-gamechanger-answer, .ux-gamechanger-layout) { grid-row: 2; }
+  .ux-community-ratings [data-question="effect"]:has(> .detail-guide-help) > .ux-own { grid-row: 3; }
+  .ux-community-ratings [data-question="effect"]:has(> .detail-guide-help) > [data-rating-comparison] { grid-row: 4; }
+  .ux-community-ratings .ux-question > .detail-guide-help { grid-row: 5; }
+}
 .therapy-guide-note .experience-guide-art { display: none; }
 .therapy-guide-note .experience-guide-copy { padding: 1rem 1.25rem; }
 .therapy-guide-note h2 { font-size: 1.25rem; margin-bottom: .35rem; }

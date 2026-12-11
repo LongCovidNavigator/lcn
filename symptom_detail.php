@@ -161,7 +161,7 @@ $title = symptomDetailEscape($symptom['sym_name'] ?? 'Symptomdetails');
                     <?php foreach ($linked as $treatmentId => $treatment): $provider = $providers[$treatmentId] ?? null; ?>
                         <li class="fb-card" data-treatment-id="<?= $treatmentId ?>">
                             <div class="fb-card-content">
-                                <h3><a href="therapie_detail.php?treatment_id=<?= $treatmentId ?>" data-therapy-link><?= symptomDetailEscape($treatment['treatmentname']) ?></a><span class="lcn-online-badge" data-therapy-online hidden>Online-Behandlung</span></h3>
+                                <h3><a href="therapie_detail.php?treatment_id=<?= $treatmentId ?>" data-therapy-link><?= symptomDetailEscape($treatment['treatmentname']) ?></a><span class="lcn-online-badge" data-therapy-online hidden>Online-Behandlung (ortsunabhängig)</span></h3>
                                 <p class="fb-muted symptom-provider-label">Behandler</p>
                                 <p data-provider>
                                     <?php if ($provider): ?>

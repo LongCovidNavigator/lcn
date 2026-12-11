@@ -40,6 +40,9 @@ function ndStart(string $title, bool $detail = false, bool $reduced = false): vo
 <script src="scripts/access-nav.js?v=copy-fragment-20261116" defer></script><script src="scripts/image-registry.js?v=5" defer></script><script src="scripts/treatments_nd.js?v=<?= filemtime(__DIR__ . '/../scripts/treatments_nd.js') ?>" defer></script>
 <?php if ($reduced): ?>
 <link rel="stylesheet" href="styles/experience_guide.css?v=<?= filemtime(__DIR__ . '/../styles/experience_guide.css') ?>">
+<script src="scripts/detail_tab_navigation.js?v=<?= filemtime(__DIR__ . '/../scripts/detail_tab_navigation.js') ?>" defer></script>
+<link rel="stylesheet" href="styles/detail_guide_topics.css?v=<?= filemtime(__DIR__ . '/../styles/detail_guide_topics.css') ?>">
+<script src="scripts/detail_guide_topics.js?v=<?= filemtime(__DIR__ . '/../scripts/detail_guide_topics.js') ?>" defer></script>
 <script src="scripts/therapy_alternatives_reading.js?v=<?= filemtime(__DIR__ . '/../scripts/therapy_alternatives_reading.js') ?>" defer></script>
 <script src="scripts/therapy_alternatives_contribution.js?v=<?= filemtime(__DIR__ . '/../scripts/therapy_alternatives_contribution.js') ?>" defer></script>
 <script src="scripts/experience_guide.js?v=<?= filemtime(__DIR__ . "/../scripts/experience_guide.js") ?>" defer></script>

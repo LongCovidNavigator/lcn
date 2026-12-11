@@ -1,5 +1,32 @@
 .overview-identity,.overview-group{position:relative}
-.profile-feedback{position:absolute;right:12px;top:10px;z-index:2}
+.profile-feedback button {
+  min-height: 36px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: #124d85;
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.profile-feedback button:disabled {opacity:.6;cursor:wait}
+.profile-feedback button.profile-suggest-pointer-focus:focus {outline:none}
+@media (min-width:601px) {
+  .overview-group .profile-feedback {position:absolute;right:16px;top:10px}
+  .overview-profile-grid .overview-group:has(.profile-feedback) h3 {padding-inline-end:140px}
+}
+@media (601px <= width <= 820px) {
+  .overview-profile-grid[data-tablet-layout="portrait"] .overview-group:has(.profile-feedback) h3 {padding-inline-end:126px}
+  .overview-profile-grid[data-tablet-layout="portrait"] .overview-group .profile-feedback button {font-size:12px}
+}
+@media (max-width:1200px) {
+  .overview-identity .profile-feedback {margin-top:8px}
+}
+@media (max-width:600px) {
+  .overview-group .profile-feedback {margin-top:8px}
+  .profile-feedback button {min-height:44px}
+}
 .doctor-profile-dialog .catalog-feedback-notice{left:50%;max-width:calc(100vw - 32px)}
 .doctor-profile-dialog .catalog-feedback-notice>button{border:0;background:transparent;color:inherit;padding:0;font:inherit;font-size:20px;line-height:20px}
 .doctor-profile-dialog .ux-taxonomy-current,.doctor-profile-dialog .ux-taxonomy-proposals strong,.doctor-profile-dialog .ux-taxonomy-selected{white-space:pre-line}
@@ -8,7 +35,7 @@
 .doctor-profile-terms{display:grid;gap:8px;margin-top:12px}
 .profile-term{display:flex;align-items:center;justify-content:space-between;gap:12px;overflow-wrap:anywhere;font-size:14px}
 .profile-term button{flex:none}
-@media(max-width:600px){.overview-group .profile-feedback{top:3px;right:6px}#view-content .profile-feedback .catalog-feedback button{padding:1px 3px!important;min-width:24px;font-size:10px!important;line-height:1!important}body.doctor-detail-live .profile-copy{min-width:0;max-width:100%}}
+@media(max-width:600px){body.doctor-detail-live .profile-copy{min-width:0;max-width:100%}}
 .ux-taxonomy-community .doctor-profile-type-form{align-items:flex-end;gap:12px}
 .doctor-profile-type-form fieldset{flex:1;min-width:0;margin:0;padding:12px;border:1px solid #bfd7ef;border-radius:7px}
 .doctor-profile-type-form legend{font-size:13px;color:#607895;padding:0 5px}

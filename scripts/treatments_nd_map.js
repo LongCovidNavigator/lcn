@@ -93,9 +93,9 @@
       return;
     }
     const km=closest?distance(closest):null,index=online||km===null?-1:travelBand(km);
-    result.textContent=online?online.name+' · Online-Behandlung':closest?closest.name+' · '+km.toLocaleString('de-DE',{maximumFractionDigits:1})+' km Luftlinie':origin?'Keine Behandler:innen mit Koordinaten im gewählten Filter.':'Standort eingeben, um die Entfernung einzuordnen.';
+    result.textContent=online?online.name+' · Online-Behandlung (ortsunabhängig)':closest?closest.name+' · '+km.toLocaleString('de-DE',{maximumFractionDigits:1})+' km Luftlinie':origin?'Keine Behandler:innen mit Koordinaten im gewählten Filter.':'Standort eingeben, um die Entfernung einzuordnen.';
     const scale=document.createElement('ol');scale.className='travel-scale';scale.setAttribute('aria-label','Entfernung und Anreiseaufwand');
-    const remote=document.createElement('li');remote.className='travel-online-level'+(online?' is-current':'');remote.innerHTML='<strong>Online-Behandlung</strong><span class="travel-scale-bar" aria-hidden="true"></span><span>Keine Anreise zu Erst- und Folgetermin</span>';scale.append(remote);
+    const remote=document.createElement('li');remote.className='travel-online-level'+(online?' is-current':'');remote.innerHTML='<strong>Online-Behandlung (ortsunabhängig)</strong><span class="travel-scale-bar" aria-hidden="true"></span><span>Keine Anreise zu Erst- und Folgetermin</span>';scale.append(remote);
     travelBands.forEach(([,range,time,points],i)=>{
       const li=document.createElement('li');li.className='travel-level-'+(i+1)+(i===index?' is-current':'');
       const label=document.createElement('strong');label.textContent=range;
@@ -153,10 +153,14 @@
     const activeView=view;
     const {host,providers,map}=entry,list=host.querySelector('.nd-map-results');
     const navigation=host.querySelector('.doctor-results-panel');
+    const previousParent = list.parentElement;
     if(activeView==='table'){
       if(list.parentElement===navigation)navigation.after(list);
     }else if(list.parentElement!==navigation){
       navigation.append(list);
+    }
+    if (list.parentElement !== previousParent) {
+      list.dispatchEvent(new Event('lcn-treatment-provider-layout-changed', {bubbles: true}));
     }
     list.replaceChildren();
     const [sort,direction]=host.querySelector('[data-provider-sort]').value.split(':');

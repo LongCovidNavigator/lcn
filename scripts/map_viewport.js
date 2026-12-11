@@ -8,7 +8,7 @@
     const overviewZoomOffset = 0.5;
     const initialCenter = [51.1657, 10.4515];
     const mapControls = '.leaflet-control, .leaflet-marker-icon, .leaflet-popup, .doctor-map-viewport-tools, button, a';
-    const countries = { de: ['Deutschland', [[47.2, 5.5], [55.1, 15.5]]], at: ['Ã–sterreich', [[46.35, 9.4], [49.05, 17.2]]], ch: ['Schweiz', [[45.8, 5.9], [47.85, 10.55]]] };
+    const countries = { de: ['Deutschland', [[47.2, 5.5], [55.1, 15.5]]], at: ['Österreich', [[46.35, 9.4], [49.05, 17.2]]], ch: ['Schweiz', [[45.8, 5.9], [47.85, 10.55]]] };
     const instances = new Set();
     function read() { try { const value = localStorage.getItem(key); return value === 'all' || countries[value] ? value : 'de'; } catch (_) { return 'de'; } }
     let preference = read();

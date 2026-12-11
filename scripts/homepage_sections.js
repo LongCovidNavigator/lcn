@@ -4,6 +4,10 @@
     const cards = [...track.querySelectorAll('.home-discover-card')];
     const nav = document.querySelector('.home-section-nav');
     const status = document.querySelector('.home-carousel-status');
+    const hint = document.querySelector('.home-carousel-hint[data-touch-hint]');
+    if (hint && navigator.maxTouchPoints > 0) {
+        hint.textContent = hint.dataset.touchHint;
+    }
     const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
     let current = 0;
     const positionKey = 'lcn-home-carousel-position';
@@ -69,6 +73,5 @@
     addEventListener('hashchange', openHash);
     addEventListener('resize', update);
     restorePosition();
-    addEventListener('load', restorePosition, {once:true});
     addEventListener('pagehide', savePosition);
 })();

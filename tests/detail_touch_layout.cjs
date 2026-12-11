@@ -18,11 +18,11 @@ async function checkDetail(browser, [width, height], [kind, id, url, views]) {
     await page.route('**/*', route => new URL(route.request().url()).hostname === 'localhost'
       ? route.continue() : route.abort());
     await page.goto('http://localhost/lcn/' + url + '#wirkung', {waitUntil: 'domcontentloaded'});
-    await page.locator('#wirkung .therapy-guide-note').waitFor();
+    await page.locator('#wirkung .experience-guide').waitFor();
     await page.waitForFunction(() => document.documentElement.dataset.lcnSiteRole);
     await page.evaluate(() => document.fonts.ready);
     await page.waitForFunction(() => {
-      const guide = document.querySelector('#wirkung .therapy-guide-note').getBoundingClientRect();
+      const guide = document.querySelector('#wirkung .experience-guide').getBoundingClientRect();
       const header = document.getElementById('header-placeholder').getBoundingClientRect();
       return guide.top >= header.bottom - 1;
     });
@@ -41,7 +41,7 @@ async function checkDetail(browser, [width, height], [kind, id, url, views]) {
     assert.equal(profileTitleFits, true, kind + ' header at ' + width);
 
     for (const view of views) {
-      const guide = page.locator('#' + view + ' .therapy-guide-note');
+      const guide = page.locator('#' + view + ' .experience-guide');
       await guide.waitFor();
       await page.waitForFunction(view => {
         const active = document.querySelector('.side-nav [aria-current="page"]');
