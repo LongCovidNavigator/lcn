@@ -543,9 +543,19 @@ main{padding:24px;min-width:0;outline:none}.eyebrow{text-transform:uppercase;let
 
 .inline-vote-meter { display:grid; grid-template-columns:36px minmax(0,1fr) 36px; align-items:center; gap:6px; width:100%; }
 .variant-cell-3 .inline-vote-meter .vote-meter { margin:0 4px; }
-.variant-cell-3 .inline-vote-meter .count-choice { display:grid; place-items:center; padding:0; width:36px; min-height:44px; font-size:16px; font-weight:400; border:1px solid #c5d6e8; border-radius:6px; background:#fff; box-shadow:none; font-variant-numeric:tabular-nums; }
-.variant-cell-3 .inline-vote-meter .count-choice[aria-pressed=true] { font-weight:800; background:#edf6ff; border-color:currentColor; box-shadow:none; }
-.variant-cell-3 .inline-vote-meter .count-choice:hover:not(:disabled) { background:#f2f6fa; }
+.variant-cell-3 .inline-vote-meter .count-choice { display:grid; place-items:center; padding:0; width:36px; min-height:44px; font-size:16px; font-weight:400; border:0; background:transparent; box-shadow:none; font-variant-numeric:tabular-nums; }
+.variant-cell-3 .inline-vote-meter .appointment-count {
+  display:grid;
+  place-items:center;
+  min-width:28px;
+  min-height:26px;
+  padding:0 3px;
+  border:1px solid #c5d6e8;
+  border-radius:5px;
+  background:#fff;
+}
+.variant-cell-3 .inline-vote-meter .count-choice:hover:not(:disabled) .appointment-count { background:#f2f6fa; }
+.variant-cell-3 .inline-vote-meter .count-choice[aria-pressed=true] .appointment-count { font-weight:800; background:#edf6ff; border-color:currentColor; }
 
 .merged-pill.merged-confirmed.possible { border-color:#16815d; }
 .merged-pill.merged-confirmed.unlikely { border-color:#bf344b; }
