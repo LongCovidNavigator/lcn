@@ -12,13 +12,7 @@
   brand.innerHTML = '<img data-lcn-image="brand-logo" alt=""><span>LCN</span>';
   const brandGroup=document.createElement('div');
   brandGroup.className='detail-brand-group';
-  const back=document.createElement('a');
-  back.href='behandler_suche.html';
-  back.className='detail-back-link';
-  back.setAttribute('aria-label','Zurück zur Ärzt:innen-Suche');
-  back.title='Zurück zur Ärzt:innen-Suche';
-  back.innerHTML='<span aria-hidden="true">←</span><span class="detail-back-label">Ärzt:innen-Suche</span>';
-  brandGroup.append(brand,back);
+  brandGroup.append(brand);
   profile.prepend(brandGroup);
   window.LCNImages?.apply(brand);
   profile.querySelectorAll('[data-contact]').forEach(button => {

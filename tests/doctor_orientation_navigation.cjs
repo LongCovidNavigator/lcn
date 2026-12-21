@@ -162,6 +162,7 @@ async function check(browser, width) {
   }
 
   try {
+    await page.goto(base + 'index.html');
     await page.goto(url + '#ueberblick');
     const welcome = page.locator('[data-doctor-welcome]');
     await welcome.getByRole('heading', {name: 'Was führt dich hierher?'}).waitFor();
@@ -375,7 +376,7 @@ async function check(browser, width) {
     assert.equal(await page.locator('#anreise .travel-scale [aria-current=true] b').innerText(), 'Deine Entfernung');
     assert.equal(await noOverflow(), true);
     await page.goBack();
-    await active('therapien');
+    await page.waitForURL(base + 'index.html');
     await page.goForward();
     await active('anreise');
     await page.reload();

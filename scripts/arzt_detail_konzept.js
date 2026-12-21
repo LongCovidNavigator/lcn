@@ -1867,7 +1867,7 @@
       const view = link.getAttribute('href').slice(1);
       if (Object.hasOwn(views, view)) {
         event.preventDefault();
-        if (location.hash !== link.hash) history.pushState(null, '', link.hash);
+        if (location.hash !== link.hash) history.replaceState(history.state, '', link.hash);
         navigate(true);
         return;
       }

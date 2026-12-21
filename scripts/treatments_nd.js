@@ -80,7 +80,7 @@
     const target = document.getElementById(aliases[hash] || hash.slice(1));
     if (!target?.closest('.nd-panel')) return;
     event.preventDefault();
-    history.pushState(null, '', hash);
+    history.replaceState(history.state, '', hash);
     const fromMobileTab = backToTop && mobile.matches && chapters.contains(link);
     show(hash, !fromMobileTab);
     if (fromMobileTab) window.scrollTo({top: 0, behavior: 'instant'});
