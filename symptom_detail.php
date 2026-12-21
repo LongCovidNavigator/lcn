@@ -77,7 +77,7 @@ $title = symptomDetailEscape($symptom['sym_name'] ?? 'Symptomdetails');
     <script src="assets/vendor/leaflet/leaflet.js" defer></script>
     <script src="scripts/image-registry.js" defer></script>
     <script src="scripts/map_viewport.js?v=zoom-smooth-20261221" defer></script>
-    <script src="scripts/online_access.js?v=symptom-detail" defer></script>
+    <script src="scripts/online_access.js?v=shared-hints-20261221" defer></script>
     <script src="scripts/symptom_locations.js?v=direct-providers" defer></script>
     <script src="scripts/symptom_detail.js?v=map-result-cards-20261203" defer></script>
 </head>

@@ -56,12 +56,66 @@
  function scheduleTooltipHide(){clearTimeout(tooltipHideTimer);tooltipHideTimer=setTimeout(hideTooltip,250);}
  tooltip.addEventListener('mouseenter',()=>clearTimeout(tooltipHideTimer));
  tooltip.addEventListener('mouseleave',()=>{if(!touchInput)scheduleTooltipHide();});
- function hideTooltip(){clearTimeout(tooltipHideTimer);tooltip.hidden=true;if(tooltipTarget){const ids=(tooltipTarget.getAttribute('aria-describedby')||'').split(' ').filter(id=>id&&id!==tooltip.id);if(ids.length)tooltipTarget.setAttribute('aria-describedby',ids.join(' '));else tooltipTarget.removeAttribute('aria-describedby');}tooltipTarget=null;}
- function showTooltip(target,touchText,hasDescription=false){if(!target||target.closest('.leaflet-container'))return;if(target.closest(quietTableHints)&&!target.dataset.feedbackAction){clearTableHint(target);hideTooltip();return;}const text=touchText||target.getAttribute('title')||target.dataset.lcnTooltip;if(!text)return;if(target.hasAttribute('title')){target.dataset.lcnTooltip=text;target.removeAttribute('title');}hideTooltip();tooltipTarget=target;tooltip.style.removeProperty('border-left');if(target.dataset.lcnTooltipAccent==='text')tooltip.style.borderLeft='4px solid '+getComputedStyle(target.querySelector('strong,small')||target).color;else if(target.dataset.lcnTooltipAccent==='dot')tooltip.style.borderLeft='4px solid '+getComputedStyle(target.querySelector('.online-green')).backgroundColor;tooltip.textContent=text;tooltip.classList.toggle('lcn-feedback-tooltip',!!target.dataset.feedbackAction);delete tooltip.dataset.tone;if(target.dataset.feedbackAction){tooltip.dataset.tone=target.dataset.feedbackTone;const action=document.createElement('strong'),subject=document.createElement('span');action.className='catalog-feedback-action';action.textContent=target.dataset.feedbackAction+':';subject.className='catalog-feedback-subject';subject.textContent=target.dataset.feedbackSubject;if(target.dataset.stance==='-1'){const text=target.dataset.feedbackSubject||'',index=text.indexOf('nicht');if(index>=0){const negation=document.createElement('u');negation.textContent='nicht';subject.replaceChildren(document.createTextNode(text.slice(0,index)),negation,document.createTextNode(text.slice(index+5)));}}tooltip.replaceChildren(action,subject);}tooltip.classList.toggle('is-interactive',!!target.lcnTooltipAction);tooltip.setAttribute('role',target.lcnTooltipAction?'dialog':'tooltip');if(target.lcnTooltipAction){const button=document.createElement('button');button.type='button';button.className='lcn-tooltip-action';button.textContent=target.lcnTooltipAction.label;button.addEventListener('click',()=>{const callback=target.lcnTooltipAction.onClick;hideTooltip();callback();});tooltip.append(button);}tooltip.hidden=false;const rect=target.getBoundingClientRect();tooltip.style.left=Math.max(12,Math.min(rect.left,innerWidth-tooltip.offsetWidth-12))+'px';tooltip.style.top=(rect.bottom+8+tooltip.offsetHeight<innerHeight?rect.bottom+8:Math.max(12,rect.top-tooltip.offsetHeight-8))+'px';if(!hasDescription)target.setAttribute('aria-describedby',((target.getAttribute('aria-describedby')||'')+' '+tooltip.id).trim());}
+ function hideTooltip(){clearTimeout(tooltipHideTimer);tooltip.hidden=true;if(tooltip.classList.contains('lcn-tooltip-inline')){tooltip.classList.remove('lcn-tooltip-inline');document.body.append(tooltip);}if(tooltipTarget){const ids=(tooltipTarget.getAttribute('aria-describedby')||'').split(' ').filter(id=>id&&id!==tooltip.id);if(ids.length)tooltipTarget.setAttribute('aria-describedby',ids.join(' '));else tooltipTarget.removeAttribute('aria-describedby');}tooltipTarget=null;}
+ function showTooltip(target,touchText,hasDescription=false){if(!target||target.closest('.leaflet-container'))return;if(target.closest(quietTableHints)&&!target.dataset.feedbackAction){clearTableHint(target);hideTooltip();return;}const text=touchText||target.getAttribute('title')||target.dataset.lcnTooltip;if(!text)return;if(target.hasAttribute('title')){target.dataset.lcnTooltip=text;target.removeAttribute('title');}hideTooltip();tooltipTarget=target;tooltip.style.removeProperty('border-left');if(target.dataset.lcnTooltipAccent==='text')tooltip.style.borderLeft='4px solid '+getComputedStyle(target.querySelector('strong,small')||target).color;else if(target.dataset.lcnTooltipAccent==='dot')tooltip.style.borderLeft='4px solid '+getComputedStyle(target.querySelector('.online-green')).backgroundColor;tooltip.textContent=text;tooltip.classList.toggle('lcn-feedback-tooltip',!!target.dataset.feedbackAction);delete tooltip.dataset.tone;if(target.dataset.feedbackAction){tooltip.dataset.tone=target.dataset.feedbackTone;const action=document.createElement('strong'),subject=document.createElement('span');action.className='catalog-feedback-action';action.textContent=target.dataset.feedbackAction+':';subject.className='catalog-feedback-subject';subject.textContent=target.dataset.feedbackSubject;if(target.dataset.stance==='-1'){const text=target.dataset.feedbackSubject||'',index=text.indexOf('nicht');if(index>=0){const negation=document.createElement('u');negation.textContent='nicht';subject.replaceChildren(document.createTextNode(text.slice(0,index)),negation,document.createTextNode(text.slice(index+5)));}}tooltip.replaceChildren(action,subject);}tooltip.classList.toggle('is-interactive',!!target.lcnTooltipAction);tooltip.setAttribute('role',target.lcnTooltipAction?'dialog':'tooltip');if(target.lcnTooltipAction){const button=document.createElement('button');button.type='button';button.className='lcn-tooltip-action';button.textContent=target.lcnTooltipAction.label;button.addEventListener('click',()=>{const callback=target.lcnTooltipAction.onClick;hideTooltip();callback();});tooltip.append(button);}tooltip.hidden=false;positionTooltip(target);if(!tooltip.hidden&&!hasDescription)target.setAttribute('aria-describedby',((target.getAttribute('aria-describedby')||'')+' '+tooltip.id).trim());}
+ // Place explanations outside their chart, filter group or control.
+ const headingHintSelector='.ux-heading-info > button,.heading-help-trigger';
+ const navigationHintSelector='.doctor-nav-info[data-tooltip],.treatment-nav-info[data-tooltip]';
+ function hintDescription(target){
+   if(!target.matches(headingHintSelector))return null;
+   return (target.getAttribute('aria-describedby')||'').split(/\s+/).map(id=>document.getElementById(id)).find(node=>node?.getAttribute('role')==='tooltip');
+ }
+ function explainedArea(target){
+   return target.closest('.lcn-experience,.ux-chart,.effect-chart,.doctor-gamechanger-chart,.interactive-dot-scale,.travel-scale,.dashboard-travel-scale,[data-answer-scale],.doctor-nav-section,.treatment-nav-section,.ux-stage-block,[data-question],[data-dashboard-question],.appointment-variant,.card,.assessment-card') || target;
+ }
+ function positionTooltip(target){
+   const area=explainedArea(target), bounds=area.getBoundingClientRect(), anchor=target.getBoundingClientRect();
+   const margin=12,gap=8,viewportWidth=document.documentElement.clientWidth,viewportHeight=innerHeight;
+   const header=document.querySelector('#header-placeholder');
+   const headerBottom=header&&['fixed','sticky'].includes(getComputedStyle(header).position)?header.getBoundingClientRect().bottom:0;
+   const topLimit=Math.max(margin,headerBottom+gap), rightLimit=viewportWidth-margin, bottomLimit=viewportHeight-margin;
+   tooltip.style.removeProperty('max-height');tooltip.style.removeProperty('max-width');
+   const width=tooltip.offsetWidth,height=tooltip.offsetHeight;
+   const x=Math.max(margin,Math.min(anchor.right+gap,rightLimit-width));
+   const y=Math.max(topLimit,Math.min(anchor.top-height,bottomLimit-height));
+   const candidates=[
+     [x,bounds.top-gap-height],
+     [bounds.right+gap,y],
+     [bounds.left-gap-width,y],
+     [x,bounds.bottom+gap]
+   ];
+   const fit=candidates.find(([left,top])=>left>=margin&&top>=topLimit&&left+width<=rightLimit&&top+height<=bottomLimit);
+   if(fit){tooltip.style.left=fit[0]+'px';tooltip.style.top=fit[1]+'px';return;}
+   // With no free space, reserve a row in the card immediately after its heading.
+   if(target.matches(headingHintSelector)&&area!==target){
+     let heading=target;
+     while(heading.parentElement!==area)heading=heading.parentElement;
+     tooltip.classList.add('lcn-tooltip-inline');heading.after(tooltip);return;
+   }
+   // Keep complete chart explanations visible even when the viewport is very narrow.
+   if(area!==target&&area.parentElement&&!area.matches('tr,td,th')){
+     tooltip.classList.add('lcn-tooltip-inline');area.after(tooltip);return;
+   }
+   // For a small control, use the largest free strip.
+   const strips=[
+     {left:margin,top:topLimit,width:rightLimit-margin,height:bounds.top-gap-topLimit},
+     {left:bounds.right+gap,top:topLimit,width:rightLimit-bounds.right-gap,height:bottomLimit-topLimit},
+     {left:margin,top:topLimit,width:bounds.left-gap-margin,height:bottomLimit-topLimit},
+     {left:margin,top:bounds.bottom+gap,width:rightLimit-margin,height:bottomLimit-bounds.bottom-gap}
+   ].filter(strip=>strip.width>=100&&strip.height>=40);
+   const strip=strips.sort((a,b)=>Math.min(width,b.width)*Math.min(height,b.height)-Math.min(width,a.width)*Math.min(height,a.height))[0];
+   if(strip){
+     tooltip.style.maxWidth=strip.width+'px';tooltip.style.maxHeight=strip.height+'px';
+     tooltip.style.left=Math.max(strip.left,Math.min(x,strip.left+strip.width-tooltip.offsetWidth))+'px';
+     tooltip.style.top=Math.max(strip.top,Math.min(y,strip.top+strip.height-tooltip.offsetHeight))+'px';
+     return;
+   }
+   hideTooltip();
+ }
  // Use the current pointer, including on devices that support both touch and mouse.
- const root=document.documentElement;
- const hintSelector='[title],[data-lcn-tooltip]';
- const touchHintSelector=hintSelector+',.doctor-nav-info[data-tooltip],.treatment-nav-info[data-tooltip],.ux-heading-info > button,.heading-help-trigger';
+ const root=document.documentElement;root.setAttribute('data-lcn-shared-hints','');
+ const hintSelector='[title],[data-lcn-tooltip],'+headingHintSelector+','+navigationHintSelector;
+ const touchHintSelector=hintSelector;
  const actionSelector='a[href],button,input,select,textarea,summary,label,[role="button"],[role="link"]';
  let touchInput=false, pressType='';
  function updatePointer(event){
@@ -84,7 +138,11 @@
  function showHoverHint(event){
    if(touchInput)return;
    if(tooltip.contains(event.target)){clearTimeout(tooltipHideTimer);return;}
-   showTooltip(event.target.closest(hintSelector));
+   const target=event.target.closest(hintSelector);
+   if(!target||target===tooltipTarget)return;
+   if(event.type==='focusin'&&!target.matches(':focus-visible'))return;
+   const description=hintDescription(target);
+   showTooltip(target,description?.textContent||target.dataset.tooltip,!!description);
  }
  document.addEventListener('mouseover',showHoverHint);
  document.addEventListener('focusin',showHoverHint);
@@ -107,10 +165,10 @@
    if(tooltip.contains(event.target))return;
    const target=event.target.closest(touchHintSelector);
    if(!target||target===tooltipTarget){hideTooltip();return;}
-   const headingHelp=target.matches('.ux-heading-info > button,.heading-help-trigger');
+   const headingHelp=target.matches(headingHintSelector);
    // A tap on a voting, sorting or navigation control still performs its action.
    if(!headingHelp&&event.target.closest(actionSelector)){hideTooltip();return;}
-   const description=headingHelp&&document.getElementById(target.getAttribute('aria-describedby'));
+   const description=hintDescription(target);
    showTooltip(target,description?.textContent||target.dataset.tooltip,!!description);
  });
  document.addEventListener('keydown',event=>{
@@ -121,8 +179,9 @@
      hideTooltip();
    }
  });
- window.addEventListener('scroll',hideTooltip,true);
- const css=document.createElement('link');css.rel='stylesheet';css.href='styles/online_access.css?v=compact-badge-20261107';document.head.append(css);
+ window.addEventListener('scroll',event=>{if(!tooltip.contains(event.target)&&!tooltip.classList.contains('lcn-tooltip-inline'))hideTooltip();},true);
+ window.addEventListener('resize',hideTooltip);
+ const css=document.createElement('link');css.rel='stylesheet';css.href='styles/online_access.css?v=shared-hints-20261221';document.head.append(css);
  new MutationObserver(queue).observe(document.documentElement,{childList:true,subtree:true});queue();
  if (profileOnly) return;
  const primaryCare=document.documentElement.classList.contains('gp-search-page');

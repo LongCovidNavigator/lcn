@@ -130,7 +130,7 @@
 
   const escape = value => String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const help = {
-    pem:'Wie hoch ist das Crash-/PEM-Risiko bei dieser Therapie? Wähle die Stufe, die auf deine Erfahrung zutrifft. Die Verteilung zeigt die Angaben der Community zu einer Verschlechterung nach Belastung.',
+    pem:'PEM (Post-Exertional Malaise) bezeichnet eine teils zeitverzögerte Verschlechterung der Beschwerden nach Belastung. Eine besonders ausgeprägte Verschlechterung wird häufig als Crash bezeichnet. Wie hoch ist das Crash-/PEM-Risiko bei dieser Therapie? Wähle die Stufe, die auf deine Erfahrung zutrifft. Die Verteilung zeigt die Angaben der Community zu einer Verschlechterung nach Belastung.',
     effect:'Wie hat sich dein Zustand durch die Therapie verändert? Wähle die Antwort, die zu deiner Erfahrung passt. Die Verteilung zeigt subjektive Erfahrungen der Community und ist kein Wirksamkeitsnachweis.',
     gamechanger:'War die Therapie für dich ein Gamechanger, hat sie also deinen Genesungsprozess entscheidend vorangetrieben? Wähle die Antwort, die auf deine Erfahrung zutrifft. Die Verteilung zeigt die Antworten der Community.',
     unit_cost:'Wie hoch ist dein eigener Kostenanteil pro Anwendung, Packung oder Therapieeinheit? Wähle eine grob passende Stufe. GKV und PKV trennen die Kostenangaben nach Versicherung; die Beträge richten sich nach der gewählten Währung.',

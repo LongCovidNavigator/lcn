@@ -110,3 +110,19 @@
  .home-carousel-meta { flex-wrap:wrap; }
  .home-carousel-meta .home-carousel-hint { flex:1 1 180px; }
 }
+
+/* On desktop and large tablets the same seven offers form three category columns. */
+@media (min-width:1024px) {
+ body.lcn-public-page > .home-page > .home-discover--photo { max-width:1052px !important; }
+ .home-discover--photo .home-discover-heading { margin-bottom:24px; }
+ .home-discover--photo .home-carousel-track { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-auto-rows:1fr; gap:18px; padding:3px 3px 12px; overflow:visible; scroll-snap-type:none; }
+ .home-discover--photo .home-discover-card { border:1px solid #dce5ee; border-radius:18px; }
+ .home-discover--photo .home-discover-visual { aspect-ratio:1.15; }
+ .home-discover--photo .home-discover-category { top:10px; left:13px; font-size:12px; padding:5px 10px; }
+ .home-discover--photo .home-discover-visual-title { top:48px; left:15px; right:13px; font-size:23px; letter-spacing:-.3px; }
+ .home-discover--photo .home-discover-art img { object-position:center top; }
+ .home-discover--photo :is(#behandler-suchen,#suche) .home-discover-art { inset:auto 0 0; width:100%; height:72%; aspect-ratio:auto; }
+ .home-discover--photo :is(#behandler-suchen,#suche) .home-discover-art img { object-fit:contain; object-position:center bottom; }
+ .home-discover--photo .home-discover-copy { padding:12px 14px; }
+ .home-discover--photo .home-carousel-arrow, .home-discover--photo .home-carousel-meta { display:none; }
+}

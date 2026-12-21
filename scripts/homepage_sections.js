@@ -2,6 +2,9 @@
     const track = document.querySelector('.home-carousel-track');
     if (!track) return;
     const cards = [...track.querySelectorAll('.home-discover-card')];
+    const section = track.closest('.home-discover');
+    const gridMedia = matchMedia('(min-width: 1024px)');
+    const gridOrder = ['suche', 'empfehlung', 'ergaenzung', 'behandler-suchen', 'top-behandler', 'behandler-ergaenzen', 'hausarzt'];
     const nav = document.querySelector('.home-section-nav');
     const status = document.querySelector('.home-carousel-status');
     const hint = document.querySelector('.home-carousel-hint[data-touch-hint]');
@@ -22,12 +25,18 @@
         update();
     }
     function savePosition() {
-        try { sessionStorage.setItem(positionKey, String(track.scrollLeft)); } catch (_) {}
+        if (gridMedia.matches) return;
+        savedPosition = track.scrollLeft;
+        try { sessionStorage.setItem(positionKey, String(savedPosition)); } catch (_) {}
     }
     const previous = document.querySelector('.home-carousel-prev');
     const next = document.querySelector('.home-carousel-next');
     function go(index) {
         const target = cards[Math.max(0, Math.min(index, cards.length - 1))];
+        if (gridMedia.matches) {
+            target.scrollIntoView({behavior: reduced() ? 'instant' : 'smooth', block: 'nearest'});
+            return;
+        }
         track.scrollTo({left: target.offsetLeft - cards[0].offsetLeft, behavior: reduced() ? 'instant' : 'smooth'});
     }
     function step(direction) {
@@ -39,12 +48,13 @@
     previous.addEventListener('click', () => step(-1));
     next.addEventListener('click', () => step(1));
     track.addEventListener('keydown', event => {
-        if (event.target !== track) return;
+        if (gridMedia.matches || event.target !== track) return;
         if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); step(event.key === 'ArrowLeft' ? -1 : 1); return; }
         const targets = {Home: 0, End: cards.length - 1};
         if (event.key in targets) { event.preventDefault(); go(targets[event.key]); }
     });
     function update() {
+        if (gridMedia.matches) return;
         const max = track.scrollWidth - track.clientWidth;
         current = track.scrollLeft >= max - 3 ? cards.length - 1 : cards.reduce((best, card, i) => Math.abs(card.offsetLeft - cards[0].offsetLeft - track.scrollLeft) < Math.abs(cards[best].offsetLeft - cards[0].offsetLeft - track.scrollLeft) ? i : best, 0);
         previous.disabled = track.scrollLeft <= 3;
@@ -67,11 +77,33 @@
         event.preventDefault();
         history.pushState(null, '', link.hash);
         go(index);
-        document.querySelector('.home-discover').scrollIntoView({behavior:reduced() ? 'instant' : 'smooth', block:'start'});
+        if (!gridMedia.matches) section.scrollIntoView({behavior:reduced() ? 'instant' : 'smooth', block:'start'});
     });
+    function applyLayout() {
+        const grid = gridMedia.matches;
+        const ordered = grid ? gridOrder.map(id => cards.find(card => card.id === id)) : cards;
+        ordered.forEach(card => {
+            track.append(card);
+            const title = card.querySelector('.home-discover-visual-title').textContent;
+            const position = cards.indexOf(card) + 1;
+            card.setAttribute('aria-label', grid ? title : `${position} von ${cards.length}: ${title}`);
+        });
+        if (grid) {
+            section.removeAttribute('aria-roledescription');
+            track.removeAttribute('tabindex');
+            track.setAttribute('aria-label', 'Angebote');
+            nav?.querySelectorAll('[aria-current="location"]').forEach(link => link.removeAttribute('aria-current'));
+        } else {
+            section.setAttribute('aria-roledescription', 'Karussell');
+            track.setAttribute('tabindex', '0');
+            track.setAttribute('aria-label', 'Angebote durchblättern');
+            restorePosition();
+        }
+    }
     track.addEventListener('scroll', () => { update(); savePosition(); }, {passive:true});
     addEventListener('hashchange', openHash);
     addEventListener('resize', update);
-    restorePosition();
+    gridMedia.addEventListener('change', applyLayout);
+    applyLayout();
     addEventListener('pagehide', savePosition);
 })();

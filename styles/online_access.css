@@ -11,16 +11,27 @@
 
 .lcn-shared-tooltip{position:fixed;z-index:10000;width:max-content;max-width:min(420px,calc(100vw - 24px));box-sizing:border-box;padding:10px 14px;background:#fff;border:1px solid #dbe5f1;box-shadow:0 6px 22px #17365d20;border-radius:8px;font:400 14px/1.6 Arial,sans-serif;color:#62769a;pointer-events:none}
 .lcn-shared-tooltip[hidden]{display:none}
-/* Touch uses the shared box instead of the browser's emulated hover. */
-[data-lcn-touch-input] .ux-heading-info > p {
-  visibility:hidden !important;
-  opacity:0 !important;
-  transition:none !important;
-}
-[data-lcn-touch-input] .heading-help-info,
-[data-lcn-touch-input] :is(.doctor-nav-info,.treatment-nav-info)::before,
-[data-lcn-touch-input] :is(.doctor-nav-info,.treatment-nav-info)::after {
+/* All existing information buttons use the same positioned tooltip. */
+[data-lcn-shared-hints] .ux-heading-info > :is(p,[role="tooltip"]),
+[data-lcn-shared-hints] .heading-help-info {
   display:none !important;
+}
+[data-lcn-shared-hints] :is(.doctor-nav-info,.treatment-nav-info)::before,
+[data-lcn-shared-hints] :is(.doctor-nav-info,.treatment-nav-info)::after {
+  display:none !important;
+}
+#lcn-shared-tooltip {overflow:auto;overflow-wrap:anywhere;}
+#lcn-shared-tooltip.lcn-tooltip-inline {
+  position:relative;inset:auto !important;z-index:auto;
+  width:100%;max-width:100%;max-height:none;
+  grid-column:1/-1;flex:0 0 100%;margin:8px 0;
+}
+/* In a modal there is no reliable free area beside the question. */
+[data-lcn-shared-hints] .therapy-finish-dialog .therapy-finish-tooltip {
+  position:static;inset:auto;width:auto;max-width:100%;margin:8px 0;
+}
+[data-lcn-shared-hints] .therapy-finish-dialog .therapy-finish-tooltip:not([hidden]) {
+  display:block;
 }
 #view-content .nd-provider-heading .lcn-online-badge{font-weight:500}
 #view-content .nd-provider-heading>h4{min-width:0}
