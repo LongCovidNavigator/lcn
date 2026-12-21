@@ -85,6 +85,7 @@
         const activate = event => {
             if (event.pointerType !== 'touch' && !event.target.closest(mapControls)) activated = true;
         };
+        const activateSelection = () => { activated = true; };
         const prepareWheel = event => {
             if (!(activated || event.ctrlKey || event.metaKey)) {
                 map.scrollWheelZoom.disable();
@@ -100,13 +101,97 @@
         element.addEventListener('click', activate);
         element.addEventListener('mouseleave', stopWheel);
         map.on('lcn-resume-page-scroll', stopWheel);
+        map.on('popupopen', activateSelection);
         map.once('unload', () => {
             element.style.overflowAnchor = previousOverflowAnchor;
             element.removeEventListener('wheel', prepareWheel, true);
             element.removeEventListener('click', activate);
             element.removeEventListener('mouseleave', stopWheel);
             map.off('lcn-resume-page-scroll', stopWheel);
+            map.off('popupopen', activateSelection);
         });
+    }
+    function configureZoomFocus(map) {
+        let selected = null;
+        let freeZoom = false;
+        function focus() {
+            if (selected) return selected;
+            if (freeZoom) return null;
+            let origin = null;
+            map.eachLayer(layer => {
+                if (layer instanceof L.Marker && (layer.options.lcnOwnLocation ||
+                    /marker[_-]red/.test(layer.options.icon?.options?.iconUrl || ''))) {
+                    origin = layer.getLatLng();
+                }
+            });
+            const stored = map.options.lcnViewport !== false && storedOrigin();
+            return origin || (stored ? L.latLng(stored.split(',').map(Number)) : map.getCenter());
+        }
+        map.on('popupopen', event => {
+            selected = event.popup.getLatLng();
+            freeZoom = false;
+            map._stop();
+            map.fire('lcn-focus-selected');
+            map.panTo(selected, { animate: true });
+        });
+        map.on('popupclose', () => { selected = null; });
+        map.on('click', event => {
+            if (event.sourceTarget !== map) return;
+            selected = null;
+            freeZoom = true;
+        });
+        const setZoom = map.setZoom;
+        map.setZoom = function (zoom, options) {
+            const center = this._loaded && focus();
+            return center
+                ? this.setView(center, zoom, { zoom: options, animate: true })
+                : setZoom.call(this, zoom, options);
+        };
+        const setZoomAround = map.setZoomAround;
+        map.setZoomAround = function (point, zoom, options) {
+            const center = focus();
+            return center ? this.setView(center, zoom, { zoom: options, animate: true })
+                : setZoomAround.call(this, point, zoom, options);
+        };
+        // Leaflet captures the pinch origin at the beginning of each gesture.
+        const touch = map.touchZoom;
+        if (touch.enabled()) {
+            const start = touch._onTouchStart;
+            const move = touch._onTouchMove;
+            const end = touch._onTouchEnd;
+            const originalMode = map.options.touchZoom;
+            let pinchFocus, pinchStart;
+            touch.disable();
+            touch._onTouchStart = function (event) {
+                if (event.touches?.length === 2) {
+                    pinchFocus = focus();
+                    pinchStart = map.getCenter();
+                    map.options.touchZoom = pinchFocus ? 'center' : originalMode;
+                }
+                start.call(this, event);
+            };
+            touch._onTouchMove = function (event) {
+                if (pinchFocus && this._zooming && event.touches?.length === 2) {
+                    const first = map.mouseEventToContainerPoint(event.touches[0]);
+                    const second = map.mouseEventToContainerPoint(event.touches[1]);
+                    const progress = Math.min(1, Math.abs(Math.log2(first.distanceTo(second) / this._startDist)) * 2);
+                    const from = map.project(pinchStart, this._startZoom);
+                    const to = map.project(pinchFocus, this._startZoom);
+                    this._startLatLng = map.unproject(from.add(to.subtract(from).multiplyBy(progress)), this._startZoom);
+                }
+                move.call(this, event);
+            };
+            touch._onTouchEnd = function (event) {
+                const animation = map.options.zoomAnimation;
+                if (pinchFocus && this._moved) {
+                    this._center = pinchFocus;
+                    map.options.zoomAnimation = map._zoomAnimated;
+                }
+                try { end.call(this, event); }
+                finally { map.options.zoomAnimation = animation; }
+            };
+            touch.enable();
+        }
     }
     function originIcon() {
         const urls = window.LCNImages?.urls || {};
@@ -248,7 +333,7 @@
         let timer, applying = false, disposed = false;
         let mode = map.options.lcnResultLocations || map.options.lcnCompactResultFit ? 'all' : preference;
         let previousPoints = null, savedView = null, previousRadius = null, previousOrigin = null;
-        let hadOriginMarker = false, dragged = false;
+        let hadOriginMarker = false, dragged = false, selectionMoving = false;
         let lastSize = '', fitOnResize = false;
         let pendingForce = false, pendingPreset = false;
         const storageKey = map.options.lcnViewKey ? viewKeyPrefix + map.options.lcnViewKey : null;
@@ -299,7 +384,7 @@
             pendingPreset ||= selectPreset;
             clearTimeout(timer); timer = null;
             if (!canFit()) return;
-            if (map._animatingZoom) {
+            if (map._animatingZoom || map._panAnim?._inProgress || map.touchZoom?._zooming) {
                 timer = setTimeout(() => entry.apply(), 50);
                 return;
             }
@@ -376,14 +461,16 @@
         map.options.zoomAnimation = false;
         map.on('movestart zoomstart', () => { if (!applying) fitOnResize = false; });
         map.on('dragstart', () => { dragged = true; });
+        map.on('lcn-focus-selected', () => { selectionMoving = true; });
         map.on('moveend', () => {
             if (!savedView || !canFit() || applying) return;
             const size = map.getSize();
             if (size.x !== container.clientWidth || size.y !== container.clientHeight) return;
             const zoomChanged = savedView.zoom !== map.getZoom();
             rememberView();
-            if (zoomChanged || dragged) persistView(previousOrigin);
+            if (zoomChanged || dragged || selectionMoving) persistView(previousOrigin);
             dragged = false;
+            selectionMoving = false;
         });
         map.on('resize', () => {
             if (applying || timer) return;
@@ -477,6 +564,7 @@
         if (!window.L || L.Map.prototype._lcnViewportInstalled) return;
         L.Map.prototype._lcnViewportInstalled = true;
         L.Map.addInitHook(function () {
+            configureZoomFocus(this);
             configureTouchGestures(this);
             this.whenReady(() => setTimeout(() => attach(this), 0));
         });

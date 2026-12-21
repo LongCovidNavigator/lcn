@@ -1,0 +1,143 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LCN – Startseitenkacheln im Vergleich</title><link rel="stylesheet" href="../styles/homepage_carousel.css"><style>
+*{box-sizing:border-box}body{margin:0;background:#f5f8fb;color:#17365d;font-family:"Nunito Sans",Arial,sans-serif}header,main{max-width:1260px;margin:auto;padding:20px 24px}header{padding-bottom:0}h1{font-size:clamp(24px,3vw,34px);margin:0 0 8px}header p,.note{color:#536b89;line-height:1.55}.selector{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 0}.selector button{font:inherit;font-weight:700;color:#17365d;background:white;border:1px solid #b9cddd;border-radius:8px;padding:12px 16px;cursor:pointer}.selector button[aria-pressed=true]{background:#007e83;color:white;border-color:#007e83}.panel{background:white;border:1px solid #dce5ee;border-radius:14px;padding:24px;margin-bottom:24px}.panel h2{margin:0;font-size:23px}.home-discover--photo{width:100%;margin:24px auto 0}.home-discover--photo .home-discover-heading{margin-bottom:20px}.home-discover--photo .home-discover-heading h2{font-size:clamp(23px,3vw,32px)}.home-discover--photo .home-discover-heading p{font-size:15px}.home-discover--photo .home-carousel-track{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;overflow:visible;padding:3px;scroll-snap-type:none}.home-discover--photo .home-discover-card{border:1px solid #dce5ee;box-shadow:0 3px 8px #17365d12;border-radius:14px}.home-discover--photo .home-discover-visual{aspect-ratio:4/5}.home-discover--photo .home-discover-visual-title{font-size:clamp(17px,1.5vw,22px);left:12px;right:10px;top:46px;letter-spacing:-.3px}.home-discover--photo .home-discover-category{font-size:11px;padding:5px 8px;top:10px;left:10px;max-width:calc(100% - 20px)}.home-discover--photo .home-discover-copy{padding:12px 14px}.home-discover--photo .home-discover-copy h3{font-size:15px;line-height:1.45}.home-discover-footer p{font-size:17px}
+.panel[data-variant=b] .home-carousel-track{grid-template-columns:repeat(3,minmax(0,1fr))}.panel[data-variant=b] .home-discover-visual{aspect-ratio:1.2}.panel[data-variant=b] .home-discover-art img{object-fit:cover;object-position:center bottom}.panel[data-variant=b] .home-discover-visual-title{font-size:21px}
+.panel[data-variant=c] .home-carousel-track{grid-template-columns:repeat(2,minmax(0,1fr))}.panel[data-variant=c] .home-discover-link{display:grid;grid-template-columns:minmax(106px,35%) 1fr;grid-template-rows:auto 1fr;align-items:start}.panel[data-variant=c] .home-discover-visual{display:contents}.panel[data-variant=c] .home-discover-art,.panel[data-variant=c] [data-original=suche] .home-discover-art,.panel[data-variant=c] [data-original=behandler-suchen] .home-discover-art{position:relative;grid-column:1;grid-row:1/4;inset:auto;width:100%;height:100%;min-height:145px;aspect-ratio:auto;background:var(--card-bg)}.panel[data-variant=c] .home-discover-art img{object-position:center bottom}.panel[data-variant=c] .home-discover-category{position:static;grid-column:2;grid-row:1;justify-self:start;margin:12px 10px 0;color:#00747a;background:var(--card-bg)}.panel[data-variant=c] .home-discover-visual-title{position:static;grid-column:2;grid-row:2;padding:8px 12px 0;font-size:19px}.panel[data-variant=c] .home-discover-copy{grid-column:2;grid-row:3;padding:6px 12px 12px}.archive{padding:16px 0;line-height:1.7}.archive a{color:#006e73}
+@media(max-width:1050px){.home-discover--photo .home-carousel-track{grid-template-columns:repeat(3,minmax(0,1fr))}.panel[data-variant=b] .home-carousel-track{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){header,main{padding:14px 12px}.panel{padding:13px}.home-discover--photo .home-carousel-track{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.home-discover--photo .home-discover-visual-title{font-size:17px;top:42px;left:9px;right:6px}.home-discover--photo .home-discover-category{font-size:10px;left:7px;top:8px;padding:4px 6px}.home-discover--photo .home-discover-copy{padding:10px}.home-discover--photo .home-discover-copy h3{font-size:14px}.panel[data-variant=b] .home-carousel-track,.panel[data-variant=c] .home-carousel-track{grid-template-columns:1fr}.panel[data-variant=b] .home-discover-visual-title{font-size:22px}.panel[data-variant=c] .home-discover-visual-title{font-size:18px}}
+@media(max-width:350px){.home-discover--photo .home-carousel-track{grid-template-columns:1fr}}
+.home-discover--photo :is([data-original=behandler-suchen],[data-original=suche]) .home-discover-art{top:auto;height:auto;aspect-ratio:1}.home-discover--photo [data-original=suche] .home-discover-art{left:auto;right:-6%;bottom:-7%;width:132%}/* Keep text readable independently of the cropped photographs. */
+.panel[data-variant=b] .home-discover-visual{display:flex;flex-direction:column;aspect-ratio:auto}
+.panel[data-variant=b] .home-discover-category{position:static;align-self:flex-start;margin:10px 12px 0}
+.panel[data-variant=b] .home-discover-visual-title{position:static;padding:8px 12px 10px;order:1;min-height:60px;font-size:20px}
+.panel[data-variant=b] .home-discover-art,.panel[data-variant=b] :is([data-original=behandler-suchen],[data-original=suche]) .home-discover-art{position:relative;inset:auto;width:100%;height:145px;aspect-ratio:auto;order:2}
+@media(max-width:760px){
+.panel[data-variant=a] .home-discover-visual{display:flex;flex-direction:column;aspect-ratio:auto}
+.panel[data-variant=a] .home-discover-category{position:static;align-self:flex-start;margin:8px 7px 0}
+.panel[data-variant=a] .home-discover-visual-title{position:static;order:1;padding:8px 8px 5px;min-height:62px;font-size:16px;overflow-wrap:anywhere}
+.panel[data-variant=a] .home-discover-art,.panel[data-variant=a] :is([data-original=behandler-suchen],[data-original=suche]) .home-discover-art{position:relative;inset:auto;width:100%;height:115px;aspect-ratio:auto;order:2}
+.panel[data-variant=a] .home-discover-art img{object-position:center bottom}
+}
+</style></head><body><header><h1>Startseitenkacheln im Vergleich</h1><p>Drei Darstellungen der aktuellen sieben Angebote. Die Vorschau passt sich der Fensterbreite an.</p><div class="selector" aria-label="Ansicht auswählen"><button data-show="all" aria-pressed="true">Alle Varianten</button><button data-show="a" aria-pressed="false">A · Fotokachelraster</button><button data-show="b" aria-pressed="false">B · Flache Fotokacheln</button><button data-show="c" aria-pressed="false">C · Bild und Text</button></div></header><main><section class="panel" data-variant="a"><h2>A · Kompaktes Fotokachelraster</h2><p class="note">Desktop 4 Spalten, kleinere Desktop-/Tabletbreite 3, Smartphone 2. Die bestehende Bildsprache bleibt erhalten.</p><div class="home-discover home-discover--photo"><div class="home-discover-heading"><h2>Wie können wir dir helfen?</h2><p>Entdecken, Erfahrungen teilen und gemeinsam Wissen ergänzen.</p></div><div class="home-carousel-track"><article class="home-discover-card home-discover-card--mint" id="top-behandler" aria-label="1 von 7: Empfehlung zu Behandler:innen">
+                    <a class="home-discover-link" href="../community_empfehlung_behandlerinnen.html" aria-label="Empfehlung zu Behandler:innen">
+                        <div class="home-discover-visual"><span class="home-discover-category">Community-Empfehlung</span><div class="home-discover-art"><img src="../assets/images/homepage/collage-top-providers.webp" alt="" loading="eager" width="800" height="1000"></div><span class="home-discover-visual-title">Empfehlung zu Behandler:innen</span></div>
+                        <div class="home-discover-copy"><h3>Entdecke Behandler:innen, die in der Community und online häufig genannt werden.</h3></div>
+                    </a>
+                </article>
+<article class="home-discover-card home-discover-card--mint" id="empfehlung" aria-label="2 von 7: Empfehlung zu Therapie">
+                    <a class="home-discover-link" href="../community_empfehlung_therapien.html" aria-label="Empfehlung zu Therapie">
+                        <div class="home-discover-visual"><span class="home-discover-category">Community-Empfehlung</span><div class="home-discover-art"><img src="../assets/images/homepage/collage-top-therapies.webp" alt="" loading="eager" width="800" height="1000"></div><span class="home-discover-visual-title">Empfehlung zu Therapie</span></div>
+                        <div class="home-discover-copy"><h3>Entdecke Therapien, die in der Community und online häufig genannt werden.</h3></div>
+                    </a>
+                </article>
+<article class="home-discover-card home-discover-card--blue" id="hausarzt" aria-label="3 von 7: Hausärzt:innen finden">
+                    <a class="home-discover-link" href="../hausarzt_suche.html" aria-label="Hausarztpraxis finden">
+                        <div class="home-discover-visual"><span class="home-discover-category">Hausärzt:innen</span><div class="home-discover-art"><img src="../assets/images/homepage/collage-primary-care.webp" alt="" loading="eager" width="800" height="1000"></div><span class="home-discover-visual-title">Hausärzt:innen finden</span></div>
+                        <div class="home-discover-copy"><h3>Eine gute Anlaufstelle. Ganz in deiner Nähe.</h3></div>
+                    </a>
+                </article>
+<article class="home-discover-card home-discover-card--peach" id="behandler-ergaenzen" aria-label="4 von 7: Behandler:innen ergänzen">
+                    <a class="home-discover-link" href="../behandler_vorschlagen.html" aria-label="Behandler:innen ergänzen">
+                        <div class="home-discover-visual"><span class="home-discover-category">Mitmachen</span><div class="home-discover-art"><img src="../assets/images/homepage/collage-add-provider.webp" alt="" loading="eager" width="800" height="1000"></div><span class="home-discover-visual-title">Behandler:innen ergänzen</span></div>
+                        <div class="home-discover-copy"><h3>Dein Hinweis kann anderen die Suche erleichtern.</h3></div>
+                    </a>
+                </article>
+<article class="home-discover-card home-discover-card--peach" id="ergaenzung" aria-label="5 von 7: Therapie ergänzen">
+                    <a class="home-discover-link" href="../behandlung_vorschlagen.html" aria-label="Therapie ergänzen">
+                        <div class="home-discover-visual"><span class="home-discover-category">Mitmachen</span><div class="home-discover-art"><img src="../assets/images/homepage/collage-add-therapy-v2.webp" alt="" loading="eager" width="800" height="1000"></div><span class="home-discover-visual-title">Therapie ergänzen</span></div>
+                        <div class="home-discover-copy"><h3>Eine Therapie fehlt? Dein Hinweis hilft weiter.</h3></div>
+                    </a>
+                </article>
+<article class="home-discover-card home-discover-card--blue" id="behandler-suchen" aria-label="6 von 7: Behandler:innen suchen">
+                    <a class="home-discover-link" href="../behandler_suche.html" aria-label="Behandler:innen suchen">
+                        <div class="home-discover-visual"><span class="home-discover-category">Suche</span><div class="home-discover-art"><img src="../assets/images/homepage/banner-provider-search-v3.webp" alt="" loading="eager" width="1050" height="1050"></div><span class="home-discover-visual-title">Behandler:innen suchen</span></div>
+                        <div class="home-discover-copy"><h3>Finde Menschen, die deine Erkrankung kennen.</h3></div>
+                    </a>
+                </article>
+<article class="home-discover-card home-discover-card--blue" id="suche" aria-label="7 von 7: Therapien suchen">
+                    <a class="home-discover-link" href="../therapien_suche.html" aria-label="Therapien suchen">
+                        <div class="home-discover-visual"><span class="home-discover-category">Suche</span><div class="home-discover-art"><img src="../assets/images/homepage/banner-therapy-search-v3.webp" alt="" loading="eager" width="1050" height="1050"></div><span class="home-discover-visual-title">Therapien suchen</span></div>
+                        <div class="home-discover-copy"><h3>Entdecke, was dich unterstützen kann.</h3></div>
+                    </a>
+                </article></div><div class="home-discover-footer"><span></span><p>Von Betroffenen. Für Betroffene.</p><span></span></div></div></section><section class="panel" data-variant="b"><h2>B · Flachere Fotokacheln</h2><p class="note">Desktop 3 Spalten, Tablet 2, Smartphone 1. Mehr Platz für Titel, kürzere Bildfläche.</p><div class="home-discover home-discover--photo"><div class="home-discover-heading"><h2>Wie können wir dir helfen?</h2><p>Entdecken, Erfahrungen teilen und gemeinsam Wissen ergänzen.</p></div><div class="home-carousel-track"><article class="home-discover-card home-discover-card--mint" id="top-behandler" aria-label="1 von 7: Empfehlung zu Behandler:innen">
+                    <a class="home-discover-link" href="../community_empfehlung_behandlerinnen.html" aria-label="Empfehlung zu Behandler:innen">
+                        <div class="home-discover-visual"><span class="home-discover-category">Community-Empfehlung</span><div class="home-discover-art"><img src="../assets/images/homepage/collage-top-providers.webp" alt="" loading="eager" width="800" height="1000"></div><span class="home-discover-visual-title">Empfehlung zu Behandler:innen</span></div>
+                        <div class="home-discover-copy"><h3>Entdecke Behandler:innen, die in der Community und online häufig genannt werden.</h3></div>
+                    </a>
+                </article>
+<article class="home-discover-card home-discover-card--mint" id="empfehlung" aria-label="2 von 7: Empfehlung zu Therapie">
+                    <a class="home-discover-link" href="../community_empfehlung_therapien.html" aria-label="Empfehlung zu Therapie">
+                        <div class="home-discover-visual"><span class="home-discover-category">Community-Empfehlung</span><div class="home-discover-art"><img src="../assets/images/homepage/collage-top-therapies.webp" alt="" loading="eager" width="800" height="1000"></div><span class="home-discover-visual-title">Empfehlung zu Therapie</span></div>
+                        <div class="home-discover-copy"><h3>Entdecke Therapien, die in der Community und online häufig genannt werden.</h3></div>
+                    </a>
+                </article>
+<article class="home-discover-card home-discover-card--blue" id="hausarzt" aria-label="3 von 7: Hausärzt:innen finden">
+                    <a class="home-discover-link" href="../hausarzt_suche.html" aria-label="Hausarztpraxis finden">
+                        <div class="home-discover-visual"><span class="home-discover-category">Hausärzt:innen</span><div class="home-discover-art"><img src="../assets/images/homepage/collage-primary-care.webp" alt="" loading="eager" width="800" height="1000"></div><span class="home-discover-visual-title">Hausärzt:innen finden</span></div>
+                        <div class="home-discover-copy"><h3>Eine gute Anlaufstelle. Ganz in deiner Nähe.</h3></div>
+                    </a>
+                </article>
+<article class="home-discover-card home-discover-card--peach" id="behandler-ergaenzen" aria-label="4 von 7: Behandler:innen ergänzen">
+                    <a class="home-discover-link" href="../behandler_vorschlagen.html" aria-label="Behandler:innen ergänzen">
+                        <div class="home-discover-visual"><span class="home-discover-category">Mitmachen</span><div class="home-discover-art"><img src="../assets/images/homepage/collage-add-provider.webp" alt="" loading="eager" width="800" height="1000"></div><span class="home-discover-visual-title">Behandler:innen ergänzen</span></div>
+                        <div class="home-discover-copy"><h3>Dein Hinweis kann anderen die Suche erleichtern.</h3></div>
+                    </a>
+                </article>
+<article class="home-discover-card home-discover-card--peach" id="ergaenzung" aria-label="5 von 7: Therapie ergänzen">
+                    <a class="home-discover-link" href="../behandlung_vorschlagen.html" aria-label="Therapie ergänzen">
+                        <div class="home-discover-visual"><span class="home-discover-category">Mitmachen</span><div class="home-discover-art"><img src="../assets/images/homepage/collage-add-therapy-v2.webp" alt="" loading="eager" width="800" height="1000"></div><span class="home-discover-visual-title">Therapie ergänzen</span></div>
+                        <div class="home-discover-copy"><h3>Eine Therapie fehlt? Dein Hinweis hilft weiter.</h3></div>
+                    </a>
+                </article>
+<article class="home-discover-card home-discover-card--blue" id="behandler-suchen" aria-label="6 von 7: Behandler:innen suchen">
+                    <a class="home-discover-link" href="../behandler_suche.html" aria-label="Behandler:innen suchen">
+                        <div class="home-discover-visual"><span class="home-discover-category">Suche</span><div class="home-discover-art"><img src="../assets/images/homepage/banner-provider-search-v3.webp" alt="" loading="eager" width="1050" height="1050"></div><span class="home-discover-visual-title">Behandler:innen suchen</span></div>
+                        <div class="home-discover-copy"><h3>Finde Menschen, die deine Erkrankung kennen.</h3></div>
+                    </a>
+                </article>
+<article class="home-discover-card home-discover-card--blue" id="suche" aria-label="7 von 7: Therapien suchen">
+                    <a class="home-discover-link" href="../therapien_suche.html" aria-label="Therapien suchen">
+                        <div class="home-discover-visual"><span class="home-discover-category">Suche</span><div class="home-discover-art"><img src="../assets/images/homepage/banner-therapy-search-v3.webp" alt="" loading="eager" width="1050" height="1050"></div><span class="home-discover-visual-title">Therapien suchen</span></div>
+                        <div class="home-discover-copy"><h3>Entdecke, was dich unterstützen kann.</h3></div>
+                    </a>
+                </article></div><div class="home-discover-footer"><span></span><p>Von Betroffenen. Für Betroffene.</p><span></span></div></div></section><section class="panel" data-variant="c"><h2>C · Kompakte Karten mit Bild und Text</h2><p class="note">Desktop und Tablet 2 Spalten, Smartphone 1. Das Foto begleitet den Text seitlich.</p><div class="home-discover home-discover--photo"><div class="home-discover-heading"><h2>Wie können wir dir helfen?</h2><p>Entdecken, Erfahrungen teilen und gemeinsam Wissen ergänzen.</p></div><div class="home-carousel-track"><article class="home-discover-card home-discover-card--mint" id="top-behandler" aria-label="1 von 7: Empfehlung zu Behandler:innen">
+                    <a class="home-discover-link" href="../community_empfehlung_behandlerinnen.html" aria-label="Empfehlung zu Behandler:innen">
+                        <div class="home-discover-visual"><span class="home-discover-category">Community-Empfehlung</span><div class="home-discover-art"><img src="../assets/images/homepage/collage-top-providers.webp" alt="" loading="eager" width="800" height="1000"></div><span class="home-discover-visual-title">Empfehlung zu Behandler:innen</span></div>
+                        <div class="home-discover-copy"><h3>Entdecke Behandler:innen, die in der Community und online häufig genannt werden.</h3></div>
+                    </a>
+                </article>
+<article class="home-discover-card home-discover-card--mint" id="empfehlung" aria-label="2 von 7: Empfehlung zu Therapie">
+                    <a class="home-discover-link" href="../community_empfehlung_therapien.html" aria-label="Empfehlung zu Therapie">
+                        <div class="home-discover-visual"><span class="home-discover-category">Community-Empfehlung</span><div class="home-discover-art"><img src="../assets/images/homepage/collage-top-therapies.webp" alt="" loading="eager" width="800" height="1000"></div><span class="home-discover-visual-title">Empfehlung zu Therapie</span></div>
+                        <div class="home-discover-copy"><h3>Entdecke Therapien, die in der Community und online häufig genannt werden.</h3></div>
+                    </a>
+                </article>
+<article class="home-discover-card home-discover-card--blue" id="hausarzt" aria-label="3 von 7: Hausärzt:innen finden">
+                    <a class="home-discover-link" href="../hausarzt_suche.html" aria-label="Hausarztpraxis finden">
+                        <div class="home-discover-visual"><span class="home-discover-category">Hausärzt:innen</span><div class="home-discover-art"><img src="../assets/images/homepage/collage-primary-care.webp" alt="" loading="eager" width="800" height="1000"></div><span class="home-discover-visual-title">Hausärzt:innen finden</span></div>
+                        <div class="home-discover-copy"><h3>Eine gute Anlaufstelle. Ganz in deiner Nähe.</h3></div>
+                    </a>
+                </article>
+<article class="home-discover-card home-discover-card--peach" id="behandler-ergaenzen" aria-label="4 von 7: Behandler:innen ergänzen">
+                    <a class="home-discover-link" href="../behandler_vorschlagen.html" aria-label="Behandler:innen ergänzen">
+                        <div class="home-discover-visual"><span class="home-discover-category">Mitmachen</span><div class="home-discover-art"><img src="../assets/images/homepage/collage-add-provider.webp" alt="" loading="eager" width="800" height="1000"></div><span class="home-discover-visual-title">Behandler:innen ergänzen</span></div>
+                        <div class="home-discover-copy"><h3>Dein Hinweis kann anderen die Suche erleichtern.</h3></div>
+                    </a>
+                </article>
+<article class="home-discover-card home-discover-card--peach" id="ergaenzung" aria-label="5 von 7: Therapie ergänzen">
+                    <a class="home-discover-link" href="../behandlung_vorschlagen.html" aria-label="Therapie ergänzen">
+                        <div class="home-discover-visual"><span class="home-discover-category">Mitmachen</span><div class="home-discover-art"><img src="../assets/images/homepage/collage-add-therapy-v2.webp" alt="" loading="eager" width="800" height="1000"></div><span class="home-discover-visual-title">Therapie ergänzen</span></div>
+                        <div class="home-discover-copy"><h3>Eine Therapie fehlt? Dein Hinweis hilft weiter.</h3></div>
+                    </a>
+                </article>
+<article class="home-discover-card home-discover-card--blue" id="behandler-suchen" aria-label="6 von 7: Behandler:innen suchen">
+                    <a class="home-discover-link" href="../behandler_suche.html" aria-label="Behandler:innen suchen">
+                        <div class="home-discover-visual"><span class="home-discover-category">Suche</span><div class="home-discover-art"><img src="../assets/images/homepage/banner-provider-search-v3.webp" alt="" loading="eager" width="1050" height="1050"></div><span class="home-discover-visual-title">Behandler:innen suchen</span></div>
+                        <div class="home-discover-copy"><h3>Finde Menschen, die deine Erkrankung kennen.</h3></div>
+                    </a>
+                </article>
+<article class="home-discover-card home-discover-card--blue" id="suche" aria-label="7 von 7: Therapien suchen">
+                    <a class="home-discover-link" href="../therapien_suche.html" aria-label="Therapien suchen">
+                        <div class="home-discover-visual"><span class="home-discover-category">Suche</span><div class="home-discover-art"><img src="../assets/images/homepage/banner-therapy-search-v3.webp" alt="" loading="eager" width="1050" height="1050"></div><span class="home-discover-visual-title">Therapien suchen</span></div>
+                        <div class="home-discover-copy"><h3>Entdecke, was dich unterstützen kann.</h3></div>
+                    </a>
+                </article></div><div class="home-discover-footer"><span></span><p>Von Betroffenen. Für Betroffene.</p><span></span></div></div></section><div class="archive"><h2>Frühere Entwürfe</h2><ul><li><a href="card-designs/index.html">Sieben Karten in drei grafischen Varianten</a></li><li><a href="homepage-mockups-v3/index.html">Dritte Startseitenrunde – Kacheln, Reiter und Kapitel</a></li><li><a href="homepage-mockups-v2/index.html">Zweite Startseitenrunde – kompakte Flächen</a></li><li><a href="homepage-mockups/index.html">Erste Startseitenrunde</a></li></ul></div></main><script>document.querySelectorAll('.panel').forEach(panel=>panel.querySelectorAll('article[id]').forEach(card=>{card.id=panel.dataset.variant+'-'+card.id;card.dataset.original=card.id.slice(2)}));document.querySelectorAll('[data-show]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('[data-show]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));document.querySelectorAll('.panel').forEach(panel=>panel.hidden=button.dataset.show!=='all'&&panel.dataset.variant!==button.dataset.show)}));</script></body></html>
